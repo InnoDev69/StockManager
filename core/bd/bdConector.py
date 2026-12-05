@@ -20,9 +20,9 @@ from .mixins.weight_items import WeightItemsMixin
 
 from werkzeug.security import generate_password_hash
 
-from .tables import tables
+from .schema.tables import tables
 from .migrations import migrations
-from .indexes import indexes
+from .schema.indexes import indexes
 
 _thread_local = threading.local()
 
