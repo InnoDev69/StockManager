@@ -22,6 +22,26 @@
   function show(el) { if (el) el.style.display = ''; }
   function hide(el) { if (el) el.style.display = 'none'; }
 
+  // ===== CANTIDADES POR UNIDAD DE VENTA (unit / kg) =====
+  // 'unit': cantidad entera. 'kg': decimal, hasta 3 decimales.
+  function parseQuantityByUnit(value, saleUnit) {
+    const normalized = String(value ?? '').trim().replace(',', '.');
+    if (saleUnit === 'kg') {
+      const n = Number(normalized);
+      return Number.isFinite(n) ? Math.round(n * 1000) / 1000 : 0;
+    }
+    const n = parseInt(normalized, 10);
+    return Number.isFinite(n) ? n : 0;
+  }
+
+  function formatQuantityByUnit(value, saleUnit) {
+    if (saleUnit === 'kg') {
+      const rounded = Math.round((Number(value) || 0) * 1000) / 1000;
+      return rounded.toFixed(3).replace('.', ',') + ' kg';
+    }
+    return String(Math.round(Number(value) || 0));
+  }
+
   // ===== ATRIBUTOS DINÁMICOS =====
   async function loadProductAttributes(productId) {
     currentProductId = productId;
@@ -358,8 +378,8 @@
           '<td style="padding:0.875rem 1rem;"><span class="mono" style="font-size:0.85rem;color:var(--text-muted);">' + (p.barcode || '—') + '</span></td>' +
           '<td style="padding:0.875rem 1rem;"><div style="font-weight:600;">' + name + '</div>' +
             (desc ? '<div class="text-muted" style="font-size:0.8rem;margin-top:0.25rem;">' + desc + '</div>' : '') + '</td>' +
-          '<td style="padding:0.875rem 1rem;text-align:center;"><span class="mono" style="font-size:1rem;font-weight:600;color:' + status.color + ';">' + (p.track_stock === false ? '—' : (p.stock || 0)) + '</span></td>' +
-          '<td style="padding:0.875rem 1rem;text-align:center;"><span class="mono text-muted">' + (p.track_stock === false ? '—' : (p.min_stock || 0)) + '</span></td>' +
+          '<td style="padding:0.875rem 1rem;text-align:center;"><span class="mono" style="font-size:1rem;font-weight:600;color:' + status.color + ';">' + (p.track_stock === false ? '—' : formatQuantityByUnit(p.stock || 0, p.sale_unit)) + '</span></td>' +
+          '<td style="padding:0.875rem 1rem;text-align:center;"><span class="mono text-muted">' + (p.track_stock === false ? '—' : formatQuantityByUnit(p.min_stock || 0, p.sale_unit)) + '</span></td>' +
           '<td style="padding:0.875rem 1rem;text-align:right;"><span class="mono" style="font-weight:600;">' + (p.allow_custom_price === true ? 'Libre' : '$' + price) + '</span></td>' +
           '<td style="padding:0.875rem 1rem;text-align:center;"><span class="status-badge ' + status.cssClass + '">' + status.text + '</span></td>' +
           '<td style="padding:0.875rem 1rem;text-align:center;"><span class="mono text-muted">' + (p.expiration_date || '—') + '</span></td>' +
@@ -465,6 +485,10 @@
     $('edit-quantity').disabled     = product.track_stock === false;
     $('edit-min-quantity').disabled = product.track_stock === false;
     $('edit-price').disabled        = product.allow_custom_price === true;
+    // Cantidad por kg admite decimales; por unidad, solo enteros.
+    const qtyStep = product.sale_unit === 'kg' ? '0.001' : '1';
+    $('edit-quantity').step     = qtyStep;
+    $('edit-min-quantity').step = qtyStep;
     $('edit-expiration-date').value = product.expiration_date || '';
     $('edit-status').checked     = product.status === 1;
     hide($('edit-error'));
@@ -494,11 +518,13 @@
   async function handleEditSubmit(e) {
     e.preventDefault();
     const productId = $('edit-id').value;
+    const product = pageProducts.find(p => p.id === parseInt(productId));
+    const saleUnit = product ? product.sale_unit : 'unit';
     const data = {
       name:         $('edit-name').value,
       description:  $('edit-description').value,
-      quantity:     parseInt($('edit-quantity').value) || 0,
-      min_quantity: parseInt($('edit-min-quantity').value) || 0,
+      quantity:     parseQuantityByUnit($('edit-quantity').value, saleUnit),
+      min_quantity: parseQuantityByUnit($('edit-min-quantity').value, saleUnit),
       price:        parseFloat($('edit-price').value) || 0,
       expiration_date: $('edit-expiration-date').value || null,
       status:       $('edit-status').checked ? 1 : 0
@@ -565,8 +591,9 @@
     if (!product) return;
     $('stock-product-id').value       = productId;
     $('stock-product-name').textContent = product.name || '';
-    $('stock-current').textContent    = product.stock || 0;
+    $('stock-current').textContent    = formatQuantityByUnit(product.stock || 0, product.sale_unit);
     $('stock-adjustment').value       = product.stock || 0;
+    $('stock-adjustment').step        = product.sale_unit === 'kg' ? '0.001' : '1';
     show($('stock-modal'));
     $('stock-modal').setAttribute('aria-hidden', 'false');
   }
@@ -578,7 +605,8 @@
 
   async function saveStockAdjustment() {
     const productId = $('stock-product-id').value;
-    const newStock  = parseInt($('stock-adjustment').value) || 0;
+    const product   = pageProducts.find(p => p.id === parseInt(productId));
+    const newStock  = parseQuantityByUnit($('stock-adjustment').value, product ? product.sale_unit : 'unit');
     try {
       const response = await fetch('/api/products/' + productId, {
         method: 'PUT',

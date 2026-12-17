@@ -14,13 +14,17 @@ from sqlite3 import IntegrityError, OperationalError
 from miscellaneous import PERMS
 from core.services import cache_service
 from miscellaneous import Limits
+from miscellaneous.quantities import SALE_UNITS, parse_quantity, parse_stock_quantity, to_db
 import requests
+from core.services.factory import build_inventory_service
 
 from datetime import datetime
 
 ALLOWED_ATTRIBUTE_TYPES = {"text", "number", "date", "bool"}
 
 products_api = Blueprint("products_api", __name__)
+
+inventory_service = build_inventory_service()
 
 def _to_flag(value, default=None):
     """Convierte un valor del request (bool, 0/1, '0'/'1', 'true'/'false') a 0 o 1."""
@@ -111,7 +115,7 @@ def get_all_products():
         # ── Pagina actual ─────────────────────────────────────────
         data_query = f"""
             SELECT id, barrs_code, name, description, quantity, min_quantity, price, status, expiration_date, created_at, updated_at,
-                   track_stock, allow_custom_price
+                   track_stock, allow_custom_price, sale_unit
             FROM items
             WHERE {where_clause}
             ORDER BY {sort_column} {order}
@@ -134,6 +138,7 @@ def get_all_products():
                 "updated_at": row[10],
                 "track_stock": bool(row[11]),
                 "allow_custom_price": bool(row[12]),
+                "sale_unit": row[13],
             }
             for row in rows
         ]
@@ -212,7 +217,7 @@ def get_products():
     rows = db.get_all_rows(
         f"""
         SELECT id, barrs_code, name, description, quantity, min_quantity, price, status, expiration_date, created_at, updated_at,
-               track_stock, allow_custom_price
+               track_stock, allow_custom_price, sale_unit
         FROM items
         WHERE {where_clause}
         ORDER BY {sort_column} {order}
@@ -236,6 +241,7 @@ def get_products():
             "updated_at": row[10],
             "track_stock": bool(row[11]),
             "allow_custom_price": bool(row[12]),
+            "sale_unit": row[13],
         }
         for row in rows
     ]
@@ -277,7 +283,7 @@ def get_product(product_id):
     """
     
     rows = db.execute_query(
-        "SELECT id, barrs_code, name, description, quantity, min_quantity, price, expiration_date, created_at, updated_at, track_stock, allow_custom_price FROM items WHERE id = ?",
+        "SELECT id, barrs_code, name, description, quantity, min_quantity, price, expiration_date, created_at, updated_at, track_stock, allow_custom_price, sale_unit FROM items WHERE id = ?",
         (product_id,)
     )
     
@@ -298,6 +304,7 @@ def get_product(product_id):
         "updated_at": row[9],
         "track_stock": bool(row[10]),
         "allow_custom_price": bool(row[11]),
+        "sale_unit": row[12],
     }
     
     return jsonify(product), 200
@@ -356,11 +363,22 @@ def create_product():
     required_fields = ["barcode", "name", "quantity", "min_quantity", "price"]
     if not all(field in data for field in required_fields):
         return jsonify({"error": "Faltan campos requeridos"}), 400
+
+    sale_unit = data.get("sale_unit", "unit")
+    if sale_unit not in SALE_UNITS:
+        return jsonify({"error": "sale_unit inválido: use 'unit' o 'kg'"}), 400
+    if track_stock:
+        try:
+            data["quantity"] = to_db(parse_stock_quantity(data["quantity"], sale_unit), sale_unit)
+            data["min_quantity"] = to_db(parse_stock_quantity(data["min_quantity"], sale_unit), sale_unit)
+        except ValueError as e:
+            return jsonify({"error": f"quantity/min_quantity: {e}"}), 400
     
     try:
         data = ItemValidator.validate(data.get("barcode", ""), data.get("description", ""), data.get("name", ""), 
                                     data.get("quantity"), data.get("min_quantity"), 
-                                    data.get("price"), data.get("expiration_date"), 1)
+                                    data.get("price"), data.get("expiration_date"), 1,
+                                    sale_unit=sale_unit)
     except ValidationError as e:
         return jsonify({"error": e.field + ": " + e.message}), 400
     
@@ -375,6 +393,7 @@ def create_product():
             data["price"],
             track_stock=track_stock,
             allow_custom_price=allow_custom_price,
+            sale_unit=sale_unit,
         )
         logger.info(f"Producto '{data['name']}' creado por {session.get('user_id')}")
         db.create_notification(user_id=session.get('user_id'), title="Producto agregado", message=f"El producto '{data['name']}' ha sido agregado al inventario.", notification_type='success')
@@ -427,7 +446,7 @@ def update_product(product_id):
     params = []
     
     rows = db.execute_query(
-        "SELECT name, description, quantity, min_quantity, price, expiration_date, status, track_stock, allow_custom_price FROM items WHERE id = ?",
+        "SELECT name, description, quantity, min_quantity, price, expiration_date, status, track_stock, allow_custom_price, sale_unit FROM items WHERE id = ?",
         (product_id,)
     )
     if not rows:
@@ -444,6 +463,7 @@ def update_product(product_id):
         "status": current[6],
         "track_stock": current[7],
         "allow_custom_price": current[8],
+        "sale_unit": current[9],
     }
         
     field_mapping = {
@@ -456,6 +476,7 @@ def update_product(product_id):
         "status": "status",
         "track_stock": "track_stock",
         "allow_custom_price": "allow_custom_price",
+        "sale_unit": "sale_unit",
     }
 
     # Normalizar los flags a 0/1 para compararlos bien con lo guardado
@@ -467,6 +488,25 @@ def update_product(product_id):
             except ValueError as e:
                 return jsonify({"error": f"{flag} inválido: {e}"}), 400
     
+    if "sale_unit" in data and data["sale_unit"] not in SALE_UNITS:
+        return jsonify({"error": "sale_unit inválido: use 'unit' o 'kg'"}), 400
+    unit = data.get("sale_unit", current_values["sale_unit"])
+    tracked = data.get("track_stock", current_values["track_stock"])
+
+    if unit == "unit" and "sale_unit" in data and float(current_values["quantity"]) != int(current_values["quantity"]):
+        return jsonify({"error": "El stock tiene decimales: ajustalo a un entero antes de pasar el producto a unidad"}), 400
+
+    if tracked:
+        for field in ("quantity", "min_quantity"):
+            if field not in data:
+                continue
+            try:
+                data[field] = to_db(parse_stock_quantity(data[field], unit), unit)
+            except ValueError as e:
+                return jsonify({"error": f"{field}: {e}"}), 400
+    elif unit == "unit" and "sale_unit" in data and float(current_values["quantity"]) != int(current_values["quantity"]):
+        return jsonify({"error": "El stock tiene decimales: ajustalo a un entero antes de pasar el producto a unidad"}), 400
+
     for key, db_field in field_mapping.items():
         if key in data and data[key] != current_values.get(key):
             updates.append(f"{db_field} = ?")
@@ -476,7 +516,6 @@ def update_product(product_id):
         return jsonify({"error": "No hay datos para actualizar"}), 400
     
     updates.append("updated_at = ?")
-    
     params.append(localDate())
     params.append(product_id)
     query = f"UPDATE items SET {', '.join(updates)} WHERE id = ?"
@@ -552,10 +591,10 @@ def search_items():
         return jsonify([]), 200
     
     rows = db.execute_query(
-        "SELECT id, barrs_code, name, description, quantity, price, track_stock, allow_custom_price FROM items WHERE barrs_code LIKE ? AND status = 1 OR name LIKE ? AND status = 1 LIMIT 10",
+        "SELECT id, barrs_code, name, description, quantity, price, track_stock, allow_custom_price, sale_unit FROM items WHERE barrs_code LIKE ? AND status = 1 OR name LIKE ? AND status = 1 LIMIT 10",
         (f"%{query_param}%", f"%{query_param}%")
     )
-    
+
     items = [
         {
             "id": row[0],
@@ -566,6 +605,7 @@ def search_items():
             "price": row[5],
             "track_stock": bool(row[6]),
             "allow_custom_price": bool(row[7]),
+            "sale_unit": row[8],
         }
         for row in rows
     ]
@@ -776,31 +816,24 @@ def stock_update_bulk():
         return jsonify({"error": "Datos inválidos"}), 400
     
     try:
-        params_list = []
+        active_inventory_service = build_inventory_service()
+        active_inventory_service.update_stock_bulk(
+            products=data["products"],
+            user_id=session.get("user_id"),
+        )
 
-        for item in data["products"]:
-            product_id = item.get("id")
-            new_stock = item.get("new_stock")
-
-            if product_id is None:
-                return jsonify({"error": "Cada producto requiere id"}), 400
-
-            if not isinstance(new_stock, int) or new_stock < 0:
-                return jsonify({"error": "Cada producto requiere un stock entero no negativo"}), 400
-            
-            params_list.append((new_stock, localDate(), product_id))
-
-        if params_list:
-            query = "UPDATE items SET quantity = ?, updated_at = ? WHERE id = ? AND track_stock = 1"
-            db.execute_many(query, params_list)
-        
-        db.check_and_notify_low_stock(session.get('user_id'))
-        
-        db.create_notification(user_id=session.get('user_id'), title="Stock actualizado", message=f"El stock de los productos ha sido actualizado.", notification_type='success')
+        db.create_notification(
+            user_id=session.get("user_id"),
+            title="Stock actualizado",
+            message="El stock de los productos ha sido actualizado.",
+            notification_type="success",
+        )
         notify_user(session.get('user_id'))
         
         return jsonify({"message": "Stock actualizado exitosamente"}), 200
     
+    except ValueError as e:
+        return jsonify({"error": str(e)}), 400
     except Exception as e:
         logger.exception(f"Error al actualizar stock en bulk: {str(e)}")
         return jsonify({"error": "Error interno"}), 500

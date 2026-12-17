@@ -1,7 +1,7 @@
 from datetime import datetime
 from functools import wraps
 
-from flask import request, session
+from flask import g, request, session
 
 from .logger import logger
 
@@ -213,6 +213,14 @@ def _safe_log_audit(**kwargs):
         logger.error(f"[Audit] No se pudo registrar la auditoría: {e}")
 
 
+def set_audit_entity_id(entity_id):
+    """
+    Para creaciones: la vista llama a esto con el ID nuevo cuando la operación
+    tuvo éxito, y el decorador lo usa en el registro de auditoría.
+    """
+    g.audit_entity_id = entity_id
+
+
 def audit_action(entity_type, action_name=None, id_param=None):
     """
     Decorator para registrar automáticamente acciones en auditoría.
@@ -273,6 +281,8 @@ def audit_action(entity_type, action_name=None, id_param=None):
                     changes_description = _compare_changes(old_value, new_value)
 
                 if action == "create":
+                    if entity_id is None:
+                        entity_id = getattr(g, "audit_entity_id", None)
                     data = request.get_json(silent=True) or {}
 
                     if entity_type == "sale":
@@ -322,10 +332,6 @@ def _format_sale_lines(sale: dict) -> tuple[str, float]:
         parts.append(f"{item['name']} × {item['quantity']} a ${item['price']:,.2f}")
         total += item["quantity"] * item["price"]
 
-    for item in sale.get("weight_items", []):
-        parts.append(f"{item['name']} {item['weight']} g por ${item['price']:,.2f}")
-        total += item["price"]
-
     return "; ".join(parts), round(total, 2)
 
 
@@ -368,7 +374,7 @@ def _get_entity_before(entity_type, entity_id):
                 }
 
         elif entity_type == "sale":
-            # La venta vive en 'sells' (cabecera) y 'details' / 'weight_details' (líneas):
+            # La venta vive en 'sells' (cabecera) y 'details' (líneas).
             # get_sale_by_id ya arma todo eso junto.
             # Issue URL: https://github.com/InnoDev69/StockManager/issues/55
             sale = db.get_sale_by_id(entity_id)

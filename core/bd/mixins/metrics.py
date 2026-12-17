@@ -1,3 +1,9 @@
+def _display_quantity(value):
+    """Entero si la cantidad es entera (unidades); si no, decimal de hasta 3 cifras (kg)."""
+    rounded = round(float(value or 0), 3)
+    return int(rounded) if rounded.is_integer() else rounded
+
+
 class MetricsMixin:
     """Métodos de métricas y reportes del negocio."""
 
@@ -308,7 +314,7 @@ class MetricsMixin:
                 "name": username,
                 "revenue": round(revenue, 2),
                 "salesCount": int(sales_count),
-                "unitsSold": int(units),
+                "unitsSold": _display_quantity(units),
                 "avgTicket": avg_ticket,
                 "revenueChange": revenue_change,
                 "salesChange": sales_change,

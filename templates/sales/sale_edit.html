@@ -447,7 +447,7 @@ async function loadSaleData() {
     document.getElementById('originalVendedor').textContent = sale.vendedor || '-';
     document.getElementById('originalPayment').textContent = sale.payment_method || '-';
     
-    // Precagar carrito
+    // Precargar carrito
     sale.items.forEach(item => {
       cart.set(item.item_id, {
         id: item.item_id,
@@ -455,7 +455,8 @@ async function loadSaleData() {
         unit_price: item.price,
         quantity: item.quantity,
         max_stock: item.quantity + 1000, // permitir edición
-        custom_price: item.allow_custom_price === true // precio libre: se puede corregir
+        custom_price: item.allow_custom_price === true,
+        sale_unit: item.sale_unit || 'unit'
       });
     });
     
@@ -508,15 +509,13 @@ function renderCart() {
         <div class="cart-item-info">
           <div class="cart-item-name">${item.name}</div>
           <div class="cart-item-price">${item.custom_price
-            ? `<input type="number" class="price-input" min="0.01" step="0.01" placeholder="Precio"
-                      value="${item.unit_price > 0 ? item.unit_price : ''}"
-                      onchange="setPrice(${item_id}, this.value)"> c/u`
-            : `$${item.unit_price.toFixed(2)} c/u`}</div>
+            ? '<input type="number" class="price-input" min="0.01" step="0.01" placeholder="Precio" value="' + (item.unit_price > 0 ? item.unit_price : '') + '" onchange="setPrice(' + item_id + ', this.value)"> ' + (item.sale_unit === 'kg' ? '/kg' : 'c/u')
+            : '$' + item.unit_price.toFixed(2) + ' ' + (item.sale_unit === 'kg' ? '/kg' : 'c/u')}</div>
         </div>
         <div class="qty-controls">
           <button type="button" class="qty-btn" onclick="changeQty(${item_id}, -1)">−</button>
           <input type="number" class="qty-value" value="${item.quantity}" 
-                 onchange="setQty(${item_id}, this.value)" min="1">
+                 onchange="setQty(${item_id}, this.value)" min="${item.sale_unit === 'kg' ? '0.001' : '1'}" step="${item.sale_unit === 'kg' ? '0.001' : '1'}">
           <button type="button" class="qty-btn" onclick="changeQty(${item_id}, 1)">+</button>
         </div>
         <div class="cart-item-subtotal">$${itemSubtotal.toFixed(2)}</div>
@@ -539,18 +538,27 @@ function renderCart() {
 function changeQty(item_id, delta) {
   const item = cart.get(item_id);
   if (item) {
-    item.quantity = Math.max(1, item.quantity + delta);
+    const step = item.sale_unit === 'kg' ? 0.001 : 1;
+    const next = Math.round((item.quantity + (delta * step)) * 1000) / 1000;
+    item.quantity = item.sale_unit === 'kg'
+      ? Math.max(0.001, next)
+      : Math.max(1, next);
     renderCart();
   }
 }
 
 function setQty(item_id, value) {
-  const qty = parseInt(value) || 1;
   const item = cart.get(item_id);
-  if (item) {
-    item.quantity = Math.max(1, qty);
-    renderCart();
+  if (!item) return;
+  const qty = parseSaleQuantity(value, item.sale_unit);
+  if (qty === null) {
+    Notify.warning(item.sale_unit === 'unit'
+      ? 'La cantidad debe ser un número entero'
+      : 'La cantidad debe tener como máximo tres decimales');
+    return;
   }
+  item.quantity = qty;
+  renderCart();
 }
 
 function removeFromCart(item_id) {
@@ -635,7 +643,7 @@ function showConfirmModal() {
   const cartSummaryHTML = Array.from(cart.values())
     .map(item => `
       <div style="display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--border);">
-        <span>${item.name} x${item.quantity}</span>
+        <span>${item.name} x${formatCartQuantity(item)}</span>
         <span>$${(item.unit_price * item.quantity).toFixed(2)}</span>
       </div>
     `).join('');
@@ -770,5 +778,22 @@ document.addEventListener('click', (e) => {
 
 // Cargar datos cuando la página se carga
 document.addEventListener('DOMContentLoaded', loadSaleData);
+
+function formatCartQuantity(item) {
+  if (item.sale_unit === 'kg') {
+    const rounded = Math.round((Number(item.quantity) || 0) * 1000) / 1000;
+    return rounded.toFixed(3).replace('.', ',') + ' kg';
+  }
+  return String(item.quantity);
+}
+
+function parseSaleQuantity(value, saleUnit) {
+  const normalized = String(value ?? '').trim().replace(',', '.');
+  const number = Number(normalized);
+  if (!normalized || !Number.isFinite(number) || number <= 0) return null;
+  if (saleUnit === 'unit') return Number.isInteger(number) ? number : null;
+  const decimals = normalized.includes('.') ? normalized.split('.')[1].length : 0;
+  return decimals <= 3 ? Math.round(number * 1000) / 1000 : null;
+}
 </script>
-{% endblock %}
+{% endblock %

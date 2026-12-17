@@ -25,8 +25,8 @@ class InsufficientStockError(StockError):
     Stock insuficiente. Lleva los datos del problema para que la API pueda
     informarlos sin volver a consultar la base:
         product   -- nombre del producto
-        requested -- cantidad (o gramos) pedidos
-        available -- cantidad (o gramos) disponibles
+        requested -- cantidad pedida
+        available -- cantidad disponible
     """
 
     def __init__(self, message="", product=None, requested=None, available=None):

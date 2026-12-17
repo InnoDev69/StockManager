@@ -1,3 +1,13 @@
+// Formatea una cantidad respetando la unidad de venta del producto
+// ('unit': entero, 'kg': 3 decimales con coma + sufijo "kg", ej. "0,500 kg").
+function formatStockQty(value, saleUnit) {
+  if (saleUnit === 'kg') {
+    const rounded = Math.round((Number(value) || 0) * 1000) / 1000;
+    return rounded.toFixed(3).replace('.', ',') + ' kg';
+  }
+  return String(Math.round(Number(value) || 0));
+}
+
 document.addEventListener('DOMContentLoaded', async () => {
   // Cargar productos si esta en el dashboard
   if (document.getElementById('productsList')) {
@@ -61,7 +71,7 @@ function renderProducts(products) {
     card.querySelector('.sku').textContent = product.barcode || 'N/A';
     card.querySelector('.name').textContent = product.name;
     card.querySelector('.category').textContent = product.description || '';
-    card.querySelector('.stock').textContent = product.stock;
+    card.querySelector('.stock').textContent = formatStockQty(product.stock, product.sale_unit);
     card.querySelector('.price').textContent = `$${(product.price || 0).toFixed(2)}`;
     card.querySelector('.expiration-date').textContent = product.expiration_date || '—';
     
@@ -98,7 +108,7 @@ function openProductModal(product) {
   document.getElementById('pm-name').textContent = product.name;
   document.getElementById('pm-sku').textContent = product.barcode || '—';
   document.getElementById('pm-category').textContent = product.description || '—';
-  document.getElementById('pm-stock').textContent = product.stock;
+  document.getElementById('pm-stock').textContent = formatStockQty(product.stock, product.sale_unit);
   document.getElementById('pm-price').textContent = `$${Number(product.price).toFixed(2)}`;
   const edit = document.getElementById('pm-edit');
   if (edit) edit.href = `/products/${product.id}/edit`;

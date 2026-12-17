@@ -22,6 +22,7 @@ tables = {
             quantity INTEGER NOT NULL DEFAULT 0,
             min_quantity INTEGER NOT NULL DEFAULT 5,
             price REAL NOT NULL,
+            sale_unit TEXT NOT NULL DEFAULT 'unit' CHECK (sale_unit IN ('unit', 'kg')),
             expiration_date TEXT,
             status INTEGER NOT NULL DEFAULT 1,
             notified_low_stock INTEGER NOT NULL DEFAULT 0,
@@ -145,34 +146,6 @@ tables = {
             FOREIGN KEY (customer_id) REFERENCES customers (id),
             FOREIGN KEY (sell_id) REFERENCES sells (id),
             FOREIGN KEY (user_id) REFERENCES users (id)
-        )
-        """,
-        
-    "weight_items_table_query": """
-        CREATE TABLE IF NOT EXISTS weight_items (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            name TEXT NOT NULL,
-            weight REAL NOT NULL,
-            price REAL NOT NULL,
-            price_per_gram REAL NOT NULL,  -- gramos de referencia para 'price', ej: 500 = precio cada 500g
-            description TEXT,
-            status INTEGER NOT NULL DEFAULT 1,
-            created_at TEXT DEFAULT CURRENT_TIMESTAMP,
-            updated_at TEXT DEFAULT CURRENT_TIMESTAMP
-        )
-        """,
- 
-    "weight_details_table_query": """
-        CREATE TABLE IF NOT EXISTS weight_details (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            sell_id INTEGER NOT NULL,
-            weight_item_id INTEGER NOT NULL,
-            weight REAL NOT NULL,
-            price REAL NOT NULL,
-            vendor_id INTEGER NOT NULL REFERENCES users(id),
-            payment_method TEXT NOT NULL DEFAULT 'Efectivo',
-            FOREIGN KEY (sell_id) REFERENCES sells (id),
-            FOREIGN KEY (weight_item_id) REFERENCES weight_items (id)
         )
         """,
 }

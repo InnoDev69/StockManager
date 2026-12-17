@@ -130,6 +130,17 @@
       <small style="color: var(--text-muted); font-size: 0.8rem; display: block; margin-top: 0.25rem;">Deshabilitado: no aparecerá en ventas</small>
     </div>
 
+    <div class="field">
+      <label class="label">Unidad de venta <span style="color: var(--danger);">*</span></label>
+      <select name="sale_unit" id="sale_unit" required
+              style="width: 100%; padding: 0.65rem 0.75rem; border: 1px solid var(--border); border-radius: 6px; background: var(--panel-2); color: var(--text);">
+        <option value="unit" {% if product.sale_unit|default('unit') == 'unit' %}selected{% endif %}>Por unidad</option>
+        <option value="kg" {% if product.sale_unit|default('unit') == 'kg' %}selected{% endif %}>Por kilogramo</option>
+      </select>
+      <small style="color: var(--text-muted); font-size: 0.8rem; display: block; margin-top: 0.25rem;">Los productos por kilogramo aceptan hasta tres decimales.</small>
+      <span class="field-error" data-field="Unidad de venta"></span>
+    </div>
+
     <!-- Metadata -->
     <div style="padding: 1rem; background: var(--panel-2); border-radius: 6px; margin-bottom: 1rem;">
       <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; font-size: 0.85rem;">
@@ -174,6 +185,7 @@
   }
   form.no_track_stock.addEventListener('change', syncProductTypeFields);
   form.allow_custom_price.addEventListener('change', syncProductTypeFields);
+  if (form.sale_unit) form.sale_unit.addEventListener('change', syncProductTypeFields);
   syncProductTypeFields();
 
   // Guardar valores iniciales
@@ -273,11 +285,12 @@
     const data = {
       name: form.name.value.trim(),
       description: form.description.value.trim(),
-      quantity: parseInt(form.quantity.value),
-      min_quantity: parseInt(form.min_quantity.value),
+      quantity: form.sale_unit.value === 'unit' ? parseInt(form.quantity.value) : parseFloat(form.quantity.value.toString().replace(',', '.')),
+      min_quantity: form.sale_unit.value === 'unit' ? parseInt(form.min_quantity.value) : parseFloat(form.min_quantity.value.toString().replace(',', '.')),
       price: parseFloat(form.price.value),
       track_stock: !form.no_track_stock.checked,
       allow_custom_price: form.allow_custom_price.checked,
+      sale_unit: form.sale_unit.value,
       status: parseInt(form.status.value),
       expiration_date: form.expiration_date.value.trim() ? convertDateFormat(form.expiration_date.value) : null
     };
@@ -322,8 +335,9 @@
   function validateProductForm(form) {
     const errors = [];
     const name = form.name.value.trim();
-    const quantity = parseInt(form.quantity.value) || 0;
-    const min_quantity = parseInt(form.min_quantity.value) || 0;
+    const saleUnit = form.sale_unit?.value || 'unit';
+    const quantity = parseFloat(form.quantity.value.toString().replace(',', '.')) || 0;
+    const min_quantity = parseFloat(form.min_quantity.value.toString().replace(',', '.')) || 0;
     const price = parseFloat(form.price.value) || 0;
 
     if (!name) errors.push('El nombre del producto es obligatorio');
@@ -333,6 +347,16 @@
       if (quantity < min_quantity) errors.push('El stock actual no puede ser menor que el stock mínimo');
     }
     if (price < 0) errors.push('El precio no puede ser negativo');
+    if (saleUnit === 'unit' && (!Number.isInteger(quantity) || !Number.isInteger(min_quantity))) {
+        errors.push('Los productos por unidad requieren cantidades enteras');
+      }
+      if (saleUnit === 'kg') {
+        for (const [label, value] of [['stock', form.quantity.value], ['stock mínimo', form.min_quantity.value]]) {
+          const text = String(value).trim().replace(',', '.');
+          const decimals = text.includes('.') ? text.split('.')[1].length : 0;
+          if (decimals > 3) errors.push(`El ${label} admite como máximo tres decimales`);
+        }
+      }
 
     return errors;
   }

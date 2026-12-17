@@ -6,25 +6,14 @@ import sqlite3
 from contextlib import contextmanager
 from typing import Iterator
 
-from .connection import DatabaseConnection
-
 
 class UnitOfWork:
-    """Abre una conexión por operación y controla commit/rollback."""
+    """Delimita transacciones usando el BDConector recibido."""
 
-    def __init__(self, database: DatabaseConnection):
-        self.database = database
+    def __init__(self, db_conector):
+        self._db = db_conector
 
     @contextmanager
-    def transaction(self) -> Iterator[sqlite3.Cursor]:
-        connection = self.database.connect()
-        cursor = connection.cursor()
-        try:
-            yield cursor
-            connection.commit()
-        except Exception:
-            connection.rollback()
-            raise
-        finally:
-            cursor.close()
-            connection.close()
+    def start(self) -> Iterator[sqlite3.Cursor]:
+        with self._db.transaction() as cur:
+            yield cur

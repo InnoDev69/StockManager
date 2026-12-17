@@ -1,3 +1,4 @@
+from decimal import Decimal
 from typing import NamedTuple
 
 from core.bd.bdErrors import (
@@ -7,6 +8,7 @@ from core.bd.bdErrors import (
     ProductUnavailableError,
 )
 from miscellaneous import logger, localDate, Limits
+from miscellaneous.quantities import parse_quantity, subtract, to_db
 from core.config import config
 
 
@@ -14,8 +16,10 @@ class ResolvedLine(NamedTuple):
     """Línea de venta por unidad ya resuelta contra la base (ver _resolve_unit_line)."""
     name: str
     price: float
-    current_qty: int
+    current_qty: float
     track_stock: bool
+    quantity: Decimal
+    sale_unit: str
 
 class SalesMixin:
     """Métodos de registro y consulta de ventas."""
@@ -64,7 +68,6 @@ class SalesMixin:
                 }
                 for row in cur
             ]
-        # NOTA: no contempla weight_items todavía (ver checklist).
         return {
             "products": products,
             "low_stock": low_stock,
@@ -100,7 +103,7 @@ class SalesMixin:
         esta vía: no recibe precio) y deja 'amount_paid' igual al total.
         """
         try:
-            self.create_mixed_sale(
+            return self.create_mixed_sale(
                 localDate(),
                 vendor_id,
                 unit_lines=[{"item_id": item_id, "quantity": quantity}],
@@ -119,8 +122,7 @@ class SalesMixin:
         force_credit=False,
     ):
         """
-        DEPRECATED para nuevo código: usar create_mixed_sale, que cubre el
-        mismo caso (solo unit_lines) y además soporta weight_lines.
+        DEPRECATED para nuevo código: usar create_mixed_sale con unit_lines.
         Se deja como envoltorio de create_mixed_sale por compatibilidad con
         quien todavía la llame (misma firma, misma regla de precio y stock).
 
@@ -141,7 +143,7 @@ class SalesMixin:
 
     def get_sale_by_id(self, sale_id):
         """
-        Obtiene una venta con todas sus líneas (unidad y peso) para edición.
+        Obtiene una venta con todas sus líneas para edición.
         """
         with self._cursor() as cur:
             cur.execute("""
@@ -157,22 +159,14 @@ class SalesMixin:
                 return None
 
             cur.execute("""
-                SELECT d.item_id, d.quantity, d.price, i.name, i.allow_custom_price
+                SELECT d.item_id, d.quantity, d.price, i.name, i.allow_custom_price, i.sale_unit
                 FROM details d
-                JOIN items i ON d.item_id = i.id
+                JOIN items i ON i.id = d.item_id
                 WHERE d.sell_id = ?
             """, (sale_id,))
             unit_rows = cur.fetchall()
 
-            cur.execute("""
-                SELECT wd.weight_item_id, wd.weight, wd.price, wi.name
-                FROM weight_details wd
-                JOIN weight_items wi ON wd.weight_item_id = wi.id
-                WHERE wd.sell_id = ?
-            """, (sale_id,))
-            weight_rows = cur.fetchall()
-
-        total = sum(r[1] * r[2] for r in unit_rows) + sum(r[2] for r in weight_rows)
+        total = sum(r[1] * r[2] for r in unit_rows)
         amount_paid = header[6] if header[6] is not None else total
 
         return {
@@ -186,12 +180,8 @@ class SalesMixin:
             "pending": round(total - amount_paid, 2),
             "items": [
                 {"item_id": r[0], "quantity": r[1], "price": r[2], "name": r[3],
-                 "allow_custom_price": bool(r[4])}
+                 "allow_custom_price": bool(r[4]), "sale_unit": r[5]}
                 for r in unit_rows
-            ],
-            "weight_items": [
-                {"weight_item_id": r[0], "weight": r[1], "price": r[2], "name": r[3]}
-                for r in weight_rows
             ],
         }
 
@@ -210,8 +200,6 @@ class SalesMixin:
         línea de 'items' traiga su 'price'; para el resto se usa el de la base.
 
         NOTA: por ahora solo maneja líneas por unidad ('items'/'details').
-        Editar líneas por peso ('weight_items'/'weight_details') no está
-        soportado todavía (ver checklist).
         """
         with self.transaction() as cur:
             # 1. Verificar que la venta existe en 'sells'
@@ -234,7 +222,7 @@ class SalesMixin:
 
             for old_item_id, old_qty in old_items:
                 cur.execute(
-                    "UPDATE items SET quantity = quantity + ? WHERE id = ?",
+                    "UPDATE items SET quantity = ROUND(quantity + ?, 3) WHERE id = ?",
                     (old_qty, old_item_id)
                 )
 
@@ -246,22 +234,22 @@ class SalesMixin:
             new_total = 0.0
             for item in items:
                 item_id = item["item_id"]
-                quantity = item["quantity"]
 
                 line = self._resolve_unit_line(cur, item)
                 price, track_stock = line.price, line.track_stock
-                new_total += round(price * quantity, 2)
+                quantity_db = to_db(line.quantity, line.sale_unit)
+                new_total += round(price * float(line.quantity), 2)
 
                 cur.execute(
                     "INSERT INTO details (sell_id, item_id, quantity, price, vendor_id, payment_method) VALUES (?, ?, ?, ?, ?, ?)",
-                    (sale_id, item_id, quantity, price, vendor_id, payment_method)
+                    (sale_id, item_id, quantity_db, price, vendor_id, payment_method)
                 )
 
                 # Descontar stock solo si el producto lo controla
                 if track_stock:
                     cur.execute(
-                        "UPDATE items SET quantity = quantity - ? WHERE id = ?",
-                        (quantity, item_id)
+                        "UPDATE items SET quantity = ? WHERE id = ?",
+                        (subtract(line.current_qty, line.quantity, line.sale_unit), item_id)
                     )
 
             # 5. Actualizar cabecera de la venta
@@ -308,14 +296,13 @@ class SalesMixin:
             # queda fijo aunque los productos/precios hayan cambiado.
 
     # ------------------------------------------------------------------
-    # Venta combinada: items normales + items por peso, con fiado/mixto
+    # Venta de items normales, con fiado/mixto
     # ------------------------------------------------------------------
     def create_mixed_sale(
         self,
         date,
         vendor_id,
         unit_lines=None,
-        weight_lines=None,
         payment_method="Efectivo",
         customer_id=None,
         amount_paid=None,
@@ -329,7 +316,6 @@ class SalesMixin:
             date,
             vendor_id,
             unit_lines=unit_lines,
-            weight_lines=weight_lines,
             payment_method=payment_method,
             customer_id=customer_id,
             amount_paid=amount_paid,
@@ -341,81 +327,59 @@ class SalesMixin:
         date,
         vendor_id,
         unit_lines=None,
-        weight_lines=None,
         payment_method="Efectivo",
         customer_id=None,
         amount_paid=None,
         force_credit=False,
     ):
         """
-        Crea una venta que puede combinar líneas por unidad y por peso,
+        Crea una venta con líneas por unidad,
         todo en una sola transacción atómica, con soporte de fiado/mixto.
         Es el único punto donde se crea una venta: todas las reglas de
         disponibilidad, precio y stock viven acá (y en _resolve_unit_line).
 
         El precio y el stock de cada línea se vuelven a leer de la DB
-        dentro de esta transacción: 'price' que venga en unit_lines /
-        weight_lines se ignora, para no confiar en un valor calculado
+        dentro de esta transacción: 'price' que venga en unit_lines
+        se ignora, para no confiar en un valor calculado
         fuera de la transacción (posible carrera con otra venta).
         Única excepción: los productos con precio libre (allow_custom_price),
         que exigen un 'price' mayor a 0 (y hasta Limits.ITEM_PRICE_MAX).
 
         Args:
-            date (str)
-            vendor_id (int)
-            unit_lines (list[dict]): cada dict con item_id, quantity
-                (y price, solo para productos con precio libre)
-            weight_lines (list[dict]): cada dict con weight_item_id, weight
+            date (str): Fecha de la venta en formato 'YYYY-MM-DD HH:MM:SS'
+            vendor_id (int): ID del vendedor
+            unit_lines (list[dict]): Cada dict debe contener:
+                - item_id (int): ID del producto
+                - quantity (int): Cantidad a vender
+                - price (float, opcional): Precio por unidad (requerido para productos
+                  con precio libre)
             payment_method (str): 'Efectivo', 'Fiado' o 'Mixto'
-            customer_id (int|None): requerido si payment_method es Fiado/Mixto
-            amount_paid (float|None): monto abonado (requerido si es Mixto)
-            force_credit (bool): permite superar el límite de crédito
+            customer_id (int|None): Requerido si payment_method es Fiado/Mixto
+            amount_paid (float|None): Monto abonado (requerido si es Mixto)
+            force_credit (bool): Permite superar el límite de crédito del cliente
 
         Returns:
-            dict: lo necesario para responder la venta sin volver a consultar:
-                sale_id (int), total (float),
-                items (list): item_id, name, quantity, unit_price, subtotal
-                weight_items (list): weight_item_id, name, weight, subtotal
+            dict: Información de la venta creada:
+                - sale_id (int): ID de la venta
+                - items (list): Detalle de los productos vendidos, con item_id, name,
+                  quantity, unit_price y subtotal
+                - total (float): Total de la venta
 
         Raises:
-            ValueError: sin líneas, datos de fiado inconsistentes o precio libre inválido.
-            ItemNotFoundError: un producto no existe (es ValueError).
-            ProductUnavailableError: un producto está deshabilitado (es ValueError).
-            InsufficientStockError: stock insuficiente (es ValueError); lleva
+            ValueError: Sin líneas, datos de fiado inconsistentes o precio libre inválido.
+            ItemNotFoundError: Un producto no existe (es ValueError).
+            ProductUnavailableError: Un producto está deshabilitado (es ValueError).
+            InsufficientStockError: Stock insuficiente (es ValueError); lleva
                 product, requested y available.
-            CreditLimitExceededError / InsufficientBalanceError: crédito.
-            DatabaseError: venta 100% por peso (limitación legacy de 'sells.item_id').
         """
-        unit_lines = unit_lines or []
-        weight_lines = weight_lines or []
-
-        if not unit_lines and not weight_lines:
-            raise ValueError("La venta necesita al menos una línea (unit_lines o weight_lines)")
+        if not unit_lines:
+            raise ValueError("La venta necesita al menos una línea (unit_lines)")
 
         if payment_method in ("Fiado", "Mixto") and not customer_id:
             raise ValueError(f"payment_method '{payment_method}' requiere customer_id")
 
-        logger.debug(
-            f"Registrando venta mixta: {len(unit_lines)} unit_lines, "
-            f"{len(weight_lines)} weight_lines, vendor_id={vendor_id}"
-        )
-
         with self.transaction() as cur:
-            if unit_lines:
-                head_item_id = unit_lines[0]["item_id"]
-            else:
-                # 'sells.item_id' es NOT NULL en el esquema legacy: una
-                # venta 100% por peso no tiene forma de cumplir esa
-                # restricción hoy. Requiere migración (ver checklist:
-                # "sells.item_id nullable"). Falla explícito en vez de
-                # dejar que SQLite tire un IntegrityError críptico.
-                raise DatabaseError(
-                    "No se puede registrar una venta sin ningún producto por unidad: "
-                    "'sells.item_id' todavía es NOT NULL en este esquema. "
-                    "Aplicar la migración de 'sells.item_id nullable' primero."
-                )
-
-            self._validate_products(cur, unit_lines, weight_lines)
+            self._validate_products(cur, unit_lines)
 
             try:
                 cur.execute(
@@ -423,7 +387,7 @@ class SalesMixin:
                     INSERT INTO sells (item_id, date, vendor_id, payment_method, customer_id, amount_paid)
                     VALUES (?, ?, ?, ?, ?, ?)
                     """,
-                    (head_item_id, date, vendor_id, payment_method, customer_id, amount_paid),
+                    (unit_lines[0]["item_id"], date, vendor_id, payment_method, customer_id, amount_paid),
                 )
                 sell_id = cur.lastrowid
             except Exception as e:
@@ -431,12 +395,12 @@ class SalesMixin:
 
             total = 0.0
             unit_results = []
-            weight_results = []
 
             for line in unit_lines:
-                item_id, quantity = line["item_id"], line["quantity"]
+                item_id = line["item_id"]
                 resolved = self._resolve_unit_line(cur, line)
-                subtotal = round(resolved.price * quantity, 2)
+                quantity_db = to_db(resolved.quantity, resolved.sale_unit)
+                subtotal = round(resolved.price * float(resolved.quantity), 2)
                 total += subtotal
 
                 cur.execute(
@@ -444,62 +408,19 @@ class SalesMixin:
                     INSERT INTO details (sell_id, item_id, quantity, price, vendor_id, payment_method)
                     VALUES (?, ?, ?, ?, ?, ?)
                     """,
-                    (sell_id, item_id, quantity, resolved.price, vendor_id, payment_method),
+                    (sell_id, item_id, quantity_db, resolved.price, vendor_id, payment_method),
                 )
                 if resolved.track_stock:
                     cur.execute(
                         "UPDATE items SET quantity = ? WHERE id = ?",
-                        (resolved.current_qty - quantity, item_id),
+                        (subtract(resolved.current_qty, resolved.quantity, resolved.sale_unit), item_id),
                     )
                 unit_results.append({
                     "item_id": item_id,
                     "name": resolved.name,
-                    "quantity": quantity,
+                    "quantity": quantity_db,
                     "unit_price": resolved.price,
                     "subtotal": subtotal,
-                })
-
-            for line in weight_lines:
-                weight_item_id = line["weight_item_id"]
-                weight = line["weight"]
-
-                cur.execute(
-                    "SELECT name, price, weight, price_per_gram FROM weight_items WHERE id = ?",
-                    (weight_item_id,),
-                )
-                row = cur.fetchone()
-                if not row:
-                    raise ItemNotFoundError(f"Producto (por peso) con ID {weight_item_id} no encontrado")
-
-                name, unit_price, current_weight, price_per_gram = row
-                if current_weight < weight:
-                    raise InsufficientStockError(
-                        f"Stock insuficiente para producto (por peso) ID {weight_item_id}",
-                        product=name,
-                        requested=weight,
-                        available=current_weight,
-                    )
-
-                line_price = round((weight / price_per_gram) * unit_price, 2)
-                total += line_price
-
-                cur.execute(
-                    """
-                    INSERT INTO weight_details
-                        (sell_id, weight_item_id, weight, price, vendor_id, payment_method)
-                    VALUES (?, ?, ?, ?, ?, ?)
-                    """,
-                    (sell_id, weight_item_id, weight, line_price, vendor_id, payment_method),
-                )
-                cur.execute(
-                    "UPDATE weight_items SET weight = ? WHERE id = ?",
-                    (current_weight - weight, weight_item_id),
-                )
-                weight_results.append({
-                    "weight_item_id": weight_item_id,
-                    "name": name,
-                    "weight": weight,
-                    "subtotal": line_price,
                 })
 
             total = round(total, 2)
@@ -524,11 +445,10 @@ class SalesMixin:
             return {
                 "sale_id": sell_id,
                 "items": unit_results,
-                "weight_items": weight_results,
                 "total": total,
             }
 
-    def _validate_products(self, cur, unit_lines, weight_lines):
+    def _validate_products(self, cur, unit_lines):
         """
         Verifica, antes de registrar nada, que todos los productos de la venta
         existan y estén habilitados (status = 1).
@@ -544,7 +464,6 @@ class SalesMixin:
         unavailable = []
         for table, key, lines, not_found_msg in (
             ("items", "item_id", unit_lines, "Producto con ID {} no encontrado"),
-            ("weight_items", "weight_item_id", weight_lines, "Producto (por peso) con ID {} no encontrado"),
         ):
             if not lines:
                 continue
@@ -587,15 +506,16 @@ class SalesMixin:
             ValueError: precio libre ausente o fuera de rango.
             InsufficientStockError: stock insuficiente (solo si track_stock).
         """
-        item_id, quantity = line["item_id"], line["quantity"]
+        item_id = line["item_id"]
         cur.execute(
-            "SELECT name, price, quantity, track_stock, allow_custom_price FROM items WHERE id = ?",
+            "SELECT name, price, quantity, track_stock, allow_custom_price, sale_unit FROM items WHERE id = ?",
             (item_id,),
         )
         row = cur.fetchone()
         if not row:
             raise ItemNotFoundError(f"Producto con ID {item_id} no encontrado")
-        name, price, current_qty, track_stock, custom_price = row
+        name, price, current_qty, track_stock, custom_price, sale_unit = row
+        quantity = parse_quantity(line["quantity"], sale_unit)
 
         if custom_price:
             # Único caso donde se acepta el precio que viene de afuera
@@ -603,15 +523,15 @@ class SalesMixin:
             if price is None or price <= 0 or price > Limits.ITEM_PRICE_MAX:
                 raise ValueError(f"'{name}' requiere un precio entre 0 y {Limits.ITEM_PRICE_MAX}")
 
-        if track_stock and current_qty < quantity:
+        if track_stock and Decimal(str(current_qty)) < quantity:
             raise InsufficientStockError(
                 f"Stock insuficiente para producto ID {item_id}",
                 product=name,
-                requested=quantity,
+                requested=to_db(quantity, sale_unit),
                 available=current_qty,
             )
 
-        return ResolvedLine(name, price, current_qty, bool(track_stock))
+        return ResolvedLine(name, price, current_qty, bool(track_stock), quantity, sale_unit)
 
     @staticmethod
     def __resolve_paid_amount(payment_method, amount_paid, total):
@@ -632,53 +552,30 @@ class SalesMixin:
     # Lectura combinada: todas las líneas de una venta, normalizadas
     # ------------------------------------------------------------------
     def get_sale_lines(self, sell_id):
-        """
-        Devuelve todas las líneas de una venta (por unidad y por peso)
-        en un formato unificado, listo para armar un ticket o reporte.
-
-        Returns:
-            list[tuple]: (sell_id, product_name, sale_type, amount, price)
-                sale_type: 'unit' | 'weight'
-                amount: cantidad (unidades) o gramos, según sale_type
-        """
+        """Devuelve las líneas unitarias normalizadas de una venta."""
         query = """
             SELECT
                 d.sell_id,
                 i.name AS product_name,
-                'unit' AS sale_type,
                 d.quantity AS amount,
                 d.price AS price
             FROM details d
             JOIN items i ON i.id = d.item_id
             WHERE d.sell_id = ?
-
-            UNION ALL
-
-            SELECT
-                wd.sell_id,
-                wi.name AS product_name,
-                'weight' AS sale_type,
-                wd.weight AS amount,
-                wd.price AS price
-            FROM weight_details wd
-            JOIN weight_items wi ON wi.id = wd.weight_item_id
-            WHERE wd.sell_id = ?
         """
-        return self.execute_query(query, (sell_id, sell_id))
+        return self.execute_query(query, (sell_id,))
 
     # ------------------------------------------------------------------
     # Total de una venta, sumando ambas tablas
     # ------------------------------------------------------------------
     def get_sale_total(self, sell_id):
-        """Suma el total de una venta contemplando líneas por unidad y por peso."""
+        """Suma el total de una venta desde details."""
         query = """
             SELECT COALESCE(SUM(line_total), 0) FROM (
                 SELECT price * quantity AS line_total FROM details WHERE sell_id = ?
-                UNION ALL
-                SELECT price AS line_total FROM weight_details WHERE sell_id = ?
             )
         """
-        return self.get_count(query, (sell_id, sell_id))
+        return self.get_count(query, (sell_id,))
     
     def sale_exists(self, sell_id):
         """Verifica si una venta existe en la tabla 'sells'."""

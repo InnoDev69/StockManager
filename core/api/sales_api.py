@@ -1,3 +1,5 @@
+from decimal import Decimal
+from core.services.sales_service import RegisterSaleCommand, SaleLine
 from miscellaneous import ROLES, PERMS
 from flask import Blueprint, jsonify, request, session
 from miscellaneous.local_time import localDate
@@ -5,7 +7,8 @@ from core.api.notifications_api import notify_user
 from core.bd.bdInstance import db
 from core.api.auth_utils import require_auth, require_permission
 from miscellaneous import logger
-from miscellaneous.audit_decorator import audit_action
+from miscellaneous.audit_decorator import audit_action, set_audit_entity_id
+from miscellaneous.quantities import as_decimal, parse_quantity
 from core.api.error_handlers import handle_db_error
 from core.bd.bdErrors import (
     CreditLimitExceededError,
@@ -15,6 +18,10 @@ from core.bd.bdErrors import (
     ProductUnavailableError,
 )
 import sqlite3
+
+from core.services.factory import build_sale_service
+
+sale_service = build_sale_service()
 
 sales_api = Blueprint("sales_api", __name__)
 
@@ -27,264 +34,215 @@ ALLOWED_PAYMENT_METHODS = {"Efectivo", "Tarjeta", "Transferencia", "Fiado", "Mix
 @audit_action("sale", "create")
 def create_sale():
     """
-    Registra una nueva venta de un producto por unidad.
-
-    NOTA: este endpoint legacy solo soporta productos por unidad (tabla
-    'items'). Para vender productos por peso, o combinar ambos tipos en
-    una misma venta, usar POST /sales/bulk.
-
-    Requiere login: True.
+    Registra la venta de un producto identificado por su código de barras.
 
     Request Body (JSON):
-        barcode (str): Código de barras del producto
-        quantity (int): Cantidad a vender
-
-    Returns:
-        JSON: Confirmación de venta
-        - message (str): Mensaje de éxito
-        - product (str): Nombre del producto vendido
-        - quantity (int): Cantidad vendida
-        - total (float): Total de la venta
+        barcode (str): código de barras del producto
+        quantity (number|str): cantidad; entera para productos por unidad,
+            decimal (hasta 3 decimales, punto o coma) para productos por kilo
+        payment_method (str, optional): 'Efectivo' (default), 'Tarjeta', 'Transferencia',
+            'Fiado' o 'Mixto'
+        customer_id (int, requerido en Fiado y Mixto)
+        amount_paid (float, requerido en Mixto)
+        force_credit (bool, optional): solo admin/root, permite superar el límite de crédito
 
     Status Codes:
-        201: Venta registrada exitosamente
-        400: Faltan campos requeridos o stock insuficiente
-        401: No autorizado
-        404: Producto no encontrado
+        201: venta registrada
+        400: datos inválidos, stock insuficiente o límite de crédito superado
+        403: force_credit solicitado por un usuario que no es admin/root
+        404: producto no encontrado
     """
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify({"error": "JSON inválido"}), 400
+    if "barcode" not in data or "quantity" not in data:
+        return jsonify({"error": "Faltan campos requeridos"}), 400
+
+    payment_method = data.get("payment_method", "Efectivo")
+    if payment_method not in ALLOWED_PAYMENT_METHODS:
+        return jsonify({"error": f"payment_method inválido: {payment_method}"}), 400
+
+    customer_id = data.get("customer_id")
+    if payment_method in ("Fiado", "Mixto") and not customer_id:
+        return jsonify({"error": "Debe seleccionar un cliente para venta fiada"}), 400
+
+    force_credit = bool(data.get("force_credit", False))
+    if force_credit and session.get("role") not in (ROLES.ADMIN, ROLES.ROOT):
+        return jsonify({"error": "Solo un admin puede forzar el límite de crédito"}), 403
+
+    raw_amount_paid = data.get("amount_paid")
     try:
-        data = request.get_json(silent=True)
-        if not isinstance(data, dict):
-            return jsonify({"error": "JSON inválido"}), 400
+        amount_paid = None if raw_amount_paid is None else float(raw_amount_paid)
+    except (TypeError, ValueError):
+        return jsonify({"error": "amount_paid inválido"}), 400
 
-        if "barcode" not in data or "quantity" not in data:
-            return jsonify({"error": "Faltan campos requeridos"}), 400
-
-        item = db.get_item_by_barcode(data["barcode"])
-
-        if not item:
-            return jsonify({"error": "Producto no encontrado"}), 404
-
-        item_id, _, name, _, stock, price = item
-        qty = int(data["quantity"])
-
-        if stock < qty:
-            return jsonify({"error": "Stock insuficiente"}), 400
-
-        vendedor_id = session.get("user_id", 0)
-        payment_method = data.get("payment_method", "Efectivo")
-        db.record_product_sale(item_id, qty, vendedor_id, payment_method)
-
-    except ValueError:
-        return jsonify({"error": "Cantidad inválida"}), 400
+    try:
+        result = sale_service.register_single_sale(
+            barcode=data["barcode"],
+            quantity=data["quantity"],
+            vendor_id=session["user_id"],
+            payment_method=payment_method,
+            customer_id=customer_id,
+            amount_paid=amount_paid,
+            force_credit=force_credit,
+        )
+    except CreditLimitExceededError as e:
+        return jsonify({"error": str(e), "ok": False, "code": "credit_limit_exceeded"}), 400
+    except ItemNotFoundError:
+        return jsonify({"error": "Producto no encontrado"}), 404
+    except ValueError as e:
+        return jsonify({"error": str(e)}), 400
     except DatabaseError as e:
         return handle_db_error(e, "create_sale")
-    except (sqlite3.IntegrityError, sqlite3.OperationalError) as e:
-        return handle_db_error(e, "create_sale")
-    except Exception as e:
-        logger.exception("Unexpected error in create_sale")
-        return jsonify({"error": "Error inesperado"}), 500
 
-    return jsonify({
-        "message": f"Venta registrada: {name} x{qty}",
-        "product": name,
-        "quantity": qty,
-        "total": price * qty
-    }), 201
+    set_audit_entity_id(result["sale_id"])
 
+    return jsonify(result), 201
+
+def build_bulk_command(data, vendor_id):
+    """Construye y valida el comando de una venta masiva.
+
+    Convierte el JSON recibido en líneas de venta con cantidades y precios
+    normalizados, además de validar el método de pago y los datos de crédito.
+
+    Args:
+        data (dict): Datos JSON de la venta masiva.
+        vendor_id (int): Identificador del usuario que registra la venta.
+
+    Returns:
+        RegisterSaleCommand: Comando listo para procesar por el servicio de ventas.
+
+    Raises:
+        ValueError: Si la estructura o algún campo de la solicitud es inválido.
+    """
+    raw_items = data.get("items")
+
+    if not isinstance(raw_items, list) or not raw_items:
+        raise ValueError("La venta necesita una lista de productos")
+
+    lines = []
+    for index, item in enumerate(raw_items):
+        if not isinstance(item, dict):
+            raise ValueError(f"items[{index}] debe ser un objeto")
+
+        try:
+            item_id = int(item["item_id"])
+            quantity = as_decimal(item["quantity"])
+            price = (
+                as_decimal(item["price"])
+                if item.get("price") is not None
+                else None
+            )
+        except (KeyError, TypeError, ValueError):
+            raise ValueError(f"item_id, quantity o price inválido en items[{index}]")
+
+        lines.append(SaleLine(
+            item_id=item_id,
+            quantity=quantity,
+            price=price,
+        ))
+
+    method = data.get("payment_method", "Efectivo")
+    if method not in ALLOWED_PAYMENT_METHODS:
+        raise ValueError(f"payment_method inválido: {method}")
+
+    customer_id = data.get("customer_id")
+    if customer_id is not None:
+        customer_id = int(customer_id)
+
+    amount_paid = data.get("amount_paid")
+    if amount_paid is not None:
+        amount_paid = as_decimal(amount_paid)
+
+    force_credit = data.get("force_credit", False)
+    if not isinstance(force_credit, bool):
+        raise ValueError("force_credit debe ser booleano")
+
+    return RegisterSaleCommand(
+        date=localDate(),
+        vendor_id=vendor_id,
+        lines=tuple(lines),
+        payment_method=method,
+        customer_id=customer_id,
+        amount_paid=amount_paid,
+        force_credit=force_credit,
+    )
 
 @sales_api.route("/sales/bulk", methods=["POST"])
 @require_auth
 @audit_action("sale", "create")
 def create_sales_bulk():
-    """
-    Registra una venta con múltiples productos, por unidad y/o por peso,
-    con soporte de fiado/mixto.
+    """Registra una venta con uno o varios productos en una sola operación.
 
-    Requiere login: True.
+    Valida y convierte la solicitud JSON en un comando de venta, procesa la
+    operación a través del servicio de ventas y notifica al usuario registrado.
 
-    Request Body (JSON):
-        items (array, optional): productos por unidad
-          - item_id (int): ID del producto
-          - quantity (int): Cantidad a vender (mayor a 0)
-          - price (float, solo productos con precio libre): precio unitario.
-            Es obligatorio y mayor a 0 si el producto tiene allow_custom_price;
-            para el resto se ignora y se usa siempre el precio de la base.
-        weight_items (array, optional): productos por peso
-          - weight_item_id (int): ID del producto por peso
-          - weight (float): gramos vendidos
-        payment_method (str, optional): 'Efectivo' (default), 'Fiado' o 'Mixto'
-        customer_id (int, requerido si payment_method es Fiado/Mixto)
-        amount_paid (float, requerido si payment_method es Mixto)
-        force_credit (bool, optional): solo admin/root, permite superar
-            el límite de crédito del cliente
-
-        Debe venir al menos uno de 'items' / 'weight_items' no vacío.
+    Request JSON:
+        items (list): Productos vendidos; cada elemento contiene ``item_id``,
+            ``quantity`` y, opcionalmente, ``price``.
+        payment_method (str, optional): Método de pago de la venta.
+        customer_id (int, optional): Cliente asociado a ventas fiadas o mixtas.
+        amount_paid (number, optional): Importe abonado en una venta mixta.
+        force_credit (bool, optional): Permite superar el límite de crédito;
+            solo disponible para administradores y usuarios root.
 
     Returns:
-        JSON: Resultado de la operación
-        - ok (bool): True si la venta fue exitosa
-        - sale_id (int): ID de la venta creada
-        - items (array): productos por unidad vendidos, con detalle
-        - weight_items (array): productos por peso vendidos, con detalle
-        - total (float): Total de la venta
+        Response: JSON con el identificador y el detalle de la venta creada.
 
     Status Codes:
-        201: Venta creada exitosamente
-        400: Formato inválido, error en los datos, o límite de crédito superado
-        401: No autorizado
-        403: force_credit usado sin permisos
+        201: Venta registrada correctamente.
+        400: Datos inválidos, stock insuficiente o límite de crédito excedido.
+        403: El usuario no tiene permisos para forzar el límite de crédito.
+        500: Error interno de la base de datos.
     """
-    data = request.get_json(silent=True) or {}
-    unit_items = data.get("items", [])
-    weight_items_in = data.get("weight_items", [])
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify({"error": "JSON inválido"}), 400
 
-    if not isinstance(unit_items, list) or not isinstance(weight_items_in, list):
-        return jsonify({"error": "Formato inválido: items[] / weight_items[] deben ser listas"}), 400
-
-    if not unit_items and not weight_items_in:
-        return jsonify({"error": "La venta necesita al menos un producto"}), 400
+    if data.get("force_credit") and session.get("role") not in (ROLES.ADMIN, ROLES.ROOT):
+        return jsonify({
+            "error": "Solo un admin puede forzar el límite de crédito"
+        }), 403
 
     try:
-        # ------------------------------------------------------------
-        # Formato de los datos (sin tocar la DB todavía). Las reglas de
-        # negocio (disponibilidad, precio, stock) las aplica la capa de
-        # datos al crear la venta: acá no se repiten.
-        # ------------------------------------------------------------
-        unit_lines = []
-        for idx, it in enumerate(unit_items):
-            try:
-                line = {
-                    "item_id": int(it.get("item_id")),
-                    "quantity": int(it.get("quantity")),
-                }
-                # El precio solo lo usan los productos con precio libre
-                if it.get("price") is not None:
-                    line["price"] = float(it["price"])
-            except (AttributeError, TypeError, ValueError):
-                return jsonify({"error": f"item_id/cantidad/precio inválidos en items[{idx}]"}), 400
-            if line["quantity"] <= 0:
-                return jsonify({"error": f"La cantidad debe ser mayor a 0 en items[{idx}]"}), 400
-            unit_lines.append(line)
+        command = build_bulk_command(data, session["user_id"])
+        result = sale_service.register_sale(command)
 
-        weight_lines = []
-        for idx, wi in enumerate(weight_items_in):
-            try:
-                weight_lines.append({
-                    "weight_item_id": int(wi.get("weight_item_id")),
-                    "weight": float(wi.get("weight")),
-                })
-            except (AttributeError, TypeError, ValueError):
-                return jsonify({"error": f"weight_item_id/peso inválidos en weight_items[{idx}]"}), 400
-            if weight_lines[-1]["weight"] <= 0:
-                return jsonify({"error": f"El peso debe ser mayor a 0 en weight_items[{idx}]"}), 400
+    except CreditLimitExceededError as e:
+        return jsonify({
+            "error": str(e),
+            "ok": False,
+            "code": "credit_limit_exceeded",
+        }), 400
+    except InsufficientStockError as e:
+        return jsonify({
+            "error": "Stock insuficiente",
+            "product": e.product,
+            "requested": e.requested,
+            "available": e.available,
+        }), 400
+    except (ItemNotFoundError, ProductUnavailableError, ValueError) as e:
+        return jsonify({"error": str(e), "ok": False}), 400
+    except DatabaseError as e:
+        return handle_db_error(e, "bulk_sale")
 
-        # ------------------------------------------------------------
-        # Pago / crédito
-        # ------------------------------------------------------------
-        payment_method = data.get("payment_method", "Efectivo")
-        if payment_method not in ALLOWED_PAYMENT_METHODS:
-            return jsonify({"error": f"payment_method inválido: {payment_method}"}), 400
+    set_audit_entity_id(result["sale_id"])
 
-        customer_id = data.get("customer_id")
-        force_credit = data.get("force_credit", False)
+    names = [line["name"] for line in result["items"]]
+    db.create_notification(
+        user_id=session["user_id"],
+        title="Venta registrada",
+        message=f"Venta registrada de los productos {', '.join(names)}.",
+        notification_type="success",
+    )
+    notify_user(session["user_id"])
 
-        raw_amount_paid = data.get("amount_paid")
-        amount_paid = None
-        if raw_amount_paid is not None:
-            try:
-                amount_paid = float(raw_amount_paid)
-            except (TypeError, ValueError):
-                return jsonify({"error": "amount_paid inválido"}), 400
-
-        vendor_id = session.get("user_id", 0)
-        if not vendor_id:
-            return jsonify({"error": "Usuario no autenticado"}), 401
-
-        if payment_method in ("Fiado", "Mixto") and not customer_id:
-            return jsonify({"error": "Debe seleccionar un cliente para venta fiada"}), 400
-
-        if force_credit and session.get("role") not in (ROLES.ADMIN, ROLES.ROOT):
-            return jsonify({"error": "Solo un admin puede forzar el límite de crédito"}), 403
-
-        try:
-            result = db.create_sale_detailed(
-                date=localDate(),
-                vendor_id=vendor_id,
-                unit_lines=unit_lines,
-                weight_lines=weight_lines,
-                payment_method=payment_method,
-                customer_id=customer_id,
-                amount_paid=amount_paid,
-                force_credit=force_credit,
-            )
-            sale_id = result["sale_id"]
-
-            logger.info(
-                f"Bulk sale {sale_id} created by {vendor_id} with "
-                f"{len(result['items'])} items + {len(result['weight_items'])} weight_items"
-            )
-
-            db.check_and_notify_low_stock(session.get('user_id'))
-
-            product_names = [r["name"] for r in result["items"]] + [r["name"] for r in result["weight_items"]]
-            db.create_notification(
-                user_id=session.get('user_id'),
-                title="Venta registrada",
-                message=f"Venta registrada de los productos {', '.join(product_names)}.",
-                notification_type='success',
-            )
-            notify_user(session.get('user_id'))
-
-            return jsonify({
-                "ok": True,
-                "sale_id": sale_id,
-                "items": result["items"],
-                "weight_items": result["weight_items"],
-                "total": result["total"],
-            }), 201
-
-        except CreditLimitExceededError as e:
-            logger.warning(f"Credit limit exceeded: {e}")
-            return jsonify({"error": str(e), "ok": False, "code": "credit_limit_exceeded"}), 400
-
-        except InsufficientStockError as e:
-            return jsonify({
-                "error": "Stock insuficiente",
-                "product": e.product,
-                "requested": e.requested,
-                "available": e.available,
-            }), 400
-
-        except (ItemNotFoundError, ProductUnavailableError) as e:
-            return jsonify({"error": str(e)}), 400
-
-        except ValueError as e:
-            logger.warning(f"Bulk sale validation: {e}")
-
-            db.create_notification(user_id=session.get('user_id'), title="Error en venta", message="Hubo un error al registrar la venta", notification_type='error')
-            notify_user(session.get('user_id'))
-
-            return jsonify({"error": str(e), "ok": False}), 400
-
-        except DatabaseError as e:
-            return handle_db_error(e, "bulk_sale")
-
-        except (sqlite3.IntegrityError, sqlite3.OperationalError) as e:
-            return handle_db_error(e, "bulk_sale")
-
-        except Exception as e:
-            logger.exception("Unexpected error in bulk_sale")
-
-            db.create_notification(user_id=session.get('user_id'), title="Error en venta", message="Hubo un error al registrar la venta", notification_type='error')
-            notify_user(session.get('user_id'))
-
-            return jsonify({"error": "Error inesperado", "ok": False}), 500
-
-    except Exception as e:
-        logger.exception("Bulk sale error")
-        return jsonify({"error": "Error interno", "ok": False}), 500
-
+    return jsonify({
+        "ok": True,
+        "sale_id": result["sale_id"],
+        "items": result["items"],
+        "total": result["total"],
+    }), 201
 
 @sales_api.route("/sales", methods=["GET"])
 @require_auth
@@ -297,7 +255,7 @@ def list_sales():
     Query Parameters:
         from    (str, optional) : Fecha inicial YYYY-MM-DD
         to      (str, optional) : Fecha final   YYYY-MM-DD
-        product (str, optional) : Filtro por nombre de producto (unidad o peso)
+        product (str, optional) : Filtro por nombre de producto
         vendedor(str, optional) : Filtro por nombre de vendedor
         page    (int, optional) : Pagina, 1-based  (default: 1)
         limit   (int, optional) : Ventas por pagina, max 100  (default: 10)
@@ -305,7 +263,7 @@ def list_sales():
     Returns:
         JSON:
             data   (list) : Ventas de la pagina actual, cada una con:
-                            id, date, products[] (con 'type': 'unit'|'weight'),
+                            id, date, products[] (con 'type': 'unit'),
                             total_quantity, total, customer_id, customer_name,
                             amount_paid, pending
             total  (int)  : Total de ventas que coinciden con los filtros
@@ -338,8 +296,6 @@ def list_sales():
     if product_q:
         sell_where.append("""(
             s.id IN (SELECT d2.sell_id FROM details d2 JOIN items i2 ON d2.item_id = i2.id WHERE i2.name LIKE ?)
-            OR
-            s.id IN (SELECT wd2.sell_id FROM weight_details wd2 JOIN weight_items wi2 ON wd2.weight_item_id = wi2.id WHERE wi2.name LIKE ?)
         )""")
         sell_params.append(f"%{product_q}%")
         sell_params.append(f"%{product_q}%")
@@ -422,33 +378,6 @@ def list_sales():
             entry["total_quantity"] += quantity
             entry["total"] += quantity * float(price)
 
-        # --- Líneas por peso ---
-        weight_detail_query = f"""
-            SELECT s.id, s.date, wi.name, wd.weight, wd.price, u.username, s.vendor_id,
-                   s.payment_method, s.customer_id, s.amount_paid, c.name
-            FROM sells s
-            JOIN weight_details wd ON s.id = wd.sell_id
-            JOIN weight_items wi ON wd.weight_item_id = wi.id
-            LEFT JOIN users u ON s.vendor_id = u.id
-            LEFT JOIN customers c ON s.customer_id = c.id
-            WHERE s.id IN ({placeholders})
-            ORDER BY s.date DESC, s.id DESC
-        """
-        for sale_id, date, name, weight, price, username, vendor_id, payment_method, customer_id, amount_paid, customer_name in cur.execute(weight_detail_query, tuple(sale_ids)).fetchall():
-            entry = sales_dict.setdefault(
-                sale_id,
-                {"id": sale_id, **_new_sale_entry(date, username, vendor_id, payment_method, customer_id, amount_paid, customer_name)},
-            )
-            entry["products"].append({
-                "type":   "weight",
-                "name":   name,
-                "weight": weight,
-                "price":  float(price),
-            })
-            # 'price' de una línea por peso ya es el total de esa línea
-            # (no se multiplica por 'weight', a diferencia de las líneas por unidad).
-            entry["total"] += float(price)
-
     sales = []
     for sid in sale_ids:
         if sid in sales_dict:
@@ -471,7 +400,7 @@ def list_sales():
 @require_auth
 def get_sale_detail(sale_id):
     """
-    Obtiene los detalles de una venta específica (líneas por unidad y por peso).
+    Obtiene los detalles de una venta específica (líneas por unidad).
 
     Requiere login: True.
 
@@ -483,10 +412,9 @@ def get_sale_detail(sale_id):
         - id (int): ID de la venta
         - date (str): Fecha y hora de la venta
         - products (array): Lista de productos vendidos
-          - type (str): 'unit' | 'weight'
+          - type (str): 'unit'
           - name (str): Nombre del producto
           - quantity (int, solo type='unit')
-          - weight (float, solo type='weight')
           - price (float)
         - total (float): Total de la venta
         - customer_id, customer_name, amount_paid, pending
@@ -510,24 +438,10 @@ def get_sale_detail(sale_id):
         (sale_id,)
     )
 
-    weight_rows = db.execute_query(
-        """
-        SELECT s.id, s.date, wi.name, wd.weight, wd.price, u.username, s.vendor_id,
-               s.payment_method, s.customer_id, s.amount_paid, c.name
-        FROM sells s
-        JOIN weight_details wd ON s.id = wd.sell_id
-        JOIN weight_items wi ON wd.weight_item_id = wi.id
-        LEFT JOIN users u ON s.vendor_id = u.id
-        LEFT JOIN customers c ON s.customer_id = c.id
-        WHERE s.id = ?
-        """,
-        (sale_id,)
-    )
-
-    if not unit_rows and not weight_rows:
+    if not unit_rows:
         return jsonify({"error": "Sale not found"}), 404
 
-    header_row = unit_rows[0] if unit_rows else weight_rows[0]
+    header_row = unit_rows[0]
     sale = {
         "id":             header_row[0],
         "date":           header_row[1],
@@ -550,16 +464,6 @@ def get_sale_detail(sale_id):
         }
         sale["products"].append(product)
         sale["total"] += product["quantity"] * product["price"]
-
-    for row in weight_rows:
-        product = {
-            "type":   "weight",
-            "name":   row[2],
-            "weight": row[3],
-            "price":  float(row[4]),
-        }
-        sale["products"].append(product)
-        sale["total"] += product["price"]
 
     sale["total"] = round(sale["total"], 2)
     paid = sale["amount_paid"] if sale["amount_paid"] is not None else sale["total"]
@@ -608,7 +512,7 @@ def update_sale(sale_id):
             try:
                 line = {
                     "item_id": int(it.get("item_id")),
-                    "quantity": int(it.get("quantity")),
+                    "quantity": as_decimal(it.get("quantity")),
                 }
                 if it.get("price") is not None:
                     line["price"] = float(it["price"])
@@ -618,15 +522,13 @@ def update_sale(sale_id):
                 return jsonify({"error": f"La cantidad debe ser mayor a 0 en items[{idx}]"}), 400
             items.append(line)
 
-        db.update_sale(
-            sale_id,
-            items,
-            data["vendor_id"],
-            data["payment_method"],
+        sale_service.update_sale(
+            sale_id=sale_id,
+            items=items,
+            vendor_id=data["vendor_id"],
+            payment_method=data["payment_method"],
             user_id=session.get("user_id"),
         )
-
-        db.check_and_notify_low_stock(session.get('user_id'))
 
         db.create_notification(user_id=session.get('user_id'), title="Venta actualizada", message=f"Venta #{sale_id} ha sido actualizada exitosamente", notification_type='success')
         notify_user(session.get('user_id'))

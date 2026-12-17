@@ -18,6 +18,10 @@ def editar(client, sale_id, items, **extra):
     return client.put(f"/api/sales/{sale_id}", json=cuerpo)
 
 
+def warning_count(db):
+    return db.get_count("SELECT COUNT(*) FROM notifications WHERE type='warning'")
+
+
 # ---------------------------------------------------------------- lectura para editar
 
 def test_get_para_editar_devuelve_lineas_y_marca_las_de_precio_libre(client, db, item, generic_item):
@@ -104,6 +108,84 @@ def test_editar_ignora_el_precio_enviado_en_productos_normales(client, db, item)
     editar(client, sale_id, [{"item_id": item, "quantity": 2, "price": 1}])
 
     assert db.get_sale_total(sale_id) == 160.0
+
+
+def test_editar_recalcula_y_reactiva_alertas(client, db, item, generic_item):
+    db.execute_query(
+        "UPDATE items SET min_quantity=9 WHERE id=?",
+        (item,),
+        fetch=False,
+    )
+
+    sale_id = crear_venta(client, [
+        {"item_id": item, "quantity": 1},
+        {"item_id": generic_item, "quantity": 2, "price": 150},
+    ])
+    assert warning_count(db) == 0
+
+    editar(client, sale_id, [
+        {"item_id": item, "quantity": 3},
+        {"item_id": generic_item, "quantity": 1, "price": 100},
+    ])
+    assert warning_count(db) == 1
+
+    editar(client, sale_id, [
+        {"item_id": item, "quantity": 1},
+        {"item_id": generic_item, "quantity": 2, "price": 150},
+    ])
+    assert db.get_single_row(
+        "SELECT notified_low_stock FROM items WHERE id=?", (item,)
+    )[0] == 0
+
+    editar(client, sale_id, [
+        {"item_id": item, "quantity": 3},
+        {"item_id": generic_item, "quantity": 1, "price": 100},
+    ])
+    assert warning_count(db) == 2
+
+
+def test_editar_recalcula_y_reactiva_la_alerta_de_stock(client, db, item):
+    db.execute_query(
+        "UPDATE items SET min_quantity=9 WHERE id=?",
+        (item,),
+        fetch=False,
+    )
+
+    sale_id = crear_venta(client, [{"item_id": item, "quantity": 1}])
+
+    # Stock 9: no está por debajo del mínimo 9.
+    assert db.get_item_stock(item) == 9
+    assert db.get_single_row(
+        "SELECT notified_low_stock FROM items WHERE id=?", (item,)
+    )[0] == 0
+    assert warning_count(db) == 0
+
+    # Editar a 3 unidades deja stock 7 y crea la alerta.
+    r = editar(client, sale_id, [{"item_id": item, "quantity": 3}])
+    assert r.status_code == 200
+    assert db.get_item_stock(item) == 7
+    assert db.get_single_row(
+        "SELECT notified_low_stock FROM items WHERE id=?", (item,)
+    )[0] == 1
+    assert warning_count(db) == 1
+
+    # Volver a 1 recupera el mínimo y restablece el flag.
+    r = editar(client, sale_id, [{"item_id": item, "quantity": 1}])
+    assert r.status_code == 200
+    assert db.get_item_stock(item) == 9
+    assert db.get_single_row(
+        "SELECT notified_low_stock FROM items WHERE id=?", (item,)
+    )[0] == 0
+    assert warning_count(db) == 1
+
+    # Una nueva edición vuelve a dejarlo bajo mínimo y reactiva la alerta.
+    r = editar(client, sale_id, [{"item_id": item, "quantity": 3}])
+    assert r.status_code == 200
+    assert db.get_item_stock(item) == 7
+    assert db.get_single_row(
+        "SELECT notified_low_stock FROM items WHERE id=?", (item,)
+    )[0] == 1
+    assert warning_count(db) == 2
 
 
 # ---------------------------------------------------------------- validaciones

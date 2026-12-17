@@ -9,6 +9,7 @@ from miscellaneous import ROLES, PERMS
 from flask import Blueprint, render_template, request, session, redirect, url_for, flash, jsonify, send_file
 from core.bd.bdInstance import db
 from miscellaneous import logger
+from miscellaneous.quantities import parse_stock_quantity, to_db
 
 try:
     from reportlab.lib.pagesizes import A4, landscape
@@ -172,6 +173,7 @@ def confirm_import():
     col_expiration_date = int(col_expiration_date) if col_expiration_date else None
     
     imported = 0
+    rejected = 0
     for row in rows:
         if len(row) <= max(col_barcode, col_name, col_quantity, col_price):
             continue
@@ -179,15 +181,22 @@ def confirm_import():
         barcode = row[col_barcode].strip()
         name = row[col_name].strip()
         desc = row[col_description].strip() if col_description < len(row) else ""
-        qty = int(row[col_quantity]) if row[col_quantity].isdigit() else 0
-        min_qty = int(row[col_min_quantity]) if col_min_quantity < len(row) and row[col_min_quantity].isdigit() else 0
+        try:
+            qty = to_db(parse_stock_quantity(row[col_quantity].strip() or "0", "unit"), "unit")
+            min_qty = to_db(parse_stock_quantity(row[col_min_quantity].strip() or "0", "unit"), "unit") if col_min_quantity < len(row) else 0
+        except ValueError:
+            rejected += 1
+            continue
         exp_date = row[col_expiration_date].strip() if col_expiration_date is not None and col_expiration_date < len(row) else None
         price = float(row[col_price]) if col_price < len(row) else 0.0
         
         db.add_item(barcode, desc, name, qty, min_qty, exp_date, price)
         imported += 1
     
-    flash(f"{imported} productos importados correctamente")
+    message = f"{imported} productos importados correctamente"
+    if rejected:
+        message += f"; {rejected} filas omitidas por cantidades inválidas (las cantidades por unidad deben ser enteras)"
+    flash(message)
     return redirect(url_for('dashboard.index'))
 
 @products_bp.route("/products/<int:product_id>")

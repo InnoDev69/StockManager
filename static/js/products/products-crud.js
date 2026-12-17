@@ -7,6 +7,7 @@
 function initProductsForm() {
   initProductFormSubmit();
   initNumberInputLimits();
+  initSaleUnitFields();
   initDatePicker();
   initBarcodeAutofill();
   initProductTypeToggles();
@@ -67,8 +68,9 @@ function validateProductForm(form) {
   const errors = [];
   const barrs_code = form.barrs_code.value.trim();
   const name = form.name.value.trim();
-  const quantity = parseInt(form.quantity.value) || 0;
-  const min_quantity = parseInt(form.min_quantity.value) || 0;
+  const saleUnit = form.sale_unit?.value || 'unit';
+  const quantity = parseProductStock(form.quantity.value) ?? 0;
+  const min_quantity = parseProductStock(form.min_quantity.value) ?? 0;
   const price = parseFloat(form.price.value) || 0;
   const noStock = !!(form.no_track_stock && form.no_track_stock.checked);
   const customPrice = !!(form.allow_custom_price && form.allow_custom_price.checked);
@@ -81,6 +83,13 @@ function validateProductForm(form) {
     if (quantity < 0) errors.push('El stock no puede ser negativo');
     if (min_quantity < 0) errors.push('El stock mínimo no puede ser negativo');
     if (quantity < min_quantity) errors.push('El stock inicial no puede ser menor que el stock mínimo');
+    if (saleUnit === 'unit') {
+      if (!validateStockDecimals(form.quantity.value, 'unit')) errors.push('El stock debe ser un número entero');
+      if (!validateStockDecimals(form.min_quantity.value, 'unit')) errors.push('El stock mínimo debe ser un número entero');
+    } else if (saleUnit === 'kg') {
+      if (!validateStockDecimals(form.quantity.value, 'kg')) errors.push('El stock admite como máximo tres decimales');
+      if (!validateStockDecimals(form.min_quantity.value, 'kg')) errors.push('El stock mínimo admite como máximo tres decimales');
+    }
   }
   if (price < 0) errors.push('El precio no puede ser negativo');
   if (price === 0 && !customPrice) errors.push('El precio está en 0 - ¿Es intencional?');
@@ -165,11 +174,12 @@ function getProductFormData(form) {
     barcode: form.barrs_code.value.trim(),
     name: form.name.value.trim(),
     description: form.description.value.trim(),
-    quantity: parseInt(form.quantity.value) || 0,
-    min_quantity: parseInt(form.min_quantity.value) || 0,
+    quantity: parseProductStock(form.quantity.value) ?? 0,
+    min_quantity: parseProductStock(form.min_quantity.value) ?? 0,
     price: parseFloat(form.price.value) || 0,
     track_stock: !(form.no_track_stock && form.no_track_stock.checked),
     allow_custom_price: !!(form.allow_custom_price && form.allow_custom_price.checked),
+    sale_unit: form.sale_unit?.value || 'unit',
     expiration_date: form.expiration_date?.value ? convertDateFormat(form.expiration_date.value) : null
   };
 }
@@ -488,6 +498,42 @@ function applyAutofill(data, flags) {
     if (filledCount > 0 && typeof NotificationManager !== 'undefined') {
     NotificationManager.success('Formulario completado con la información encontrada.');
   }
+}
+
+// ===== PARSEO Y VALIDACION DE CAMPOS NUMÉRICOS =====
+function parseProductStock(value) {
+  if (typeof value !== 'string') value = String(value ?? '');
+  const normalized = value.trim().replace(',', '.');
+  if (!normalized) return null;
+  const number = Number(normalized);
+  return Number.isFinite(number) ? number : null;
+}
+
+function validateStockDecimals(value, saleUnit) {
+  const number = parseProductStock(value);
+  if (number === null || number < 0) return false;
+  if (saleUnit === 'unit') return Number.isInteger(number);
+  const text = String(value).trim().replace(',', '.');
+  const decimals = text.includes('.') ? text.split('.')[1].length : 0;
+  return decimals <= 3;
+}
+
+// ===== CAMPOS SEGÚN UNIDAD DE VENTA =====
+function initSaleUnitFields() {
+  const form = document.getElementById('product-form');
+  if (!form || !form.sale_unit) return;
+
+  const sync = () => {
+    const saleUnit = form.sale_unit.value;
+    ['quantity', 'min_quantity'].forEach(name => {
+      const input = form.elements[name];
+      if (!input) return;
+      input.step = saleUnit === 'kg' ? '0.001' : '1';
+    });
+  };
+
+  form.sale_unit.addEventListener('change', sync);
+  sync();
 }
 
 // ===== INICIAR AL CARGAR EL DOM =====

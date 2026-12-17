@@ -80,8 +80,8 @@ function currentUserIsAdmin() {
 // ===== PARSER DE TERMINOS =====
 function parseTerm(raw) {
   const t = raw.trim();
-  const m = t.match(/^(.*?)(?:[*xX\-]\s*(\d+))$/);
-  if (m) return { code: m[1].trim(), qty: parseInt(m[2], 10) };
+  const m = t.match(/^(.*?)(?:[*xX\-]\s*([0-9]+(?:[.,][0-9]{1,3})?))$/);
+  if (m) return { code: m[1].trim(), qty: m[2].replace(',', '.') };
   return { code: t, qty: 1 };
 }
 
@@ -104,7 +104,7 @@ function renderSuggestions(items) {
     const stockBg = !tracksStock
       ? 'color-mix(in srgb, var(--text-muted) 14%, transparent)'
       : (it.stock > 0 ? 'color-mix(in srgb, var(--success) 12%, transparent)' : 'color-mix(in srgb, var(--danger) 12%, transparent)');
-    const stockText = !tracksStock ? 'Sin control' : (it.stock > 0 ? it.stock + ' disp.' : 'Agotado');
+    const stockText = !tracksStock ? 'Sin control' : (it.stock > 0 ? formatSaleQuantity(it.stock, it.sale_unit || 'unit') + ' disp.' : 'Agotado');
     const priceText = it.allow_custom_price === true ? 'Precio libre' : '$' + it.price.toFixed(2);
     div.innerHTML =
       '<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;">' +
@@ -141,6 +141,15 @@ function cleanSearchInput() {
 // ===== CARRITO =====
 function addToCart(item, qty) {
   qty = qty || 1;
+  const saleUnit = item.sale_unit || 'unit';
+  qty = parseSaleQuantity(qty, saleUnit);
+  if (qty === null) {
+    Notify.warning(saleUnit === 'unit'
+      ? 'La cantidad debe ser un número entero'
+      : 'La cantidad debe tener como máximo tres decimales');
+    return;
+  }
+
   const tracksStock = item.track_stock !== false;       // false = sin control de stock
   const customPrice = item.allow_custom_price === true; // true = el precio se carga en cada venta
   const existing = cart.get(item.id);
@@ -162,21 +171,26 @@ function addToCart(item, qty) {
     unit_price: unitPrice,
     quantity: newQty,
     max_stock: maxStock,
-    custom_price: customPrice
+    custom_price: customPrice,
+    sale_unit: saleUnit
   });
 
   // Si falta el precio, tras renderizar se enfoca su campo
   if (customPrice && !(unitPrice > 0)) pendingPriceFocusId = item.id;
 
   cleanSearchInput();
-  showLastAdded(item.name, newQty, unitPrice);
+  showLastAdded(item.name, newQty, unitPrice, saleUnit);
   renderCart();
 }
 
-function showLastAdded(name, qty, price) {
+function showLastAdded(name, qty, price, saleUnit) {
   const bar = document.getElementById('lastAdded');
   const text = document.getElementById('lastAddedText');
-  text.textContent = name + ' x' + qty + (price > 0 ? ' — $' + (qty * price).toFixed(2) : ' — definir precio');
+  const quantityText = formatSaleQuantity(qty, saleUnit || 'unit');
+  text.textContent = name + ' x' + quantityText + (price > 0 ? ' — $' + (qty * price).toFixed(2) : ' — definir precio');
+  if (saleUnit === 'kg') {
+    text.textContent += ' (' + qty + ' kg)';
+  }
   bar.style.display = 'flex';
   bar.style.animation = 'none';
   bar.offsetHeight;
@@ -222,12 +236,12 @@ function renderCart() {
       '<div class="cart-item-info">' +
         '<div class="cart-item-name" title="' + row.name + '">' + row.name + '</div>' +
         '<div class="cart-item-price">' + (row.custom_price
-          ? '<input type="number" class="price-input" min="0.01" step="0.01" placeholder="Precio" value="' + (row.unit_price > 0 ? row.unit_price : '') + '" data-id="' + row.id + '"> c/u'
-          : '$' + row.unit_price.toFixed(2) + ' c/u') + '</div>' +
+          ? '<input type="number" class="price-input" min="0.01" step="0.01" placeholder="Precio" value="' + (row.unit_price > 0 ? row.unit_price : '') + '" data-id="' + row.id + '"> ' + (row.sale_unit === 'kg' ? '$/kg' : 'c/u')
+          : '$' + row.unit_price.toFixed(2) + (row.sale_unit === 'kg' ? '/kg' : ' c/u')) + '</div>' +
       '</div>' +
       '<div class="qty-controls">' +
         '<button type="button" class="qty-btn qty-dec" data-id="' + row.id + '">-</button>' +
-        '<input type="number" class="qty-value" value="' + row.quantity + '" min="1"' + (isFinite(row.max_stock) ? ' max="' + row.max_stock + '"' : '') + ' data-id="' + row.id + '">' +
+        '<input type="number" class="qty-value" value="' + row.quantity + '" min="' + (row.sale_unit === 'kg' ? '0.001' : '1') + '" step="' + (row.sale_unit === 'kg' ? '0.001' : '1') + '"' + (isFinite(row.max_stock) ? ' max="' + row.max_stock + '"' : '') + ' data-id="' + row.id + '">' +
         '<button type="button" class="qty-btn qty-inc" data-id="' + row.id + '">+</button>' +
       '</div>' +
       '<div class="cart-item-subtotal">$' + lineTotal.toFixed(2) + '</div>' +
@@ -236,28 +250,35 @@ function renderCart() {
       '</button>';
 
     div.querySelector('.qty-dec').addEventListener('click', function() {
-      if (row.quantity > 1) {
-        row.quantity--;
-        renderCart();
-      }
+      const step = row.sale_unit === 'kg' ? 0.001 : 1;
+      const minimum = row.sale_unit === 'kg' ? 0.001 : 1;
+      row.quantity = Math.max(minimum, Math.round((row.quantity - step) * 1000) / 1000);
+      renderCart();
     });
     div.querySelector('.qty-inc').addEventListener('click', function() {
-      if (row.quantity < row.max_stock) {
-        row.quantity++;
+      const step = row.sale_unit === 'kg' ? 0.001 : 1;
+      const next = Math.round((row.quantity + step) * 1000) / 1000;
+      if (next <= row.max_stock) {
+        row.quantity = next;
         renderCart();
       } else {
         Notify.warning('Stock maximo alcanzado: ' + row.max_stock);
       }
     });
     div.querySelector('.qty-value').addEventListener('change', function(e) {
-      const v = parseInt(e.target.value, 10);
-      if (v > 0 && v <= row.max_stock) {
+      const v = parseSaleQuantity(e.target.value, row.sale_unit);
+      if (v !== null && v <= row.max_stock) {
         row.quantity = v;
         renderCart();
-      } else if (v > row.max_stock) {
+      } else if (v !== null) {
         row.quantity = row.max_stock;
         renderCart();
         Notify.warning('Stock maximo: ' + row.max_stock);
+      } else {
+        Notify.warning(row.sale_unit === 'unit'
+          ? 'La cantidad debe ser un número entero'
+          : 'La cantidad debe tener como máximo tres decimales');
+        renderCart();
       }
     });
     div.querySelector('.cart-remove-btn').addEventListener('click', function() {
@@ -579,7 +600,7 @@ function showConfirmModal() {
     const div = document.createElement('div');
     div.className = 'modal-summary-item';
     div.innerHTML =
-      '<div style="min-width:0;"><span style="font-weight:600;">' + row.name + '</span><span style="color:var(--text-muted);margin-left:6px;">x' + row.quantity + '</span></div>' +
+      '<div style="min-width:0;"><span style="font-weight:600;">' + row.name + '</span><span style="color:var(--text-muted);margin-left:6px;">x' + formatSaleQuantity(row.quantity, row.sale_unit) + '</span></div>' +
       '<span style="font-weight:600;flex-shrink:0;">$' + lineTotal.toFixed(2) + '</span>';
     summary.appendChild(div);
   });
@@ -593,7 +614,7 @@ function showLastTicket(cartData, total, paymentMethod, pending) {
   const container = document.getElementById('lastTicketContent');
   const items = [];
   cartData.forEach(function(row) {
-    items.push(row.name + ' x' + row.quantity);
+    items.push(row.name + ' x' + formatSaleQuantity(row.quantity, row.sale_unit));
   });
 
   let pendingBadge = '';
@@ -1026,4 +1047,26 @@ if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', initSalesForm);
 } else {
   initSalesForm();
+}
+
+// Helpers de cantidad decimal
+function parseSaleQuantity(value, saleUnit) {
+  if (typeof value !== 'string') value = String(value ?? '');
+  const normalized = value.trim().replace(',', '.');
+  const number = Number(normalized);
+  if (!normalized || !Number.isFinite(number) || number <= 0) return null;
+
+  if (saleUnit === 'unit') {
+    return Number.isInteger(number) ? number : null;
+  }
+
+  const decimals = normalized.includes('.') ? normalized.split('.')[1].length : 0;
+  return decimals <= 3 ? Math.round(number * 1000) / 1000 : null;
+}
+
+function formatSaleQuantity(quantity, saleUnit) {
+  if (saleUnit === 'kg') {
+    return Number(quantity).toFixed(3).replace('.', ',') + ' kg';
+  }
+  return String(Math.trunc(Number(quantity)));
 }

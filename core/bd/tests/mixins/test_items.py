@@ -1,6 +1,12 @@
 import csv
 import pytest
+
 from core.bd.bdErrors import DatabaseError
+from core.bd.repositories.inventory import InventoryRepository
+from core.bd.repositories.notifications import NotificationsRepository
+from core.bd.unit_of_work import UnitOfWork
+from core.services.inventory_alert_service import InventoryAlertService
+
 
 ROOT_ID = 1
 
@@ -10,6 +16,16 @@ def item_id(db):
     """Producto activo con stock 10 y mínimo 5."""
     db.add_item("7791234567890", "Paquete 1kg", "Yerba Mate", 10, 5, "2027-01-01", 1500.0)
     return db.get_single_row("SELECT id FROM items WHERE barrs_code='7791234567890'")[0]
+
+
+def build_inventory_alert_service(db):
+    """Construye el IAS con los repositorios reales usados por la aplicación."""
+    return InventoryAlertService(
+        unit_of_work=UnitOfWork(db),
+        inventory_repo=InventoryRepository(),
+        notifications_repo=NotificationsRepository(),
+    )
+
 
 # ---------- Alta y lecturas básicas ----------
 
@@ -108,6 +124,79 @@ def test_check_and_notify_low_stock_ciclo_completo(db):
     db.execute_query("UPDATE items SET quantity = 10 WHERE id = ?", (item_id,), fetch=False)
     db.check_and_notify_low_stock(ROOT_ID)
     assert db.get_single_row("SELECT notified_low_stock FROM items WHERE id=?", (item_id,))[0] == 0
+
+
+def test_ias_crea_una_alerta_por_cada_producto_bajo_stock(db):
+    """Cada producto bajo mínimo genera una sola notificación."""
+    db.add_item("201", "", "Leche", 2, 5, None, 1000.0)
+    db.add_item("202", "", "Pan", 1, 4, None, 1000.0)
+
+    leche_id = db.get_single_row("SELECT id FROM items WHERE barrs_code='201'")[0]
+    pan_id = db.get_single_row("SELECT id FROM items WHERE barrs_code='202'")[0]
+
+    ias = build_inventory_alert_service(db)
+    result = ias.check_after_inventory_change(ROOT_ID)
+
+    warning_count = db.get_count(
+        "SELECT COUNT(*) FROM notifications WHERE type='warning'"
+    )
+    assert result == {"created": 2, "reset": 0}
+    assert warning_count == 2
+    assert db.get_single_row(
+        "SELECT notified_low_stock FROM items WHERE id=?", (leche_id,)
+    )[0] == 1
+    assert db.get_single_row(
+        "SELECT notified_low_stock FROM items WHERE id=?", (pan_id,)
+    )[0] == 1
+
+
+def test_ias_no_duplica_una_alerta_activa(db):
+    """Una revisión repetida no crea otra notificación para el mismo producto."""
+    db.add_item("203", "", "Azúcar", 2, 5, None, 1000.0)
+    ias = build_inventory_alert_service(db)
+
+    first = ias.check_after_inventory_change(ROOT_ID)
+    second = ias.check_after_inventory_change(ROOT_ID)
+
+    assert first["created"] == 1
+    assert second == {"created": 0, "reset": 0}
+    assert db.get_count(
+        "SELECT COUNT(*) FROM notifications WHERE type='warning'"
+    ) == 1
+
+
+def test_ias_reactiva_la_alerta_despues_de_recuperarse(db):
+    """Recuperar el stock resetea el flag y permite una alerta nueva."""
+    db.add_item("204", "", "Yerba", 2, 5, None, 1000.0)
+    item_id = db.get_single_row("SELECT id FROM items WHERE barrs_code='204'")[0]
+    ias = build_inventory_alert_service(db)
+
+    first = ias.check_after_inventory_change(ROOT_ID)
+
+    db.execute_query(
+        "UPDATE items SET quantity=10 WHERE id=?",
+        (item_id,),
+        fetch=False,
+    )
+    recovered = ias.check_after_inventory_change(ROOT_ID)
+
+    assert db.get_single_row(
+        "SELECT notified_low_stock FROM items WHERE id=?", (item_id,)
+    )[0] == 0
+
+    db.execute_query(
+        "UPDATE items SET quantity=1 WHERE id=?",
+        (item_id,),
+        fetch=False,
+    )
+    reactivated = ias.check_after_inventory_change(ROOT_ID)
+
+    assert first == {"created": 1, "reset": 0}
+    assert recovered == {"created": 0, "reset": 1}
+    assert reactivated == {"created": 1, "reset": 0}
+    assert db.get_count(
+        "SELECT COUNT(*) FROM notifications WHERE type='warning'"
+    ) == 2
 
 
 # ---------- Exportación CSV ----------

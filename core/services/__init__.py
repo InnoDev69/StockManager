@@ -12,4 +12,4 @@ cache_service = CacheService()
 permissions_service = PermissionsService()
 telemetry_service = TelemetryService()
 
-all = ["backup_service", "cache_service", "permissions_service", "telemetry_service", "SERVICE_MANAGER"]
+__all__ = ["backup_service", "cache_service", "permissions_service", "telemetry_service", "SERVICE_MANAGER"]

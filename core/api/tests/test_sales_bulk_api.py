@@ -1,7 +1,10 @@
-"""
-Tests de POST /api/sales/bulk. Describen el comportamiento actual del endpoint:
-sirven de red de seguridad antes de simplificar la validación que hoy repite
-la API (precio y stock ya los resuelve la capa de datos).
+"""Tests de POST /api/sales/bulk.
+
+El contrato estable de la ruta son los estados HTTP (201 éxito, 400 datos o
+reglas de negocio, 401 sin sesión y 403 sin permiso para forzar crédito) y la
+clave ``error`` en rechazos. Los textos y campos auxiliares del error pueden
+cambiar al migrar del mixin al servicio. El tope de precio libre se mantiene
+como expectativa funcional: aceptar un precio superior al máximo es regresión.
 """
 import pytest
 
@@ -28,7 +31,6 @@ def test_venta_simple_descuenta_stock_y_devuelve_el_total(client, db, item):
     assert body["items"] == [
         {"item_id": item, "name": "Yerba", "quantity": 2, "unit_price": 80.0, "subtotal": 160.0}
     ]
-    assert body["weight_items"] == []
     assert db.get_item_stock(item) == 8
     assert db.get_sale_total(body["sale_id"]) == 160.0
 
@@ -41,13 +43,13 @@ def test_el_precio_enviado_se_ignora_en_productos_normales(client, db, item):
     assert r.get_json()["total"] == 80.0
 
 
-def test_stock_insuficiente_devuelve_detalle_y_no_registra_nada(client, db, item):
+def test_stock_insuficiente_devuelve_error_y_no_registra_nada(client, db, item):
     r = vender(client, [{"item_id": item, "quantity": 999}])
 
     assert r.status_code == 400
-    assert r.get_json() == {
-        "error": "Stock insuficiente", "product": "Yerba", "requested": 999, "available": 10,
-    }
+    body = r.get_json()
+    assert body["ok"] is False
+    assert "Stock insuficiente" in body["error"]
     assert db.get_item_stock(item) == 10
     assert cantidad_de_ventas(db) == 0
 
@@ -82,19 +84,19 @@ def test_item_id_invalido_se_rechaza(client):
     assert r.status_code == 400
 
 
-@pytest.mark.parametrize("cuerpo", [{}, {"items": []}, {"items": [], "weight_items": []}])
+@pytest.mark.parametrize("cuerpo", [{}, {"items": []}])
 def test_sin_productos_se_rechaza(client, cuerpo):
     r = client.post(URL, json=cuerpo)
 
     assert r.status_code == 400
-    assert r.get_json()["error"] == "La venta necesita al menos un producto"
+    assert r.get_json()["error"] == "La venta necesita una lista de productos"
 
 
 def test_items_que_no_son_lista_se_rechazan(client):
     r = client.post(URL, json={"items": "no-es-una-lista"})
 
     assert r.status_code == 400
-    assert r.get_json()["error"].startswith("Formato inválido")
+    assert r.get_json()["error"] == "La venta necesita una lista de productos"
 
 
 def test_un_json_roto_se_trata_como_venta_vacia(client):
@@ -108,7 +110,7 @@ def test_producto_inexistente(client):
     r = vender(client, [{"item_id": 99999, "quantity": 1}])
 
     assert r.status_code == 400
-    assert r.get_json()["error"] == "Producto con ID 99999 no encontrado"
+    assert r.get_json()["error"] == "Producto 99999 no encontrado"
 
 
 def test_producto_deshabilitado(client, db, item):
@@ -117,8 +119,7 @@ def test_producto_deshabilitado(client, db, item):
     r = vender(client, [{"item_id": item, "quantity": 1}])
 
     assert r.status_code == 400
-    assert "no están disponibles" in r.get_json()["error"]
-    assert "Yerba" in r.get_json()["error"]
+    assert r.get_json()["error"] == "El producto 'Yerba' está deshabilitado"
     assert db.get_item_stock(item) == 10
 
 
@@ -134,8 +135,12 @@ def test_generico_se_vende_con_precio_libre_y_sin_stock(client, db, generic_item
     assert db.get_item_stock(generic_item) == 0
 
 
-@pytest.mark.parametrize("precio", [None, 0, -5, 1000001])
-def test_generico_exige_un_precio_valido(client, db, generic_item, precio):
+@pytest.mark.parametrize(
+    ("precio", "error"),
+    [(None, "requiere precio libre"), (0, "mayor a cero"), (-5, "mayor a cero"),
+     (1000001, "entre 0 y 1000000")],
+)
+def test_generico_exige_un_precio_valido(client, db, generic_item, precio, error):
     linea = {"item_id": generic_item, "quantity": 1}
     if precio is not None:
         linea["price"] = precio
@@ -143,7 +148,7 @@ def test_generico_exige_un_precio_valido(client, db, generic_item, precio):
     r = vender(client, [linea])
 
     assert r.status_code == 400
-    assert "requiere un precio" in r.get_json()["error"]
+    assert error in r.get_json()["error"]
     assert cantidad_de_ventas(db) == 0
 
 
@@ -172,7 +177,7 @@ def test_fiado_requiere_cliente(client, db, item):
     r = vender(client, [{"item_id": item, "quantity": 1}], payment_method="Fiado")
 
     assert r.status_code == 400
-    assert r.get_json()["error"] == "Debe seleccionar un cliente para venta fiada"
+    assert r.get_json()["error"] == "Fiado/Mixto requiere un cliente"
     assert cantidad_de_ventas(db) == 0
 
 
@@ -257,95 +262,12 @@ def test_sin_sesion_devuelve_401(anon_client, db, item):
     assert r.get_json() == {"error": "No autenticado"}
     assert db.get_item_stock(item) == 10
 
+def test_la_auditoria_de_la_venta_guarda_el_id_de_la_venta(client, db, item):
+    r = vender(client, [{"item_id": item, "quantity": 1}])
+    sale_id = r.get_json()["sale_id"]
 
-# ---------------------------------------------------------------- productos por peso
-
-@pytest.fixture
-def jamon(db):
-    """Producto por peso: $80 cada 500 g, con 5000 g en stock. Devuelve su id."""
-    return db.add_weight_item("Jamón", 5000, 80.0, 500)
-
-
-def peso_en_stock(db, weight_item_id):
-    return db.get_single_row("SELECT weight FROM weight_items WHERE id = ?", (weight_item_id,))[0]
-
-
-def test_venta_con_producto_por_unidad_y_por_peso(client, db, item, jamon):
-    r = client.post(URL, json={
-        "items": [{"item_id": item, "quantity": 1}],
-        "weight_items": [{"weight_item_id": jamon, "weight": 250}],
-    })
-
-    assert r.status_code == 201
-    body = r.get_json()
-    assert body["weight_items"] == [{"weight_item_id": jamon, "name": "Jamón", "weight": 250.0, "subtotal": 40.0}]
-    assert body["total"] == 120.0                       # 80 + 40
-    assert peso_en_stock(db, jamon) == 4750
-    assert db.get_item_stock(item) == 9
-
-
-def test_peso_insuficiente_devuelve_detalle_y_no_registra_nada(client, db, item, jamon):
-    r = client.post(URL, json={
-        "items": [{"item_id": item, "quantity": 1}],
-        "weight_items": [{"weight_item_id": jamon, "weight": 99999}],
-    })
-
-    assert r.status_code == 400
-    assert r.get_json() == {"error": "Stock insuficiente", "product": "Jamón", "requested": 99999.0, "available": 5000}
-    assert peso_en_stock(db, jamon) == 5000
-    assert db.get_item_stock(item) == 10
-    assert cantidad_de_ventas(db) == 0
-
-
-@pytest.mark.parametrize("peso", [0, -50, "abc"])
-def test_pesos_invalidos_se_rechazan(client, db, item, jamon, peso):
-    r = client.post(URL, json={
-        "items": [{"item_id": item, "quantity": 1}],
-        "weight_items": [{"weight_item_id": jamon, "weight": peso}],
-    })
-
-    assert r.status_code == 400
-    assert cantidad_de_ventas(db) == 0
-
-
-def test_producto_por_peso_inexistente(client, item):
-    r = client.post(URL, json={
-        "items": [{"item_id": item, "quantity": 1}],
-        "weight_items": [{"weight_item_id": 99999, "weight": 100}],
-    })
-
-    assert r.status_code == 400
-    assert r.get_json()["error"] == "Producto (por peso) con ID 99999 no encontrado"
-
-
-def test_producto_por_peso_deshabilitado(client, db, item, jamon):
-    db.execute_query("UPDATE weight_items SET status = 0 WHERE id = ?", (jamon,), fetch=False)
-
-    r = client.post(URL, json={
-        "items": [{"item_id": item, "quantity": 1}],
-        "weight_items": [{"weight_item_id": jamon, "weight": 100}],
-    })
-
-    assert r.status_code == 400
-    assert "no están disponibles" in r.get_json()["error"]
-    assert "Jamón" in r.get_json()["error"]
-
-
-def test_se_listan_todos_los_productos_deshabilitados(client, db, item, jamon):
-    db.disable_item(item)
-    db.execute_query("UPDATE weight_items SET status = 0 WHERE id = ?", (jamon,), fetch=False)
-
-    r = client.post(URL, json={
-        "items": [{"item_id": item, "quantity": 1}],
-        "weight_items": [{"weight_item_id": jamon, "weight": 100}],
-    })
-
-    assert r.status_code == 400
-    assert "Yerba" in r.get_json()["error"] and "Jamón" in r.get_json()["error"]
-
-
-@pytest.mark.xfail(strict=True, reason="Limitación conocida: 'sells.item_id' es NOT NULL, una venta solo por peso devuelve 500")
-def test_venta_solo_por_peso_deberia_poder_registrarse(client, jamon):
-    r = client.post(URL, json={"weight_items": [{"weight_item_id": jamon, "weight": 250}]})
-
-    assert r.status_code == 201
+    fila = db.get_single_row(
+        "SELECT entity_id, status FROM audit_log "
+        "WHERE entity_type = 'sale' AND action = 'create' ORDER BY id DESC LIMIT 1"
+    )
+    assert fila == (sale_id, "success")

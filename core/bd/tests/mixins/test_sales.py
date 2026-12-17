@@ -17,11 +17,6 @@ def item(db):
     return db.get_single_row("SELECT id FROM items WHERE barrs_code='111'")[0]
 
 @pytest.fixture
-def weight_item(db):
-    """$80 cada 500 g, con 5000 g en stock. Devuelve el id en weight_items."""
-    return db.add_weight_item("Jamón", 5000, 80.0, 500)
-
-@pytest.fixture
 def generic_item(db):
     """Producto en blanco: sin control de stock y con precio libre. Devuelve su id."""
     db.add_item("GEN", "", "Varios", 0, 5, None, 0.0, track_stock=0, allow_custom_price=1)
@@ -74,10 +69,10 @@ def test_update_sale(db, item):
     assert db.get_item_stock(item) == 5
 
 def total_desde_lineas(lines):
-    """details.price es unitario; weight_details.price ya es el total de la línea."""
+    """Suma el total de las líneas de la venta."""
     total = 0.0
-    for _sell_id, _name, sale_type, amount, price in lines:
-        total += amount * price if sale_type == "unit" else price
+    for _sell_id, _name, amount, price in lines:
+        total += amount * price
     return round(total, 2)
 
 def test_total_equals_sale_lines(db, item):
@@ -92,25 +87,21 @@ def test_total_equals_sale_lines(db, item):
     assert total_desde_lineas(lines) == 240.0
     assert db.get_sale_total(sale_id) == 240.0
     
-def test_mixed_sale(db, item, weight_item):
-    """Venta mixta con productos por unidad y por peso a la vez"""
+def test_mixed_sale(db, item, generic_item):
+    """Venta mixta normal"""
     cliente = db.create_customer("Ana")
     sale_id = db.create_mixed_sale(
         DATE, ROOT_ID,
         unit_lines=[{"item_id": item, "quantity": 2}],         # 2 x 80   = 160
-        weight_lines=[{"weight_item_id": weight_item, "weight": 250}],  # 250 g = 40
         payment_method="Mixto",
         customer_id=cliente,
         amount_paid=100,
     )
     lines = db.get_sale_lines(sale_id)
 
-    assert total_desde_lineas(lines) == 200.0
-    assert db.get_sale_total(sale_id) == 200.0
-    assert db.get_customer_balance(cliente) == 100.0   # fiado: 200 - 100
-    assert db.get_single_row(
-        "SELECT weight FROM weight_items WHERE id=?", (weight_item,)
-    )[0] == 4750
+    assert total_desde_lineas(lines) == 160.0
+    assert db.get_sale_total(sale_id) == 160.0
+    assert db.get_customer_balance(cliente) == 60.0   # fiado: 160 - 100
 
 def test_generico_visible_en_listados(db, generic_item):
     """El genérico se puede buscar y listar: solo se excluye de las alertas de stock."""
@@ -299,7 +290,7 @@ def test_record_product_sale_delega_y_registra_lo_cobrado(db, item):
     
 """
 AGREGAR AL FINAL de core/bd/tests/mixins/test_sales.py (no es un archivo para ejecutar solo:
-usa las fixtures `item`, `weight_item` y `generic_item` y las constantes ROOT_ID / DATE
+usa las fixtures `item` y `generic_item` y las constantes ROOT_ID / DATE
 que ya están definidas en ese archivo).
 """
 
@@ -313,33 +304,11 @@ def test_stock_insuficiente_lleva_los_datos_del_problema(db, item):
     assert (exc.value.product, exc.value.requested, exc.value.available) == ("Yerba", 999, 10)
 
 
-def test_peso_insuficiente_lleva_los_datos_del_problema(db, item, weight_item):
-    with pytest.raises(InsufficientStockError) as exc:
-        db.create_mixed_sale(
-            DATE, ROOT_ID,
-            unit_lines=[{"item_id": item, "quantity": 1}],
-            weight_lines=[{"weight_item_id": weight_item, "weight": 99999}],
-            payment_method="Efectivo",
-        )
-    assert (exc.value.product, exc.value.requested, exc.value.available) == ("Jamón", 99999, 5000)
-    assert db.get_item_stock(item) == 10          # la venta entera se revirtió
-
-
 def test_producto_inexistente_es_itemnotfound_y_no_deja_ventas(db, item):
     with pytest.raises(ItemNotFoundError) as exc:
         db.create_mixed_sale(DATE, ROOT_ID, unit_lines=[{"item_id": 99999, "quantity": 1}], payment_method="Efectivo")
     assert isinstance(exc.value, ValueError) and isinstance(exc.value, DatabaseError)
     assert db.get_count("SELECT COUNT(*) FROM sells") == 0
-
-
-def test_producto_por_peso_inexistente(db, item):
-    with pytest.raises(ItemNotFoundError):
-        db.create_mixed_sale(
-            DATE, ROOT_ID,
-            unit_lines=[{"item_id": item, "quantity": 1}],
-            weight_lines=[{"weight_item_id": 99999, "weight": 100}],
-            payment_method="Efectivo",
-        )
 
 
 def test_productos_deshabilitados_se_listan_todos(db, item):
@@ -358,12 +327,6 @@ def test_productos_deshabilitados_se_listan_todos(db, item):
     assert isinstance(exc.value, ValueError)
 
 
-def test_las_vias_legacy_tambien_rechazan_productos_deshabilitados(db, item):
-    db.disable_item(item)
-    with pytest.raises(ProductUnavailableError):
-        db.record_bulk_sale([{"item_id": item, "quantity": 1}], ROOT_ID)
-
-
 def test_editar_una_venta_con_un_producto_deshabilitado_despues_sigue_funcionando(db, item):
     sale_id = db.create_mixed_sale(DATE, ROOT_ID, unit_lines=[{"item_id": item, "quantity": 1}], payment_method="Efectivo")
     db.disable_item(item)
@@ -373,27 +336,6 @@ def test_editar_una_venta_con_un_producto_deshabilitado_despues_sigue_funcionand
         vendor_id=ROOT_ID, payment_method="Efectivo", user_id=ROOT_ID,
     )
     assert db.get_sale_total(sale_id) == 160.0
-
-
-def test_create_sale_detailed_devuelve_el_detalle_para_responder(db, item, generic_item, weight_item):
-    result = db.create_sale_detailed(
-        DATE, ROOT_ID,
-        unit_lines=[{"item_id": item, "quantity": 2}, {"item_id": generic_item, "quantity": 1, "price": 500.0}],
-        weight_lines=[{"weight_item_id": weight_item, "weight": 250}],
-        payment_method="Efectivo",
-    )
-    assert result["total"] == 700.0                      # 160 + 500 + 40
-    assert result["items"] == [
-        {"item_id": item, "name": "Yerba", "quantity": 2, "unit_price": 80.0, "subtotal": 160.0},
-        {"item_id": generic_item, "name": "Varios", "quantity": 1, "unit_price": 500.0, "subtotal": 500.0},
-    ]
-    assert result["weight_items"] == [
-        {"weight_item_id": weight_item, "name": "Jamón", "weight": 250, "subtotal": 40.0}
-    ]
-    assert db.get_sale_total(result["sale_id"]) == 700.0
-    assert db.create_mixed_sale(
-        DATE, ROOT_ID, unit_lines=[{"item_id": item, "quantity": 1}], payment_method="Efectivo"
-    ) > result["sale_id"]                                # el atajo sigue devolviendo solo el id
 
 
 def test_precio_libre_fuera_de_rango(db, generic_item):

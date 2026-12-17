@@ -34,7 +34,7 @@
   const summaryTotal = document.getElementById("scan-summary-total");
   const confirmBtn = document.getElementById("scan-confirm-btn");
 
-  /** @type {Map<string, {id:number, barcode:string, name:string, currentStock:number, qty:number}>} */
+  /** @type {Map<string, {id:number, barcode:string, name:string, currentStock:number, sale_unit:string, qty:number}>} */
   const items = new Map(); // key: barcode
 
   let lastScanAt = 0;
@@ -54,6 +54,16 @@
   function clearError() {
     errorBox.hidden = true;
     errorBox.textContent = "";
+  }
+
+  // Formatea una cantidad respetando la unidad de venta del producto
+  // ('unit': entero, 'kg': 3 decimales con coma + sufijo "kg", ej. "0,500 kg").
+  function formatQty(value, saleUnit) {
+    if (saleUnit === "kg") {
+      const rounded = Math.round((Number(value) || 0) * 1000) / 1000;
+      return rounded.toFixed(3).replace(".", ",") + " kg";
+    }
+    return String(Math.round(Number(value) || 0));
   }
 
   function updateSummary() {
@@ -76,7 +86,12 @@
   function setQty(barcode, qty) {
     const item = items.get(barcode);
     if (!item) return;
-    item.qty = Math.max(1, Math.floor(qty) || 1);
+    if (item.sale_unit === "kg") {
+      const rounded = Math.round((Number(qty) || 0) * 1000) / 1000;
+      item.qty = Math.max(0.001, rounded);
+    } else {
+      item.qty = Math.max(1, Math.floor(qty) || 1);
+    }
     renderRow(item);
     updateSummary();
   }
@@ -101,9 +116,11 @@
     nameCell.className = "scan-cell-name";
     nameCell.textContent = item.name;
 
+    const isKg = item.sale_unit === "kg";
+
     const stockCell = document.createElement("td");
     stockCell.className = "scan-cell-stock";
-    stockCell.textContent = String(item.currentStock);
+    stockCell.textContent = formatQty(item.currentStock, item.sale_unit);
 
     const qtyCell = document.createElement("td");
     const controls = document.createElement("div");
@@ -118,8 +135,8 @@
 
     const qtyInput = document.createElement("input");
     qtyInput.type = "number";
-    qtyInput.min = "1";
-    qtyInput.step = "1";
+    qtyInput.min = isKg ? "0.001" : "1";
+    qtyInput.step = isKg ? "0.001" : "1";
     qtyInput.className = "scan-qty-input";
     qtyInput.value = String(item.qty);
 
@@ -133,11 +150,17 @@
     controls.appendChild(decBtn);
     controls.appendChild(qtyInput);
     controls.appendChild(incBtn);
+    if (isKg) {
+      const unitLabel = document.createElement("span");
+      unitLabel.className = "scan-qty-unit";
+      unitLabel.textContent = "kg";
+      controls.appendChild(unitLabel);
+    }
     qtyCell.appendChild(controls);
 
     const resultCell = document.createElement("td");
     resultCell.className = "scan-cell-result";
-    resultCell.textContent = String(item.currentStock + item.qty);
+    resultCell.textContent = formatQty(item.currentStock + item.qty, item.sale_unit);
 
     const actionCell = document.createElement("td");
     const removeBtn = document.createElement("button");
@@ -155,16 +178,23 @@
     row.appendChild(actionCell);
 
     qtyInput.addEventListener("change", () => {
-      const parsed = parseInt(qtyInput.value, 10);
-      setQty(item.barcode, Number.isFinite(parsed) ? parsed : 1);
+      const normalized = String(qtyInput.value).trim().replace(',', '.');
+      const parsed = Number(normalized);
+      const saleUnit = item.sale_unit || 'unit';
+      const valid = saleUnit === 'unit'
+        ? Number.isInteger(parsed)
+        : parsed > 0 && (normalized.includes('.') ? normalized.split('.')[1].length : 0) <= 3;
+      setQty(item.barcode, valid ? parsed : (saleUnit === 'unit' ? 1 : 0.001));
     });
 
+    const step = isKg ? 0.001 : 1;
+
     incBtn.addEventListener("click", () => {
-      setQty(item.barcode, getQty(item.barcode) + 1);
+      setQty(item.barcode, getQty(item.barcode) + step);
     });
 
     decBtn.addEventListener("click", () => {
-      setQty(item.barcode, getQty(item.barcode) - 1);
+      setQty(item.barcode, getQty(item.barcode) - step);
     });
 
     removeBtn.addEventListener("click", () => {
@@ -181,8 +211,8 @@
       tableBody.appendChild(row);
     } else {
       row.querySelector(".scan-qty-input").value = String(item.qty);
-      row.querySelector(".scan-cell-stock").textContent = String(item.currentStock);
-      row.querySelector(".scan-cell-result").textContent = String(item.currentStock + item.qty);
+      row.querySelector(".scan-cell-stock").textContent = formatQty(item.currentStock, item.sale_unit);
+      row.querySelector(".scan-cell-result").textContent = formatQty(item.currentStock + item.qty, item.sale_unit);
     }
 
     emptyRow.hidden = items.size > 0;
@@ -203,6 +233,7 @@
     if (existing) {
       existing.qty += 1;
       existing.currentStock = product.stock; // por si cambió mientras tanto
+      existing.sale_unit = product.sale_unit || existing.sale_unit || "unit";
       renderRow(existing);
     } else {
       const item = {
@@ -210,6 +241,7 @@
         barcode: product.barcode,
         name: product.name,
         currentStock: product.stock,
+        sale_unit: product.sale_unit || "unit",
         qty: 1,
       };
       items.set(product.barcode, item);
@@ -264,7 +296,9 @@
 
     const products = Array.from(items.values()).map((it) => ({
       id: it.id,
-      new_stock: it.currentStock + it.qty,
+      new_stock: it.sale_unit === "kg"
+        ? Math.round((it.currentStock + it.qty) * 1000) / 1000
+        : it.currentStock + it.qty,
     }));
 
     try {

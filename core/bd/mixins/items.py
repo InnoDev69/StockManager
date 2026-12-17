@@ -19,7 +19,7 @@ class ItemsMixin:
 
     def add_item(self, barrs_code: str, description, name, quantity, min_quantity,
                  expiration_date, price: float,
-                 track_stock: int = 1, allow_custom_price: int = 0):
+                 track_stock: int = 1, allow_custom_price: int = 0, sale_unit: str = "unit"):
         """
         Agrega un nuevo producto al inventario.
 
@@ -36,6 +36,8 @@ class ItemsMixin:
                 y no entra en las alertas de stock.
             allow_custom_price (int): 0 = usa siempre el precio de la base (default),
                 1 = el precio se define en cada venta.
+            sale_unit (str): 'unit' (cantidad entera, default) o 'kg' (decimal,
+                precio por kilo).
 
         Raises:
             DatabaseError: Si el código de barras ya existe o hay error SQL
@@ -47,10 +49,10 @@ class ItemsMixin:
         barrs_code = barrs_code or None
         self.execute_query(
             """INSERT INTO items (barrs_code, description, name, quantity, min_quantity,
-                expiration_date, price, track_stock, allow_custom_price, created_at, updated_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                expiration_date, price, track_stock, allow_custom_price, sale_unit, created_at, updated_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
             (barrs_code, description, name, quantity, min_quantity, expiration_date,
-             price, int(track_stock), int(allow_custom_price), localDate(), localDate()),
+             price, int(track_stock), int(allow_custom_price), sale_unit, localDate(), localDate()),
         )
 
     def get_item_details(self, item_id):
@@ -65,7 +67,7 @@ class ItemsMixin:
         """
         rows = self.execute_query(
             """SELECT barrs_code, description, name, quantity, min_quantity,
-                expiration_date, price, status, track_stock, allow_custom_price
+                expiration_date, price, status, track_stock, allow_custom_price, sale_unit
             FROM items WHERE id = ?""",
             (item_id,),
         )
@@ -84,6 +86,7 @@ class ItemsMixin:
             "status": row[7],
             "track_stock": bool(row[8]),
             "allow_custom_price": bool(row[9]),
+            "sale_unit": row[10],
         }
         
     def item_exists(self, item_id):
@@ -122,7 +125,7 @@ class ItemsMixin:
         query = """
             SELECT id, barrs_code, name, description, quantity as stock, 
                 min_quantity, price, status, expiration_date, created_at, updated_at,
-                track_stock, allow_custom_price
+                track_stock, allow_custom_price, sale_unit
             FROM items WHERE id = ?
         """
         result = self.execute_query(query, (item_id,))
@@ -147,6 +150,7 @@ class ItemsMixin:
             "updated_at": row[10],
             "track_stock": bool(row[11]),
             "allow_custom_price": bool(row[12]),
+            "sale_unit": row[13],
         }
         
         try:
@@ -174,6 +178,31 @@ class ItemsMixin:
         )
         return rows[0][0] if rows else None
     
+    @staticmethod
+    def _format_quantity(quantity, sale_unit):
+        """
+        Formatea una cantidad para mostrarla al usuario, respetando la unidad
+        de venta del producto.
+
+        - 'unit' (default): cantidad entera, sufijo "unidades" (singular
+          "unidad" si corresponde).
+        - 'kg': cantidad decimal con 3 decimales y coma, sufijo "kg".
+
+        Args:
+            quantity (int|float): cantidad a formatear.
+            sale_unit (str|None): 'unit' o 'kg'. None se trata como 'unit'.
+
+        Returns:
+            str: cantidad formateada con su unidad, ej. "3 unidades" o
+                "0,500 kg".
+        """
+        if sale_unit == "kg":
+            value = round(float(quantity or 0), 3)
+            return f"{value:.3f}".replace(".", ",") + " kg"
+
+        value = int(quantity or 0)
+        return f"{value} unidad" if value == 1 else f"{value} unidades"
+
     def check_and_notify_low_stock(self, user_id):
         """
         Verifica el stock de todos los productos y crea una notificación si está bajo.
@@ -183,7 +212,7 @@ class ItemsMixin:
             user_id (int): ID del usuario a notificar
         """
         items = self.execute_query(
-            """SELECT id, name, quantity, min_quantity, notified_low_stock
+            """SELECT id, name, quantity, min_quantity, notified_low_stock, sale_unit
             FROM items
             WHERE status = 1
                 AND track_stock = 1
@@ -194,12 +223,15 @@ class ItemsMixin:
         to_notify = []   # ids a marcar notified_low_stock = 1
         to_reset = []    # ids a marcar notified_low_stock = 0
 
-        for item_id, name, quantity, min_quantity, notified in items:
+        for item_id, name, quantity, min_quantity, notified, sale_unit in items:
             if quantity < min_quantity and not notified:
                 self.create_notification(
                     user_id=user_id,
                     title="Stock bajo",
-                    message=f"El producto {name} (ID: {item_id}) tiene stock bajo ({quantity} unidades).",
+                    message=(
+                        f"El producto {name} (ID: {item_id}) tiene stock bajo "
+                        f"({self._format_quantity(quantity, sale_unit)})."
+                    ),
                     notification_type='warning'
                 )
                 to_notify.append(item_id)
@@ -377,7 +409,7 @@ class ItemsMixin:
         """Obtiene una lista de todos los productos activos."""
         rows = self.execute_query(
             """SELECT id, barrs_code, name, description, quantity, min_quantity, price,
-                expiration_date, track_stock, allow_custom_price
+                expiration_date, track_stock, allow_custom_price, sale_unit
             FROM items WHERE status = 1 ORDER BY name ASC"""
         )
         
@@ -393,6 +425,7 @@ class ItemsMixin:
                 "expiration_date": row[7],
                 "track_stock": bool(row[8]),
                 "allow_custom_price": bool(row[9]),
+                "sale_unit": row[10],
             }
             for row in rows
         ]
@@ -438,7 +471,7 @@ class ItemsMixin:
             rows = self.get_all_rows(
                 f"""
                 SELECT id, barrs_code, name, description, quantity, min_quantity,
-                    price, status, expiration_date, created_at, updated_at
+                    price, status, expiration_date, created_at, updated_at, sale_unit
                 FROM items
                 WHERE {where_clause}
                 ORDER BY {sort_column} {order}
@@ -447,7 +480,7 @@ class ItemsMixin:
             )
             field_order = [
                 "id", "barcode", "name", "description", "quantity", "min_quantity",
-                "price", "status", "expiration_date", "created_at", "updated_at",
+                "price", "status", "expiration_date", "created_at", "updated_at", "sale_unit",
             ]
             items = [dict(zip(field_order, row)) for row in rows]
         else:

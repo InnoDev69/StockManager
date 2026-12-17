@@ -98,7 +98,7 @@ class ItemValidator:
     """Validador específico para productos."""
     
     @staticmethod
-    def validate(barrs_code, description, name, quantity, min_quantity, price, expiration_date, status) -> dict:
+    def validate(barrs_code, description, name, quantity, min_quantity, price, expiration_date, status, sale_unit="unit") -> dict:
         """
         Valida todos los campos de un producto.
         
@@ -123,7 +123,8 @@ class ItemValidator:
             ),
             "quantity": Validator.validate_number(
                 "Cantidad", quantity, 
-                min_val=0, max_val=Limits.ITEM_QUANTITY_MAX
+                min_val=0, max_val=Limits.ITEM_QUANTITY_MAX,
+                allow_float=(sale_unit == "kg")
             ),
             "min_quantity": Validator.validate_number(
                 "Cantidad mínima", min_quantity, 

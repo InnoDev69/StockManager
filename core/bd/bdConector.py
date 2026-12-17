@@ -1,3 +1,4 @@
+import os
 import time
 import sqlite3
 import threading
@@ -16,12 +17,11 @@ from .mixins.notifications import NotificationsMixin
 from .mixins.applications import ApplicationsMixin
 from .mixins.audit import AuditMixin
 from .mixins.credit import CreditMixin
-from .mixins.weight_items import WeightItemsMixin
 
 from werkzeug.security import generate_password_hash
 
 from .schema.tables import tables
-from .migrations import migrations
+from .migrations import run_migrations
 from .schema.indexes import indexes
 
 _thread_local = threading.local()
@@ -37,7 +37,6 @@ class BDConector(
     ApplicationsMixin,
     AuditMixin,
     CreditMixin,
-    WeightItemsMixin,
 ):
     """
     Conector de base de datos SQLite con gestión automática de transacciones.
@@ -52,7 +51,6 @@ class BDConector(
     - ApplicationsMixin: gestión de solicitudes de aplicación
     - AuditMixin: registro de auditoría
     - CreditMixin: gestión de clientes y movimientos de cuenta
-    - WeightItemsMixin: gestión de productos por peso
     Attributes:
         db_path (str): Ruta al archivo de base de datos SQLite
     """
@@ -141,22 +139,31 @@ class BDConector(
 
     def init_db(self)-> None:
         """
-        Inicializa la base de datos creando todas las tablas e índices necesarios
-        en una única transacción, y luego aplica migraciones incrementales.
+        Inicializa la base: crea las tablas que falten, aplica las migraciones
+        pendientes (con respaldo previo si la base ya tenía datos), crea los
+        índices y el usuario root por defecto.
         """
-        
+        probe = sqlite3.connect(self.db_path)
+        try:
+            fresh_database = probe.execute(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='users'"
+            ).fetchone() is None
+        finally:
+            probe.close()
 
         with self._cursor() as cur:
             for table_name, table_query in tables.items():
                 logger.info(f"[DB] Creando tabla '{table_name}'...")
                 cur.execute(table_query)
-            logger.info("[DB] Creando índices para optimizar consultas...")
-        
-        self._create_index()
 
+        run_migrations(
+            self.db_path,
+            backup_dir=os.path.join(os.path.dirname(self.db_path) or ".", "migration_backups"),
+            fresh_database=fresh_database,
+        )
+
+        self._create_index()
         self.__create_default_root_user()
-        self.__run_migrations()
-        self.__migrate_sells_item_id_nullable()
         self._check_unique_root_user()
 
     def _create_index(self) -> None:
@@ -209,91 +216,6 @@ class BDConector(
         except DatabaseError as e:
             logger.error(f"Error al crear usuario root: {e}", source="DB")
             
-    def __migrate_sells_item_id_nullable(self):
-        """
-        Saca el NOT NULL de sells.item_id: es vestigial (la info real de
-        qué se vendió vive en 'details'), y bloquea ventas 100% por peso.
-        Idempotente vía PRAGMA table_info.
-        """
-        conn = sqlite3.connect(self.db_path, check_same_thread=False)
-        cur = conn.cursor()
-        try:
-            cur.execute("PRAGMA table_info(sells)")
-            col = next((c for c in cur.fetchall() if c[1] == "item_id"), None)
-            if col is None or col[3] == 0:  # col[3] = notnull flag
-                logger.debug("[Migration] 'sells.item_id' ya es nullable, skip")
-                return
-
-            cur.execute("PRAGMA foreign_keys = OFF")
-            cur.execute("BEGIN")
-            cur.execute("""
-                CREATE TABLE sells_new (
-                    id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    item_id INTEGER,
-                    date TEXT NOT NULL,
-                    vendor_id INTEGER NOT NULL REFERENCES users(id),
-                    payment_method TEXT NOT NULL DEFAULT 'Efectivo',
-                    customer_id INTEGER DEFAULT NULL,
-                    amount_paid REAL DEFAULT NULL,
-                    FOREIGN KEY (item_id) REFERENCES items (id)
-                )
-            """)
-            cur.execute("""
-                INSERT INTO sells_new
-                    (id, item_id, date, vendor_id, payment_method, customer_id, amount_paid)
-                SELECT id, item_id, date, vendor_id, payment_method, customer_id, amount_paid
-                FROM sells
-            """)
-            cur.execute("DROP TABLE sells")
-            cur.execute("ALTER TABLE sells_new RENAME TO sells")
-            conn.commit()
-            cur.execute("PRAGMA foreign_keys = ON")
-            logger.info("[Migration] ✓ 'sells.item_id' ahora es nullable")
-        except sqlite3.Error as e:
-            conn.rollback()
-            raise DatabaseError(f"Migration error (sells.item_id nullable): {e}")
-        finally:
-            cur.close()
-            conn.close()
-
-    def __run_migrations(self):
-        """
-        Aplica migraciones incrementales e idempotentes.
-
-        Usa una conexión temporal independiente para no interferir con el pool
-        de hilos. Si la migración falla por una razón distinta a "columna ya
-        existe", se loggea como warning y se continúa con las demás.
-        """
-    
-        conn = sqlite3.connect(self.db_path, check_same_thread=False)
-        cur = conn.cursor()
-        try:
-            for table, column, definition in migrations:
-                try:
-                    cur.execute(
-                        f"ALTER TABLE {table} ADD COLUMN {column} {definition}"
-                    )
-                    logger.info(f"[Migration] Columna '{column}' agregada a '{table}'")
-                except sqlite3.OperationalError as e:
-                    if "duplicate column name" in str(e).lower():
-                        logger.debug(
-                            f"[Migration] '{column}' en '{table}' ya existe, skip"
-                        )
-                    else:
-                        logger.warning(
-                            f"[Migration] Error inesperado en '{table}.{column}': {e}"
-                        )
-            conn.commit()
-            logger.info("[Migration] Migraciones completadas")
-        except sqlite3.Error as e:
-            conn.rollback()
-            logger.error(f"[Migration] Error general, rollback: {e}", exc_info=True)
-            raise DatabaseError(f"Migration error: {e}")
-        finally:
-            cur.close()
-            conn.close()
-            logger.debug("[Migration] Conexión temporal cerrada")
-
     @contextlib.contextmanager
     def transaction(self):
         """

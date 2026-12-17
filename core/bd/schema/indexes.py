@@ -20,10 +20,4 @@ indexes = [
     ("idx_customers_name", "customers", "name"),
     ("idx_movements_customer_date", "account_movements", "customer_id, date"),
     ("idx_movements_sell_id", "account_movements", "sell_id"),
-    
-    ("idx_weight_items_name", "weight_items", "name"),
-    ("idx_weight_items_status", "weight_items", "status"),
-    ("idx_weight_details_sell_id", "weight_details", "sell_id"),
-    ("idx_weight_details_weight_item_id", "weight_details", "weight_item_id"),
-
 ]
