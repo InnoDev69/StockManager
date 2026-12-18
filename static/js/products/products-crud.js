@@ -75,8 +75,7 @@ function validateProductForm(form) {
   const noStock = !!(form.no_track_stock && form.no_track_stock.checked);
   const customPrice = !!(form.allow_custom_price && form.allow_custom_price.checked);
 
-  if (!barrs_code) errors.push('El código de barras es obligatorio');
-  if (barrs_code.length < 3) errors.push('El código de barras debe tener al menos 3 caracteres');
+  if (barrs_code && barrs_code.length < 3) errors.push('El código de barras debe tener al menos 3 caracteres');
   if (!name) errors.push('El nombre del producto es obligatorio');
   if (name.length < 2) errors.push('El nombre debe tener al menos 2 caracteres');
   if (!noStock) {
@@ -92,7 +91,6 @@ function validateProductForm(form) {
     }
   }
   if (price < 0) errors.push('El precio no puede ser negativo');
-  if (price === 0 && !customPrice) errors.push('El precio está en 0 - ¿Es intencional?');
 
   return errors;
 }
@@ -110,6 +108,11 @@ function initProductFormSubmit() {
     document.querySelectorAll('input').forEach(el => el.classList.remove('input-error'));
     const globalError = document.getElementById('form-validation-error');
     if (globalError) globalError.style.display = 'none';
+    const successMessage = document.getElementById('product-form-success');
+    if (successMessage) successMessage.style.display = 'none';
+
+    const warning = document.getElementById('form-validation-warning');
+    if (warning) warning.style.display = Number(form.price.value) === 0 && !(form.allow_custom_price && form.allow_custom_price.checked) ? 'block' : 'none';
 
     // Validar en cliente
     const errors = validateProductForm(form);
@@ -150,6 +153,7 @@ function initProductFormSubmit() {
       const result = await response.json();
 
       if (response.ok) {
+        if (successMessage) successMessage.style.display = 'block';
         NotificationManager.success('Producto agregado exitosamente', { duration: 3000 });
         clearProductForm(form);
       } else {
@@ -208,6 +212,12 @@ function handleProductFormError(result) {
 // ===== LIMPIAR FORMULARIO =====
 function clearProductForm(form) {
   document.querySelectorAll('input:not([type="checkbox"])').forEach(input => input.value = '');
+  if (form.sale_unit) {
+    form.sale_unit.value = 'unit';
+    form.sale_unit.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+  const warning = document.getElementById('form-validation-warning');
+  if (warning) warning.style.display = 'none';
   if (form.no_track_stock) {
     form.no_track_stock.checked = false;
     form.allow_custom_price.checked = false;

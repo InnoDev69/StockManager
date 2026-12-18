@@ -137,9 +137,9 @@
                     <tbody id="salesTableBody">
                         {% if sales %}
                             {% for sale in sales %}
-                            <tr class="sale-row" data-index="{{ loop.index0 }}">
+                            <tr class="sale-row" data-index="{{ loop.index0 }}" data-date="{{ sale.date }}" data-qty="{{ sale.total_quantity }}">
                                 <td><span class="sh-id">#{{ sale.id }}</span></td>
-                                <td class="sh-td--date">{{ sale.date }}</td>
+                                <td class="sh-td--date">{{ sale.date | datetime_ar }}</td>
                                 <td>
                                     <div class="sh-badge-list">
                                         {% for product in sale.products %}
@@ -147,7 +147,7 @@
                                         {% endfor %}
                                     </div>
                                 </td>
-                                <td class="sh-td--num">{{ sale.total_quantity }}</td>
+                                <td class="sh-td--num">{{ sale.total_quantity_label }}</td>
                                 <td class="sh-td--num sh-td--total">${{ "%.2f"|format(sale.total) }}</td>
                                 <td class="sh-td--vendedor">{{ sale.vendedor or '—' }}</td>
                                 <td>
@@ -175,8 +175,8 @@
                                 </td>
                             </tr>
                             {% endfor %}
-                        {% else %}
-                        <tr id="empty-sales-row">
+                        {% endif %}
+                        <tr id="empty-sales-row" style="{% if sales %}display: none;{% endif %}">
                             <td colspan="8">
                                 <div class="sh-empty">
                                     <div class="sh-empty__icon">
@@ -189,7 +189,6 @@
                                 </div>
                             </td>
                         </tr>
-                        {% endif %}
                     </tbody>
                 </table>
             </div>
@@ -401,8 +400,8 @@
                 const tr       = document.createElement('tr');
                 tr.innerHTML   =
                     '<td>' + escapeHtml(p.name) + '</td>' +
-                    '<td class="sh-td--num">' + Number(p.quantity) + '</td>' +
-                    '<td class="sh-td--num">$' + Number(p.price).toFixed(2) + '</td>' +
+                    '<td class="sh-td--num">' + formatQuantity(p.quantity, p.sale_unit) + '</td>' +
+                    '<td class="sh-td--num">' + formatPrice(p.price, p.sale_unit) + '</td>' +
                     '<td class="sh-td--num sh-td--total">$' + subtotal + '</td>';
                 tbody.appendChild(tr);
             });
@@ -446,11 +445,11 @@
             let totalSales = 0, totalProducts = 0;
 
             rows.forEach(row => {
-                const saleDate = row.cells[1].textContent.trim();
+                const saleDate = (row.dataset.date || '').slice(0, 10);
                 const products = row.cells[2].textContent.toLowerCase();
                 const vendedor = row.cells[5].textContent.toLowerCase();
                 const total = parseFloat((row.cells[4].textContent || '').replace(/[$,]/g, '')) || 0;
-                const quantity = parseInt(row.cells[3].textContent) || 0;
+                const quantity = parseFloat(row.dataset.qty) || 0;
 
                 let show = true;
 
@@ -514,7 +513,7 @@
                     row.style.display = (idx >= start && idx < end) ? '' : 'none';
                 });
 
-                fromEl.textContent = start + 1;
+                fromEl.textContent = total > 0 ? start + 1 : 0;
                 toEl.textContent = end;
                 totalEl.textContent = total;
                 pageInfoEl.style.display = total > 0 ? '' : 'none';
@@ -532,6 +531,12 @@
 
         $('filterForm').addEventListener('submit', function (e) {
             e.preventDefault();
+            const dateFrom = $('dateFrom').value;
+            const dateTo = $('dateTo').value;
+            if (dateFrom && dateTo && dateFrom > dateTo) {
+                Notify.warning('La fecha "desde" no puede ser posterior a la fecha "hasta"');
+                return;
+            }
             applyClientFilters();
         });
 
@@ -553,7 +558,7 @@
             let totalSales = 0, totalProducts = 0;
             rows.forEach(row => {
                 totalSales += parseFloat((row.cells[4].textContent || '').replace(/[$,]/g, '')) || 0;
-                totalProducts += parseInt(row.cells[3].textContent) || 0;
+                totalProducts += parseFloat(row.dataset.qty) || 0;
             });
             $('totalSales').textContent = '$' + totalSales.toFixed(2);
             $('totalTransactions').textContent = total;
@@ -575,7 +580,7 @@
                 const data = await res.json();
 
                 $('modalSaleId').textContent   = '#' + data.id;
-                $('detailDate').textContent     = data.date;
+                $('detailDate').textContent     = formatDate(data.date);
                 $('detailId').textContent       = data.id;
                 $('detailTotal').textContent    = '$' + Number(data.total).toFixed(2);
                 $('detailVendedor').textContent  = data.vendedor || '—';
@@ -645,7 +650,7 @@
             let totalSales = 0, totalProducts = 0;
             rows.forEach(row => {
                 totalSales    += parseFloat((row.cells[4].textContent || '').replace(/[$,]/g, '')) || 0;
-                totalProducts += parseInt(row.cells[3].textContent) || 0;
+                totalProducts += parseFloat(row.dataset.qty) || 0;
             });
             $('totalSales').textContent       = '$' + totalSales.toFixed(2);
             $('totalTransactions').textContent = rows.length;
@@ -736,14 +741,16 @@
     .sh-stat__body {
         display: flex; flex-direction: column; gap: 0.2rem;
         position: relative; z-index: 1;
+        min-width: 0;
     }
     .sh-stat__label {
         font-size: 0.78rem; font-weight: 600; text-transform: uppercase;
         letter-spacing: 0.06em; color: var(--text-muted);
     }
     .sh-stat__value {
-        font-size: 1.6rem; font-weight: 800;
+        font-size: clamp(1.1rem, 2.2vw, 1.6rem); font-weight: 800;
         color: var(--text); letter-spacing: -0.02em; line-height: 1;
+        white-space: nowrap;
     }
 
     .sh-stat__glow {

@@ -2,6 +2,7 @@ from flask import Blueprint, render_template, request, session, redirect, url_fo
 from core.api.auth_utils import require_auth, require_permission
 from core.bd.bdInstance import db
 from miscellaneous import ROLES, PERMS
+from miscellaneous.quantities import format_quantity
 
 from templates.views import View
 
@@ -75,7 +76,7 @@ def sales():
     
     # Ejecutar consulta con filtros
     sales_data = db.execute_query(
-        f"SELECT s.id, s.date, i.name, d.quantity, d.price, s.vendor_id, s.payment_method "
+        f"SELECT s.id, s.date, i.name, d.quantity, d.price, s.vendor_id, s.payment_method, i.sale_unit "
         f"FROM sells s "
         f"JOIN details d ON s.id = d.sell_id "
         f"JOIN items i ON d.item_id = i.id "
@@ -95,6 +96,7 @@ def sales():
                 "products": [],
                 "total": 0.0,
                 "total_quantity": 0,
+                "units": set(),
                 "vendedor": db.get_username_by_id(row[5]) if db.get_username_by_id(row[5]) else "unknown",
                 "payment_method": row[6]
             }
@@ -102,12 +104,21 @@ def sales():
         sales_dict[sale_id]["products"].append({
             "name": row[2],
             "quantity": row[3],
-            "price": row[4]
+            "price": row[4],
+            "sale_unit": row[7] or "unit"
         })
         sales_dict[sale_id]["total"] += row[3] * row[4]
         sales_dict[sale_id]["total_quantity"] += row[3]
+        sales_dict[sale_id]["units"].add(row[7] or "unit")
     
     sales = list(sales_dict.values())
+    for sale in sales:
+        units = sale.pop("units")
+        if len(units) == 1:
+            sale["total_quantity_label"] = format_quantity(sale["total_quantity"], units.pop())
+        else:
+            count = len(sale["products"])
+            sale["total_quantity_label"] = f"{count} {'producto' if count == 1 else 'productos'}"
     return render_template(View.SALES_MANAGEMENT.value, sales=sales, role=session.get("role", ROLES.VENDOR))
 
 @sales_bp.route("/sales/<int:sale_id>/edit", methods=["GET"])

@@ -51,7 +51,8 @@ class SalesMixin:
                     id,
                     name,
                     barrs_code,
-                    quantity
+                    quantity,
+                    sale_unit
                 FROM items
                 WHERE status = 1
                 AND track_stock = 1
@@ -64,7 +65,8 @@ class SalesMixin:
                     "id": row[0],
                     "name": row[1],
                     "sku": row[2],
-                    "stock": row[3]
+                    "stock": row[3],
+                    "sale_unit": row[4] or "unit"
                 }
                 for row in cur
             ]

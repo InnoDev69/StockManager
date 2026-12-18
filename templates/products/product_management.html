@@ -129,7 +129,7 @@ class="card" style="padding: 0; overflow: visible;">
   </div>
   
   <div class="table-responsive" style="overflow-x: auto;">
-    <table class="table" style="width: 100%; border-collapse: collapse;">
+    <table class="table products-table" style="width: 100%; border-collapse: collapse;">
       <thead>
         <tr style="background: var(--panel-2); border-bottom: 1px solid var(--border);">
           <th style="padding: 0.875rem 0.75rem; text-align: center; width: 2.5rem;">
@@ -698,6 +698,16 @@ class="card" style="padding: 0; overflow: visible;">
     padding: 2rem 1rem;
     color: var(--text-muted);
     font-size: 0.875rem;
+  }
+
+  /* La columna Producto no debe comprimirse: el wrapper mantiene scroll horizontal */
+  .products-table { min-width: 900px; }
+  .products-table th:nth-child(3),
+  .products-table td:nth-child(3) { min-width: 200px; }
+  .products-table td:nth-child(3) > div:first-child { min-width: 200px; }
+  @media (max-width: 900px) {
+    .products-table th,
+    .products-table td { padding: 0.75rem 0.6rem !important; }
   }
 
   @media (max-width: 768px) {

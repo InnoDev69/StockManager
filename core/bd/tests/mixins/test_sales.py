@@ -351,3 +351,13 @@ def test_precio_libre_fuera_de_rango(db, generic_item):
 def test_lo_cobrado_se_guarda_sin_ruido_de_decimales(db, item):
     sale_id = db.create_mixed_sale(DATE, ROOT_ID, unit_lines=[{"item_id": item, "quantity": 3}], payment_method="Efectivo")
     assert db.get_single_row("SELECT amount_paid FROM sells WHERE id = ?", (sale_id,))[0] == 240.0
+
+
+def test_dashboard_low_stock_incluye_unidad_de_venta(db):
+    db.add_item("KG-LOW", "", "Queso", 0.5, 1, None, 1000.0, sale_unit="kg")
+
+    stats = db.get_dashboard_stats()
+    item = next(p for p in stats["low_stock_list"] if p["sku"] == "KG-LOW")
+
+    assert item["stock"] == 0.5
+    assert item["sale_unit"] == "kg"

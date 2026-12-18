@@ -133,25 +133,20 @@ class CalendarPicker {
     const pickerH = this.container.offsetHeight || 320;
     const pickerW = this.container.offsetWidth  || 300;
 
+    // Preferir abrir hacia abajo; si no cabe, abrir arriba y limitar siempre
+    // el calendario al viewport (el picker se adjunta directamente al body).
     const spaceBelow = window.innerHeight - rect.bottom;
-    const spaceAbove = rect.top;
-
-    // Vertical
-    let top;
-    if (spaceBelow >= pickerH + 8 || spaceBelow >= spaceAbove) {
-      top = rect.bottom + window.scrollY + 6;
-    } else {
-      top = rect.top + window.scrollY - pickerH - 6;
-    }
+    let top = spaceBelow >= pickerH + 8 ? rect.bottom + 6 : rect.top - pickerH - 6;
+    top = Math.max(8, Math.min(top, window.innerHeight - pickerH - 8));
 
     // Horizontal
-    let left = rect.left + window.scrollX;
+    let left = rect.left;
     if (left + pickerW > window.innerWidth - 8) {
-      left = window.innerWidth - pickerW - 8 + window.scrollX;
+      left = window.innerWidth - pickerW - 8;
     }
     if (left < 8) left = 8;
 
-    this.container.style.position = 'absolute';
+    this.container.style.position = 'fixed';
     this.container.style.top      = top  + 'px';
     this.container.style.left     = left + 'px';
     this.container.style.right    = 'auto';

@@ -23,7 +23,7 @@
   /* ---------- Stats (mismo lenguaje visual que sales_history) ---------- */
   .cc-stats-grid{
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 1rem;
     margin-bottom: 1.25rem;
   }
@@ -38,6 +38,7 @@
     border: 1px solid var(--border);
     border-radius: var(--radius-lg, 12px);
     overflow: hidden;
+    min-width: 0;
   }
   .cc-stat__icon{
     flex-shrink: 0;
@@ -57,13 +58,18 @@
   }
   /* FIX: cortar valores numéricos gigantescos en las tarjetas de stats */
   .cc-stat__value{
-    font-size: 1.45rem; font-weight: 800;
+    font-size: clamp(0.95rem, 1.15vw + 0.55rem, 1.45rem); font-weight: 800;
     color: var(--text); letter-spacing: -0.02em; line-height: 1;
+    font-variant-numeric: tabular-nums;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
     max-width: 100%;
     display: block;
+  }
+  @media (max-width: 820px){
+    .cc-stat{ padding: 1rem; gap: .75rem; }
+    .cc-stat__value{ font-size: clamp(0.9rem, 2.2vw, 1.25rem); }
   }
 
   .cc-panel{
@@ -664,7 +670,7 @@
 =========================================== -->
 <div id="newCustomerModal" class="modal-overlay cc-hidden" role="dialog" aria-modal="true" aria-label="Registrar Cliente">
   <div class="modal-card">
-    <div style="text-align: center; padding: 24px 24px 0;">
+    <div style="text-align: center; padding: 24px 24px 0; position: relative;">
       <div class="cc-modal-icon cc-modal-icon--brand">
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>
@@ -684,11 +690,7 @@
         {{ comp.form_field('Nombre del Cliente *', 'new_cus_name', required=true, maxlength='60', placeholder='Ej: Juan Pérez') }}
         <span class="cc-field__error" id="newCusNameError"></span>
 
-        <!-- FIX: type='text' en vez de 'number' — un teléfono no es aritmético, y 'number'
-             habilita input ilimitado en algunos navegadores además de no aceptar '+'.
-             El formato (solo dígitos/+/-/espacios/paréntesis) se valida en JS
-             (PHONE_PATTERN), ya que el macro form_field no soporta el kwarg 'pattern'. -->
-        {{ comp.form_field('Teléfono', 'new_cus_phone', maxlength='30', placeholder='Opcional', type='number') }}
+        {{ comp.form_field('Teléfono', 'new_cus_phone', maxlength='30', placeholder='Opcional', type='tel') }}
         <span class="cc-field__error" id="newCusPhoneError"></span>
 
         {{ comp.form_field('Límite de Crédito ($)', 'new_cus_limit', type='number', min='0', placeholder='Vacío = ilimitado') }}
@@ -724,7 +726,7 @@
         {{ comp.form_field('Nombre del Cliente *', 'edit_cus_name', required=true, maxlength='60', placeholder='Ej: Juan Pérez') }}
         <span class="cc-field__error" id="editCusNameError"></span>
 
-        {{ comp.form_field('Teléfono', 'edit_cus_phone', maxlength='30', placeholder='Opcional', type='number') }}
+        {{ comp.form_field('Teléfono', 'edit_cus_phone', maxlength='30', placeholder='Opcional', type='tel') }}
         <span class="cc-field__error" id="editCusPhoneError"></span>
 
         {{ comp.form_field('Límite de Crédito ($)', 'edit_cus_limit', type='number', min='0', placeholder='Vacío = ilimitado') }}

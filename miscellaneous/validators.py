@@ -96,6 +96,17 @@ class Validator:
 
 class ItemValidator:
     """Validador específico para productos."""
+
+    @staticmethod
+    def _validate_barcode(barrs_code):
+        """Opcional: vacío se autogenera en la BD; si se ingresa, mínimo 3 caracteres."""
+        code = Validator.validate_string(
+            "Código de barras", barrs_code,
+            Limits.ITEM_BARCODE_MAX, required=False
+        )
+        if code and len(code) < 3:
+            raise ValidationError("Código de barras", "Debe tener al menos 3 caracteres")
+        return code or None
     
     @staticmethod
     def validate(barrs_code, description, name, quantity, min_quantity, price, expiration_date, status, sale_unit="unit") -> dict:
@@ -109,10 +120,7 @@ class ItemValidator:
             ValidationError: Si algún campo no es válido
         """
         return {
-            "barrs_code": Validator.validate_string(
-                "Código de barras", barrs_code, 
-                Limits.ITEM_BARCODE_MAX, required=True
-            ),
+            "barrs_code": ItemValidator._validate_barcode(barrs_code),
             "description": Validator.validate_string(
                 "Descripción", description, 
                 Limits.ITEM_DESCRIPTION_MAX, required=False

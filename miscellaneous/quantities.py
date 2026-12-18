@@ -91,3 +91,15 @@ def parse_stock_quantity(value, sale_unit="unit") -> Decimal:
     if quantity != quantity.quantize(Decimal(1).scaleb(-KG_DECIMALS)):
         raise ValueError(f"La cantidad admite como máximo {KG_DECIMALS} decimales")
     return quantity
+
+def format_quantity(value, sale_unit="unit"):
+    """Formatea una cantidad para mostrarla, sin modificar su valor almacenado."""
+    if sale_unit == "kg":
+        quantity = as_decimal(value if value is not None else 0)
+        quantity = quantity.quantize(Decimal(1).scaleb(-KG_DECIMALS))
+        number = format(quantity.normalize(), "f").replace(".", ",")
+        return f"{number} kg"
+
+    quantity = int(as_decimal(value if value is not None else 0))
+    unit = "unidad" if quantity == 1 else "unidades"
+    return f"{quantity} {unit}"

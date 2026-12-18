@@ -2,7 +2,13 @@ from decimal import Decimal
 
 import pytest
 
-from miscellaneous.quantities import add, parse_quantity, subtract, to_db
+from miscellaneous.quantities import (
+    add,
+    format_quantity,
+    parse_quantity,
+    subtract,
+    to_db,
+)
 
 
 @pytest.mark.parametrize("valor, esperado", [("0.500", "0.5"), ("0,5", "0.5"), (2, "2"), ("1.250", "1.250")])
@@ -38,3 +44,17 @@ def test_stock_kg_queda_exacto_con_decimales():
 def test_to_db_devuelve_entero_para_unidades():
     assert to_db(Decimal("4"), "unit") == 4
     assert isinstance(to_db(Decimal("4"), "unit"), int)
+
+
+@pytest.mark.parametrize(
+    "valor, unidad, esperado",
+    [
+        (3, "kg", "3 kg"),
+        (3.5, "kg", "3,5 kg"),
+        (0.125, "kg", "0,125 kg"),
+        (1, "unit", "1 unidad"),
+        (4, "unit", "4 unidades"),
+    ],
+)
+def test_format_quantity_presenta_solo_decimales_necesarios(valor, unidad, esperado):
+    assert format_quantity(valor, unidad) == esperado

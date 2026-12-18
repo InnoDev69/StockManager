@@ -56,16 +56,6 @@
     errorBox.textContent = "";
   }
 
-  // Formatea una cantidad respetando la unidad de venta del producto
-  // ('unit': entero, 'kg': 3 decimales con coma + sufijo "kg", ej. "0,500 kg").
-  function formatQty(value, saleUnit) {
-    if (saleUnit === "kg") {
-      const rounded = Math.round((Number(value) || 0) * 1000) / 1000;
-      return rounded.toFixed(3).replace(".", ",") + " kg";
-    }
-    return String(Math.round(Number(value) || 0));
-  }
-
   function updateSummary() {
     let distinct = 0;
     let totalUnits = 0;
@@ -120,7 +110,7 @@
 
     const stockCell = document.createElement("td");
     stockCell.className = "scan-cell-stock";
-    stockCell.textContent = formatQty(item.currentStock, item.sale_unit);
+    stockCell.textContent = formatQuantity(item.currentStock, item.sale_unit);
 
     const qtyCell = document.createElement("td");
     const controls = document.createElement("div");
@@ -160,7 +150,7 @@
 
     const resultCell = document.createElement("td");
     resultCell.className = "scan-cell-result";
-    resultCell.textContent = formatQty(item.currentStock + item.qty, item.sale_unit);
+    resultCell.textContent = formatQuantity(item.currentStock + item.qty, item.sale_unit);
 
     const actionCell = document.createElement("td");
     const removeBtn = document.createElement("button");
@@ -211,8 +201,8 @@
       tableBody.appendChild(row);
     } else {
       row.querySelector(".scan-qty-input").value = String(item.qty);
-      row.querySelector(".scan-cell-stock").textContent = formatQty(item.currentStock, item.sale_unit);
-      row.querySelector(".scan-cell-result").textContent = formatQty(item.currentStock + item.qty, item.sale_unit);
+      row.querySelector(".scan-cell-stock").textContent = formatQuantity(item.currentStock, item.sale_unit);
+      row.querySelector(".scan-cell-result").textContent = formatQuantity(item.currentStock + item.qty, item.sale_unit);
     }
 
     emptyRow.hidden = items.size > 0;

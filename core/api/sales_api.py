@@ -427,7 +427,7 @@ def get_sale_detail(sale_id):
     unit_rows = db.execute_query(
         """
         SELECT s.id, s.date, i.name, d.quantity, d.price, u.username, s.vendor_id,
-               s.payment_method, s.customer_id, s.amount_paid, c.name
+               s.payment_method, s.customer_id, s.amount_paid, c.name, i.sale_unit
         FROM sells s
         JOIN details d ON s.id = d.sell_id
         JOIN items i ON d.item_id = i.id
@@ -457,10 +457,11 @@ def get_sale_detail(sale_id):
 
     for row in unit_rows:
         product = {
-            "type":     "unit",
-            "name":     row[2],
-            "quantity": row[3],
-            "price":    float(row[4]),
+            "type":      "unit",
+            "name":      row[2],
+            "quantity":  row[3],
+            "price":     float(row[4]),
+            "sale_unit": row[11] or "unit",
         }
         sale["products"].append(product)
         sale["total"] += product["quantity"] * product["price"]

@@ -34,14 +34,6 @@
     return Number.isFinite(n) ? n : 0;
   }
 
-  function formatQuantityByUnit(value, saleUnit) {
-    if (saleUnit === 'kg') {
-      const rounded = Math.round((Number(value) || 0) * 1000) / 1000;
-      return rounded.toFixed(3).replace('.', ',') + ' kg';
-    }
-    return String(Math.round(Number(value) || 0));
-  }
-
   // ===== ATRIBUTOS DINÁMICOS =====
   async function loadProductAttributes(productId) {
     currentProductId = productId;
@@ -378,8 +370,8 @@
           '<td style="padding:0.875rem 1rem;"><span class="mono" style="font-size:0.85rem;color:var(--text-muted);">' + (p.barcode || '—') + '</span></td>' +
           '<td style="padding:0.875rem 1rem;"><div style="font-weight:600;">' + name + '</div>' +
             (desc ? '<div class="text-muted" style="font-size:0.8rem;margin-top:0.25rem;">' + desc + '</div>' : '') + '</td>' +
-          '<td style="padding:0.875rem 1rem;text-align:center;"><span class="mono" style="font-size:1rem;font-weight:600;color:' + status.color + ';">' + (p.track_stock === false ? '—' : formatQuantityByUnit(p.stock || 0, p.sale_unit)) + '</span></td>' +
-          '<td style="padding:0.875rem 1rem;text-align:center;"><span class="mono text-muted">' + (p.track_stock === false ? '—' : formatQuantityByUnit(p.min_stock || 0, p.sale_unit)) + '</span></td>' +
+          '<td style="padding:0.875rem 1rem;text-align:center;"><span class="mono" style="font-size:1rem;font-weight:600;color:' + status.color + ';">' + (p.track_stock === false ? '—' : formatQuantity(p.stock || 0, p.sale_unit)) + '</span></td>' +
+          '<td style="padding:0.875rem 1rem;text-align:center;"><span class="mono text-muted">' + (p.track_stock === false ? '—' : formatQuantity(p.min_stock || 0, p.sale_unit)) + '</span></td>' +
           '<td style="padding:0.875rem 1rem;text-align:right;"><span class="mono" style="font-weight:600;">' + (p.allow_custom_price === true ? 'Libre' : '$' + price) + '</span></td>' +
           '<td style="padding:0.875rem 1rem;text-align:center;"><span class="status-badge ' + status.cssClass + '">' + status.text + '</span></td>' +
           '<td style="padding:0.875rem 1rem;text-align:center;"><span class="mono text-muted">' + (p.expiration_date || '—') + '</span></td>' +
@@ -591,7 +583,7 @@
     if (!product) return;
     $('stock-product-id').value       = productId;
     $('stock-product-name').textContent = product.name || '';
-    $('stock-current').textContent    = formatQuantityByUnit(product.stock || 0, product.sale_unit);
+    $('stock-current').textContent    = formatQuantity(product.stock || 0, product.sale_unit);
     $('stock-adjustment').value       = product.stock || 0;
     $('stock-adjustment').step        = product.sale_unit === 'kg' ? '0.001' : '1';
     show($('stock-modal'));

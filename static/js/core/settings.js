@@ -764,7 +764,7 @@ function initProfileForm() {
     btn.disabled = true;
 
     try {
-      const res = await fetch("/api/profile", {
+      const res = await fetch("/api/settings/profile", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email }),
@@ -816,13 +816,14 @@ function initPasswordForm() {
     const payload = {
       current_password: form.querySelector('[name="current_password"]')?.value,
       new_password: newPass?.value,
+      confirm_password: confirmPass?.value,
     };
 
     const btn = form.querySelector('[type="submit"]');
     btn.disabled = true;
 
     try {
-      const res = await fetch("/api/profile/password", {
+      const res = await fetch("/api/settings/password", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),

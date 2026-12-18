@@ -43,17 +43,25 @@ class ItemsMixin:
             DatabaseError: Si el código de barras ya existe o hay error SQL
 
         Note:
-            Si barrs_code es una cadena vacía, se convierte a None
+            Si barrs_code llega vacío, se genera PRD###### a partir del ID del producto.
+
+        Returns:
+            str: Código de barras guardado
         """
         barrs_code = str(barrs_code).strip() if barrs_code else None
         barrs_code = barrs_code or None
-        self.execute_query(
-            """INSERT INTO items (barrs_code, description, name, quantity, min_quantity,
-                expiration_date, price, track_stock, allow_custom_price, sale_unit, created_at, updated_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
-            (barrs_code, description, name, quantity, min_quantity, expiration_date,
-             price, int(track_stock), int(allow_custom_price), sale_unit, localDate(), localDate()),
-        )
+        with self._cursor() as cur:
+            cur.execute(
+                """INSERT INTO items (barrs_code, description, name, quantity, min_quantity,
+                    expiration_date, price, track_stock, allow_custom_price, sale_unit, created_at, updated_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                (barrs_code, description, name, quantity, min_quantity, expiration_date,
+                 price, int(track_stock), int(allow_custom_price), sale_unit, localDate(), localDate()),
+            )
+            if barrs_code is None:
+                barrs_code = f"PRD{cur.lastrowid:06d}"
+                cur.execute("UPDATE items SET barrs_code = ? WHERE id = ?", (barrs_code, cur.lastrowid))
+        return barrs_code
 
     def get_item_details(self, item_id):
         """
@@ -158,7 +166,11 @@ class ItemsMixin:
         except (ValueError, TypeError):
             product['price'] = 0.0
         
-        product['stock'] = int(product['stock']) if product.get('stock') else 0
+        try:
+            raw_stock = float(product['stock']) if product.get('stock') is not None else 0.0
+            product['stock'] = int(raw_stock) if raw_stock.is_integer() else raw_stock
+        except (ValueError, TypeError):
+            product['stock'] = 0
         
         return product
     

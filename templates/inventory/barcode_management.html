@@ -141,7 +141,7 @@
               {% endif %}
             </td>
             <td>
-              <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+              <div style="display: flex; gap: 8px; flex-wrap: nowrap;">
                 {% if product.barrs_code %}
                 <button onclick="downloadSingleBarcode('{{ product.id }}', '{{ product.barrs_code }}')" 
                         class="btn-icon" 
@@ -162,7 +162,7 @@
                   </svg>
                 </button>
                 {% endif %}
-                <button onclick="editBarcode({{ product.id }})" 
+                <button onclick="editBarcode({{ product.id }}, {{ (product.barrs_code or '')|tojson }})"
                         class="btn-icon" 
                         title="Editar código de barras"
                         style="display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px;">
@@ -247,7 +247,7 @@ function showConfirmModal(title, message, onConfirm, onCancel = null) {
 }
 
 // Modal genérico de input
-function showInputModal(title, label, placeholder, defaultValue = '', onSubmit, onCancel = null) {
+function showInputModal(title, label, placeholder, defaultValue = '', onSubmit, onCancel = null, onRegenerate = null) {
   const modal = document.createElement('div');
   modal.className = 'modal-overlay';
   modal.innerHTML = `
@@ -264,17 +264,18 @@ function showInputModal(title, label, placeholder, defaultValue = '', onSubmit, 
         <label for="modal-input" style="display: block; margin-bottom: 12px; font-weight: 600; color: var(--text); font-size: 0.9rem;">
           ${label}
         </label>
-        <input type="text" id="modal-input" placeholder="${placeholder}" value="${defaultValue}" 
+         <input type="text" id="modal-input" placeholder="${placeholder}"
                style="width: 100%; padding: 11px 12px; border: 1px solid var(--border); border-radius: 8px; 
                       background: var(--panel); color: var(--text); font-size: 0.95rem; box-sizing: border-box; transition: all 0.2s ease;">
         <small style="display: block; margin-top: 10px; color: var(--text-muted); font-size: 0.85rem; line-height: 1.4;">
-          Deja vacío para generar automáticamente un código PRD######
+           ${defaultValue ? 'Si lo dejas vacío se conservará el código actual.' : 'Este producto aún no tiene código; si lo dejas vacío, seguirá sin código.'}
         </small>
       </div>
       <div class="modal-footer">
         <button class="btn btn-ghost" id="modal-cancel">
           Cancelar
         </button>
+        ${onRegenerate ? '<button class="btn btn-ghost" id="modal-regenerate" type="button">Regenerar</button>' : ''}
         <button class="btn btn-primary" id="modal-submit">
           Guardar
         </button>
@@ -287,6 +288,8 @@ function showInputModal(title, label, placeholder, defaultValue = '', onSubmit, 
   const submitBtn = modal.querySelector('#modal-submit');
   const closeBtn = modal.querySelector('#modal-close');
   const cancelBtn = modal.querySelector('#modal-cancel');
+  const regenerateBtn = modal.querySelector('#modal-regenerate');
+  input.value = defaultValue || '';
   
   input.focus();
   input.select();
@@ -304,6 +307,10 @@ function showInputModal(title, label, placeholder, defaultValue = '', onSubmit, 
   cancelBtn.addEventListener('click', () => {
     modal.remove();
     if (onCancel) onCancel();
+  });
+  if (regenerateBtn) regenerateBtn.addEventListener('click', () => {
+    modal.remove();
+    onRegenerate();
   });
   
   // Permitir Enter para enviar
@@ -349,17 +356,14 @@ async function generateBarcode(productId) {
   );
 }
 
-async function editBarcode(productId) {
+async function editBarcode(productId, currentCode = '') {
   showInputModal(
     'Editar Código de Barras',
     'Código de Barras',
     'EAN / UPC / Code128',
-    '',
+    currentCode,
     async function(newCode) {
-      if (newCode === '') {
-        generateBarcode(productId);
-        return;
-      }
+      if (newCode === '') return;
       
       try {
         const res = await fetch(`/products/${productId}/barcode/update`, {
@@ -380,7 +384,9 @@ async function editBarcode(productId) {
         console.error(error);
         if (window.Notify) Notify.error('Error inesperado');
       }
-    }
+    },
+    null,
+    () => generateBarcode(productId)
   );
 }
 
@@ -560,6 +566,14 @@ document.addEventListener('DOMContentLoaded', function() {
   border-bottom: 1px solid rgba(255,255,255,0.05);
   font-size: 0.9rem;
   color: var(--text);
+}
+
+.barcode-table td:nth-child(3) {
+  min-width: 180px;
+}
+
+.barcode-table td:last-child {
+  white-space: nowrap;
 }
 
 .barcode-table tbody tr {

@@ -168,13 +168,13 @@ def get_stats():
         ).fetchone()[0]
         
         low_stock_items = cur.execute(
-            "SELECT id, name, barrs_code, quantity FROM items WHERE quantity <= min_quantity ORDER BY quantity ASC LIMIT 10"
+            "SELECT id, name, barrs_code, quantity, sale_unit FROM items WHERE quantity <= min_quantity ORDER BY quantity ASC LIMIT 10"
         ).fetchall()
-        
+
         expire_soon_items = cur.execute(
             "SELECT expiration_date FROM items WHERE expiration_date IS NOT NULL AND DATE(expiration_date) <= DATE('now', '+7 days') ORDER BY expiration_date ASC LIMIT 10"
         ).fetchall()
-        
+
         total_inventory_value = cur.execute(
             "SELECT COALESCE(SUM(quantity * price), 0) FROM items WHERE status = 1"
         ).fetchone()[0]
@@ -184,7 +184,8 @@ def get_stats():
             "id": row[0],
             "name": row[1],
             "sku": row[2],
-            "stock": row[3]
+            "stock": row[3],
+            "sale_unit": row[4] or "unit"
         }
         for row in low_stock_items
     ]

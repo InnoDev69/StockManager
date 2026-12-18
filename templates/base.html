@@ -71,7 +71,7 @@
         </a>
 
         {% if has_permission(PERMS.PRODUCTS_MANAGE) %}
-        <a href="{{ url_for('products.product_management') }}" class="sb__item" data-match="/product_management">
+        <a href="{{ url_for('products.product_management') }}" class="sb__item" data-match="/product_management,/products">
           <span class="sb__item-icon">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
@@ -152,7 +152,7 @@
         {% endblock %}
 
         {% if has_permission(PERMS.PRODUCTS_MANAGE) %}
-        <a href="{{ url_for('products.import_preview') }}" class="sb__action">
+        <a href="{{ url_for('products.import_preview') }}" class="sb__action" data-match="/import">
           <span class="sb__action-icon sb__action-icon--purple">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
@@ -165,7 +165,7 @@
         {% endif %}
 
         {% if has_permission(PERMS.BARCODE_MANAGE) %}
-        <a href="/products/barcodes" class="sb__action">
+        <a href="/products/barcodes" class="sb__action" data-match="/products/barcodes">
           <span class="sb__action-icon sb__action-icon--purple">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <line x1="4" y1="8" x2="4" y2="16"/><line x1="7" y1="8" x2="7" y2="16"/><line x1="10" y1="8" x2="10" y2="16"/>
@@ -190,7 +190,7 @@
         </a>
         {% endif %}
         {% if has_permission(PERMS.CREDIT_MANAGE) %}
-        <a href="/customers" class="sb__action"
+        <a href="/customers" class="sb__action" data-match="/customers"
           data-feature-id="customers_feature"
           data-feature-text="Nuevo apartado de creditos o 'Fiados'"
           data-feature-glow>
@@ -219,7 +219,7 @@
       <!-- ── Soporte ────────────────────────── -->
       <div class="sb__section">
         <p class="sb__section-label">Soporte</p>
-        <a href="{{ url_for('help.help_center') }}" class="sb__action">
+        <a href="{{ url_for('help.help_center') }}" class="sb__action" data-match="/help">
           <span class="sb__action-icon sb__action-icon--purple">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
               <circle cx="12" cy="12" r="10"/>
@@ -249,7 +249,7 @@
       <!-- Dropdown menu -->
       <div class="sb__menu-dropdown" id="user-menu" role="menu" aria-hidden="true">
         {% if role == ROLES.ADMIN or role == ROLES.ROOT %}
-        <a href="{{ url_for('settings.settings') }}" class="sb__menu-item" role="menuitem">
+        <a href="{{ url_for('settings.settings') }}" class="sb__menu-item" data-match="/settings" role="menuitem">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <circle cx="12" cy="12" r="3"/>
             <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
@@ -258,7 +258,7 @@
         </a>
         {% endif %}
         <a href="{{ url_for('changelog.changelog_view') }}" 
-        class="sb__menu-item" role="menuitem"
+        class="sb__menu-item" data-match="/changelog" role="menuitem"
         data-feature-id="new_changelogs_feature"
         data-feature-text="Nuevo apartado de Novedades"
         data-feature-glow>
@@ -645,7 +645,6 @@
   </script>
 
   <script src="{{ url_for('static', filename='js/core/notifications.js') }}"></script>
-  <script src="{{ url_for('static', filename='js/core/chat-widget.js') }}"></script>
   <script src="{{ url_for('static', filename='js/app.js') }}"></script>
   {% block scripts %}{% endblock %}
 
@@ -688,9 +687,12 @@
     /* ── Restore ───────────────────────────────── */
     (function restoreState() {
       try {
+        // En móvil/narrow el drawer arranca siempre cerrado: no restaurar sb-open
+        // desde localStorage para no tapar el contenido en cada navegación.
+        if (!isDesktop()) return;
         var saved = localStorage.getItem(LS_KEY);
-        // Default: open on desktop, closed on mobile
-        var shouldOpen = saved !== null ? saved === '1' : isDesktop();
+        // Default en desktop: abierto
+        var shouldOpen = saved !== null ? saved === '1' : true;
         if (shouldOpen) open();
       } catch(e) {}
     })();
@@ -698,14 +700,18 @@
     /* ── Active link ───────────────────────────── */
     (function markActive() {
       var path  = window.location.pathname;
-      var items = sidebar.querySelectorAll('.sb__item[data-match]');
+      var items = sidebar.querySelectorAll('a[data-match]');
       var best  = null, bestLen = 0;
 
       items.forEach(function(a) {
-        var match = a.getAttribute('data-match');
-        if (path.startsWith(match) && match.length > bestLen) {
-          best = a; bestLen = match.length;
-        }
+        var matches = a.getAttribute('data-match').split(',');
+        matches.forEach(function(match) {
+          match = match.trim();
+          var hit = match === '/' ? path === '/' : (path === match || path.startsWith(match + '/'));
+          if (hit && match.length > bestLen) {
+            best = a; bestLen = match.length;
+          }
+        });
       });
 
       if (best) best.classList.add('sb__item--active');
@@ -727,9 +733,16 @@
       if (e.key === 'Escape' && body.classList.contains('sb-open')) close();
     });
 
-    // On resize: re-apply overflow rule
+    // On resize: re-apply overflow rule and auto-close drawer on narrow viewports
     window.addEventListener('resize', function() {
-      if (isDesktop()) document.documentElement.style.overflow = '';
+      if (isDesktop()) {
+        document.documentElement.style.overflow = '';
+      } else if (body.classList.contains('sb-open')) {
+        body.classList.remove('sb-open');
+        sidebar.setAttribute('aria-hidden', 'true');
+        toggle.setAttribute('aria-expanded', 'false');
+        document.documentElement.style.overflow = '';
+      }
     });
 
     /* ── User Menu (Dropdown) ──────────────────── */
@@ -929,6 +942,13 @@
     color: var(--brand, #00d4ff) !important;
     font-weight: 600;
   }
+  .sb__action.sb__item--active,
+  .sb__menu-item.sb__item--active {
+    background: color-mix(in srgb, var(--brand, #00d4ff) 10%, transparent);
+    color: var(--brand, #00d4ff) !important;
+  }
+  .sb__action.sb__item--active::before,
+  .sb__menu-item.sb__item--active::before { display: none; }
   .sb__item--active::before {
     content: '';
     position: absolute; left: 0; top: 20%; bottom: 20%;

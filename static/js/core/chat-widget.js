@@ -40,17 +40,21 @@
     form.querySelector('button').disabled = loading;
   }
 
-  trigger.addEventListener('click', (event) => {
-    event.stopPropagation();
-    setOpen(panel.hidden);
-  });
+  if (trigger) {
+    trigger.addEventListener('click', (event) => {
+      event.stopPropagation();
+      setOpen(panel.hidden);
+    });
+  }
 
-  close.addEventListener('click', () => {
-    setOpen(false);
-    trigger.focus();
-  });
+  if (close) {
+    close.addEventListener('click', () => {
+      setOpen(false);
+      if (trigger) trigger.focus();
+    });
+  }
 
-  form.addEventListener('submit', async (event) => {
+  if (form) form.addEventListener('submit', async (event) => {
     event.preventDefault();
 
     const message = input.value.trim();

@@ -123,10 +123,11 @@
   }
 
   function buildBadge(el, featureId, rawText) {
-    el.classList.add("fh-anchor");
     el.dataset.featureId = featureId;
     el.dataset.seen = seenSet.has(featureId) ? "true" : "false";
     el.dataset.fhProcessed = "true";
+    if (el.dataset.seen === "true") return;
+    el.classList.add("fh-anchor");
     applyGlow(el);
 
     // Por si ya tenía badge/tooltip de un highlight() previo sobre el

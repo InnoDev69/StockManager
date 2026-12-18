@@ -32,22 +32,57 @@ function debounce(func, wait) {
 }
 
 /**
- * Formatea una fecha ISO a formato local
- * @param {string} dateStr - Fecha en formato ISO
+ * Formatea una fecha ISO ("2026-12-17 00:45:33") a "DD/MM/YYYY HH:MM"
+ * @param {string|Date} dateStr - Fecha ISO o Date
  * @returns {string} Fecha formateada o '—' si inválida
  */
 function formatDate(dateStr) {
   if (!dateStr) return '—';
+  const pad = n => String(n).padStart(2, '0');
+  const iso = String(dateStr).match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2}))?/);
+  if (iso) return `${iso[3]}/${iso[2]}/${iso[1]}` + (iso[4] ? ` ${iso[4]}:${iso[5]}` : '');
   const date = new Date(dateStr);
-  if (isNaN(date)) return dateStr;
-  return date.toLocaleString('es-AR', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit'
-  });
+  if (isNaN(date)) return String(dateStr);
+  return `${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${date.getFullYear()} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
+
+/**
+ * Cantidad con unidad: kg con coma decimal (máx. 3, sin ceros sobrantes) o unidades enteras.
+ * Ej: formatQuantity(1.5, 'kg') -> "1,5 kg"; formatQuantity(1, 'unit') -> "1 unidad"
+ */
+function formatQuantity(value, saleUnit) {
+  const number = Number(value) || 0;
+  if (saleUnit === 'kg') {
+    return (Math.round(number * 1000) / 1000).toString().replace('.', ',') + ' kg';
+  }
+  const integer = Math.trunc(number);
+  return integer + (integer === 1 ? ' unidad' : ' unidades');
+}
+
+/**
+ * Valida una cantidad ingresada (acepta coma o punto decimal).
+ * @returns {{value: number}|{error: string}}
+ */
+function checkSaleQuantity(value, saleUnit) {
+  const text = String(value ?? '').trim().replace(',', '.');
+  const number = Number(text);
+  if (!text || !Number.isFinite(number)) return { error: 'La cantidad debe ser un número' };
+  if (number <= 0) return { error: 'La cantidad debe ser mayor a 0' };
+  if (saleUnit === 'unit') {
+    return Number.isInteger(number) ? { value: number } : { error: 'Este producto se vende por unidad: la cantidad debe ser entera' };
+  }
+  const rounded = Math.round(number * 1000) / 1000;
+  if (Math.abs(rounded - number) > 1e-9) return { error: 'La cantidad admite como máximo 3 decimales' };
+  return { value: rounded };
+}
+
+/** Precio de venta: "$5000.00 por kg" para kg, "$5000.00 c/u" para unidades. */
+function formatPrice(value, saleUnit) {
+  const price = '$' + (Number(value) || 0).toFixed(2);
+  return price + (saleUnit === 'kg' ? ' por kg' : ' c/u');
+}
+
+
 
 /**
  * Alias para escapeHtml (compatibilidad con código existente)

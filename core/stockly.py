@@ -14,6 +14,8 @@ from core.routes import all_blueprints
 from core.services import permissions_service
 from core.config import config
 from templates.views import View
+from miscellaneous.quantities import format_quantity
+from miscellaneous.formatting import format_datetime
 
 APP_LOGGER_NAME = "ROOT"
 
@@ -95,6 +97,8 @@ class Stockly:
 
     # Jinja globals y filtros personalizados, disponibles en todos los templates
     def _configure_jinja(self):
+        self.app.jinja_env.filters["quantity"] = format_quantity
+        self.app.jinja_env.filters["datetime_ar"] = format_datetime
         self.app.jinja_env.globals.update({
             "Limits": Limits,
             "Var": Var,

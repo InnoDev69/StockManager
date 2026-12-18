@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block content %}
-<link rel="stylesheet" href="/static/css/calendar-picker.css">
+<link rel="stylesheet" href="/static/css/modules/calendar-picker.css">
 <script src="/static/js/core/calendar-picker.js"></script>
 
 <div class="card" style="max-width:720px; margin:1rem auto;">
@@ -8,6 +8,8 @@
   <form id="product-form" novalidate>
     <!-- Alert de validación global -->
     <div id="form-validation-error" style="display: none; padding: 0.75rem 1rem; border: 1px solid var(--danger); border-radius: 6px; background: rgba(239, 68, 68, 0.1); color: var(--danger); margin-bottom: 1rem; font-size: 0.9rem;"></div>
+    <div id="form-validation-warning" role="status" style="display: none; padding: 0.75rem 1rem; border: 1px solid var(--warning); border-radius: 6px; background: color-mix(in srgb, var(--warning) 12%, transparent); color: var(--warning); margin-bottom: 1rem; font-size: 0.9rem;">El precio es $0.00. Se permite crear el producto con ese precio; revisa que sea intencional.</div>
+    <div id="product-form-success" role="status" style="display: none; padding: 0.75rem 1rem; border: 1px solid var(--success); border-radius: 6px; background: color-mix(in srgb, var(--success) 12%, transparent); color: var(--success); margin-bottom: 1rem; font-size: 0.9rem;">Producto agregado exitosamente.</div>
     
     <div class="field">
       <label class="label">Código de barras <span style="color: var(--text-muted); font-weight: 400;">(opcional)</span></label>

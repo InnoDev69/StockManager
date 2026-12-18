@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Editar {{ product.name }} - Stockly{% endblock %}
 {% block content %}
-<link rel="stylesheet" href="/static/css/calendar-picker.css">
+<link rel="stylesheet" href="/static/css/modules/calendar-picker.css">
 <script src="/static/js/core/calendar-picker.js"></script>
 
 <div class="card" style="max-width:720px; margin:1rem auto;">
@@ -89,14 +89,16 @@
       <div class="field">
         <label class="label">Stock actual <span style="color: var(--danger);">*</span></label>
         <input type="number" name="quantity" min="0" max="{{Limits.ITEM_QUANTITY_MAX}}"
+               step="{{ '0.001' if product.sale_unit|default('unit') == 'kg' else '1' }}"
                value="{{ product.stock or 0 }}" required placeholder="0" />
-        <small style="color: var(--text-muted); font-size: 0.8rem; display: block; margin-top: 0.25rem;">Valor actual: <strong>{{ product.stock }}</strong></small>
+        <small style="color: var(--text-muted); font-size: 0.8rem; display: block; margin-top: 0.25rem;">Valor actual: <strong>{{ product.stock | quantity(product.sale_unit) }}</strong></small>
         <span class="field-error" data-field="Cantidad"></span>
       </div>
 
       <div class="field">
         <label class="label">Stock mínimo <span style="color: var(--danger);">*</span></label>
         <input type="number" name="min_quantity" min="0" max="{{Limits.ITEM_MIN_QUANTITY_MAX}}"
+               step="{{ '0.001' if product.sale_unit|default('unit') == 'kg' else '1' }}"
                value="{{ product.min_stock or 0 }}" required placeholder="0" />
         <small style="color: var(--text-muted); font-size: 0.8rem; display: block; margin-top: 0.25rem;"> Alerta si baja de este nivel</small>
         <span class="field-error" data-field="Cantidad mínima"></span>
@@ -182,6 +184,9 @@
     // Los valores guardados no se tocan: solo se ocultan los campos que no aplican.
     if (stockFields) stockFields.style.display = form.no_track_stock.checked ? 'none' : 'grid';
     if (priceField) priceField.style.display = form.allow_custom_price.checked ? 'none' : '';
+    const quantityStep = form.sale_unit && form.sale_unit.value === 'kg' ? '0.001' : '1';
+    if (form.quantity) form.quantity.step = quantityStep;
+    if (form.min_quantity) form.min_quantity.step = quantityStep;
   }
   form.no_track_stock.addEventListener('change', syncProductTypeFields);
   form.allow_custom_price.addEventListener('change', syncProductTypeFields);

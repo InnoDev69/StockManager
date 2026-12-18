@@ -53,11 +53,13 @@ def test_add_item_codigo_duplicado_falla(db, item_id):
         db.add_item("7791234567890", "", "Otro Producto", 5, 1, None, 100.0)
 
 
-def test_add_item_sin_codigo_permite_multiples(db):
-    """barrs_code vacío se guarda como NULL y SQLite permite múltiples NULL en UNIQUE."""
-    db.add_item("", "", "Suelto 1", 10, 2, None, 50.0)
-    db.add_item("   ", "", "Suelto 2", 10, 2, None, 60.0)
-    assert db.get_count("SELECT COUNT(*) FROM items WHERE barrs_code IS NULL") == 2
+def test_add_item_sin_codigo_genera_prd_unico(db):
+    """barrs_code vacío se autogenera como PRD######(único por ID del producto)."""
+    code1 = db.add_item("", "", "Suelto 1", 10, 2, None, 50.0)
+    code2 = db.add_item("   ", "", "Suelto 2", 10, 2, None, 60.0)
+    assert code1 and code2 and code1 != code2
+    assert code1.startswith("PRD") and len(code1) == 9
+    assert db.get_count("SELECT COUNT(*) FROM items WHERE barrs_code IS NULL") == 0
 
 
 # ---------- Estado (enable / disable / activate) ----------
