@@ -19,6 +19,8 @@ interface StatCardProps {
   icon: LucideIcon;
   tone?: StatTone;
   className?: string;
+  labelClassName?: string;
+  valueClassName?: string;
 }
 
 export function StatCard({
@@ -28,6 +30,8 @@ export function StatCard({
   icon: Icon,
   tone = "brand",
   className,
+  labelClassName,
+  valueClassName,
 }: StatCardProps) {
   return (
     <Card
@@ -38,7 +42,12 @@ export function StatCard({
     >
       <CardContent className="flex min-w-0 flex-col gap-2 p-4 sm:p-5">
         <div className="flex min-w-0 items-center justify-between gap-3">
-          <p className="min-w-0 text-sm font-medium text-pretty text-muted-foreground">
+          <p
+            className={cn(
+              "min-w-0 text-sm font-medium text-pretty text-muted-foreground",
+              labelClassName,
+            )}
+          >
             {label}
           </p>
           <span
@@ -50,7 +59,12 @@ export function StatCard({
             <Icon className="size-4" aria-hidden />
           </span>
         </div>
-        <div className="min-w-0 text-[clamp(1.35rem,2.2vw,1.95rem)] leading-tight font-semibold tracking-tight text-foreground tabular-nums whitespace-nowrap">
+        <div
+          className={cn(
+            "min-w-0 text-[clamp(1.35rem,2.2vw,1.95rem)] leading-tight font-semibold tracking-tight text-foreground tabular-nums whitespace-nowrap",
+            valueClassName,
+          )}
+        >
           {value}
         </div>
         {hint ? (

@@ -1,4 +1,5 @@
 import { ApiError } from "@/lib/api-error";
+import { nextGeneratedBarcode } from "@/lib/barcode";
 import {
   formatCurrency,
   formatQuantity,
@@ -7,12 +8,16 @@ import {
   round3,
   toApiDateTime,
 } from "@/lib/format";
+import { validatePhoneInput } from "@/lib/phone";
 import type {
   BasicResult,
   ChangePasswordInput,
   CreateSaleResult,
   Customer,
+  CustomerHistory,
+  CustomerHistoryEntry,
   CustomerInput,
+  CustomerPayment,
   Paginated,
   PaymentMethod,
   Product,
@@ -24,6 +29,7 @@ import type {
   SaleItem,
   SaleQuery,
   SaleUnit,
+  UpdateCustomerInput,
   UpdateProfileInput,
 } from "@/lib/types";
 
@@ -35,11 +41,13 @@ interface MockState {
   products: Product[];
   sales: Sale[];
   customers: Customer[];
+  customerPayments: CustomerPayment[];
   profile: Profile & { password: string };
   counters: {
     product: number;
     sale: number;
     customer: number;
+    payment: number;
   };
 }
 
@@ -391,6 +399,7 @@ function createSeedState(): MockState {
     products,
     sales,
     customers,
+    customerPayments: [],
     profile: {
       id: 1,
       username: "admin",
@@ -403,6 +412,7 @@ function createSeedState(): MockState {
       product: products.length,
       sale: sales.length,
       customer: customers.length,
+      payment: 0,
     },
   };
 }
@@ -429,6 +439,13 @@ function loadState(): MockState {
           parsed.profile &&
           parsed.counters
         ) {
+          if (!Array.isArray(parsed.customerPayments)) {
+            parsed.customerPayments = [];
+          }
+          parsed.counters.payment =
+            typeof parsed.counters.payment === "number"
+              ? parsed.counters.payment
+              : parsed.customerPayments.reduce((max, p) => Math.max(max, p.id), 0);
           memoryState = parsed;
           return parsed;
         }
@@ -523,18 +540,7 @@ function validateExpiration(value: string | null): string | null {
 }
 
 function generateBarcode(state: MockState): string {
-  let max = 100000;
-  for (const product of state.products) {
-    const match = /^PRD(\d{6})$/.exec(product.barcode);
-    if (match) max = Math.max(max, Number(match[1]));
-  }
-  let next = max + 1;
-  let candidate = `PRD${String(next).padStart(6, "0")}`;
-  while (state.products.some((p) => p.barcode.toLowerCase() === candidate.toLowerCase())) {
-    next += 1;
-    candidate = `PRD${String(next).padStart(6, "0")}`;
-  }
-  return candidate;
+  return nextGeneratedBarcode(state.products.map((p) => p.barcode));
 }
 
 export function listProducts(query: ProductQuery = {}): Paginated<Product> {
@@ -583,6 +589,69 @@ export function listProducts(query: ProductQuery = {}): Paginated<Product> {
 export function getProduct(id: number): Product {
   const state = loadState();
   return findProduct(state, id);
+}
+
+export function getProductByBarcode(barcode: string): Product | null {
+  const code = barcode.trim().toLowerCase();
+  if (!code) return null;
+  const product = loadState().products.find(
+    (item) => item.barcode.trim().toLowerCase() === code,
+  );
+  return product ? { ...product } : null;
+}
+
+export function previewNextBarcode(): string {
+  return nextGeneratedBarcode(loadState().products.map((p) => p.barcode));
+}
+
+export function updateProductBarcode(id: number, barcodeInput: string): Product {
+  const state = cloneState();
+  const product = findProduct(state, id);
+  const barcode = normalizeOptionalText(barcodeInput);
+  if (!barcode) return product;
+  if (barcode.length < 3) {
+    invalid("El código de barras debe tener al menos 3 caracteres.");
+  }
+  if (
+    state.products.some(
+      (item) =>
+        item.id !== id && item.barcode.toLowerCase() === barcode.toLowerCase(),
+    )
+  ) {
+    invalid("Ya existe un producto con ese código de barras.");
+  }
+  if (barcode !== product.barcode) {
+    product.barcode = barcode;
+    product.updated_at = toApiDateTime(new Date());
+    persist(state);
+  }
+  return product;
+}
+
+export function adjustProductStock(productId: number, delta: number): Product {
+  const state = cloneState();
+  const product = findProduct(state, productId);
+  if (!Number.isFinite(delta)) invalid("La cantidad no es válida.");
+  if (delta === 0) invalid("La cantidad debe ser mayor a 0.");
+  if (product.sale_unit === "unit" && !Number.isInteger(delta)) {
+    invalid(
+      `El producto ${product.name} se controla por unidad: la cantidad debe ser entera.`,
+    );
+  }
+  if (product.sale_unit === "kg" && Math.abs(round3(delta) - delta) > 0.0000001) {
+    invalid("Las cantidades en kg aceptan hasta 3 decimales.");
+  }
+  const adjustment = product.sale_unit === "kg" ? round3(delta) : delta;
+  const nextStock = round3(product.stock + adjustment);
+  if (nextStock < -0.0000001) {
+    invalid(
+      `No hay stock suficiente para quitar ${formatQuantity(Math.abs(adjustment), product.sale_unit)} de ${product.name}. Disponible: ${formatQuantity(product.stock, product.sale_unit)}.`,
+    );
+  }
+  product.stock = Math.max(0, nextStock);
+  product.updated_at = toApiDateTime(new Date());
+  persist(state);
+  return product;
 }
 
 export function createProduct(input: ProductInput): Product {
@@ -699,20 +768,32 @@ export function listCustomers(search?: string): { data: Customer[] } {
   return { data };
 }
 
-export function createCustomer(input: CustomerInput): { ok: true; customer_id: number } {
-  const state = cloneState();
+function validateCustomerInput(input: CustomerInput): {
+  name: string;
+  phone: string | null;
+  creditLimit: number | null;
+} {
   const name = normalizeOptionalText(input.name);
   if (!name) invalid("El nombre es requerido.");
+  const phone = normalizeOptionalText(input.phone);
+  const phoneError = validatePhoneInput(phone);
+  if (phoneError) invalid(phoneError, 400, "invalid_phone");
   let creditLimit: number | null = null;
   if (input.credit_limit != null) {
     if (!Number.isFinite(input.credit_limit)) invalid("El límite de crédito debe ser un número.");
     if (input.credit_limit < 0) invalid("El límite de crédito no puede ser negativo.");
     creditLimit = round2(input.credit_limit);
   }
+  return { name, phone: phone || null, creditLimit };
+}
+
+export function createCustomer(input: CustomerInput): { ok: true; customer_id: number } {
+  const state = cloneState();
+  const { name, phone, creditLimit } = validateCustomerInput(input);
   const customer: Customer = {
     id: ++state.counters.customer,
     name,
-    phone: normalizeOptionalText(input.phone) || null,
+    phone,
     credit_limit: creditLimit,
     status: 1,
     balance: 0,
@@ -722,12 +803,63 @@ export function createCustomer(input: CustomerInput): { ok: true; customer_id: n
   return { ok: true, customer_id: customer.id };
 }
 
+export function updateCustomer(id: number, input: UpdateCustomerInput): Customer {
+  const state = cloneState();
+  const customer = findCustomer(state, id);
+  const { name, phone, creditLimit } = validateCustomerInput(input);
+  customer.name = name;
+  customer.phone = phone;
+  customer.credit_limit = creditLimit;
+  persist(state);
+  return customer;
+}
+
+export function getCustomerHistory(customerId: number): CustomerHistory {
+  const state = loadState();
+  const customer = findCustomer(state, customerId);
+  const purchaseEntries: CustomerHistoryEntry[] = state.sales
+    .filter((sale) => sale.customer_id === customerId)
+    .map((sale) => ({
+      id: `sale-${sale.id}`,
+      type: "purchase",
+      date: sale.date,
+      sale_id: sale.id,
+      amount: sale.total,
+      pending: sale.pending,
+      payment_method: sale.payment_method,
+      items: sale.products,
+    }));
+  const paymentEntries: CustomerHistoryEntry[] = state.customerPayments
+    .filter((payment) => payment.customer_id === customerId)
+    .map((payment) => ({
+      id: `payment-${payment.id}`,
+      type: "payment",
+      date: payment.date,
+      amount: payment.amount,
+      note: payment.note,
+    }));
+
+  const entries = [...purchaseEntries, ...paymentEntries].sort((a, b) => {
+    if (a.date === b.date) return a.type === b.type ? 0 : a.type === "payment" ? -1 : 1;
+    return a.date < b.date ? 1 : -1;
+  });
+
+  return {
+    customer: { ...customer },
+    entries,
+    totals: {
+      purchases: round2(purchaseEntries.reduce((acc, entry) => acc + entry.amount, 0)),
+      payments: round2(paymentEntries.reduce((acc, entry) => acc + entry.amount, 0)),
+      balance: customer.balance,
+    },
+  };
+}
+
 export function registerCustomerPayment(
   customerId: number,
   amount: number,
   note?: string,
 ): BasicResult {
-  void note;
   const state = cloneState();
   const customer = findCustomer(state, customerId);
   if (!Number.isFinite(amount) || amount <= 0) {
@@ -738,7 +870,15 @@ export function registerCustomerPayment(
       `El monto no puede superar la deuda pendiente (${formatCurrency(customer.balance)}).`,
     );
   }
-  customer.balance = round2(Math.max(0, customer.balance - amount));
+  const payment: CustomerPayment = {
+    id: ++state.counters.payment,
+    customer_id: customer.id,
+    date: toApiDateTime(new Date()),
+    amount: round2(amount),
+    note: normalizeOptionalText(note) || null,
+  };
+  state.customerPayments.push(payment);
+  customer.balance = round2(Math.max(0, customer.balance - payment.amount));
   persist(state);
   return { ok: true, message: "Pago registrado correctamente" };
 }

@@ -9,6 +9,7 @@ import {
   PackageXIcon,
   PencilIcon,
   PlusIcon,
+  ScanBarcodeIcon,
   TriangleAlertIcon,
 } from "lucide-react";
 import { PageHeader } from "@/components/page-header";
@@ -71,13 +72,25 @@ export default function InventoryPage() {
         title="Stock"
         description="Control de existencias, valorización del inventario y productos que necesitan reposición."
         actions={
-          <Link
-            href="/products/new"
-            className={cn(buttonVariants({ size: "lg" }), "gap-2 px-3")}
-          >
-            <PlusIcon data-icon="inline-start" />
-            Nuevo producto
-          </Link>
+          <>
+            <Link
+              href="/inventory/stock_scan"
+              className={cn(
+                buttonVariants({ variant: "outline", size: "lg" }),
+                "h-9 gap-2 border-line-strong bg-glass px-3",
+              )}
+            >
+              <ScanBarcodeIcon data-icon="inline-start" />
+              Escaneo de stock
+            </Link>
+            <Link
+              href="/products/new"
+              className={cn(buttonVariants({ size: "lg" }), "h-9 gap-2 px-3")}
+            >
+              <PlusIcon data-icon="inline-start" />
+              Nuevo producto
+            </Link>
+          </>
         }
       />
 

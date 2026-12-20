@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from "react";
 import useSWR from "swr";
 import {
+  getCustomerHistory,
   getDataVersion,
   getProduct,
   getProfile,
@@ -50,6 +51,14 @@ export function useSale(id: number | null | undefined) {
 export function useCustomers(search = "") {
   const version = useDataVersion();
   return useSWR(["customers", version, search], () => listCustomers(search));
+}
+
+export function useCustomerHistory(customerId: number | null) {
+  const version = useDataVersion();
+  return useSWR(
+    customerId != null ? ["customer-history", version, customerId] : null,
+    () => getCustomerHistory(customerId as number),
+  );
 }
 
 export function useProfile() {

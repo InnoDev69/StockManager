@@ -64,6 +64,50 @@ export interface CustomerInput {
   credit_limit?: number | null;
 }
 
+export type UpdateCustomerInput = CustomerInput;
+
+export interface CustomerPayment {
+  id: number;
+  customer_id: number;
+  date: string;
+  amount: number;
+  note: string | null;
+}
+
+export type CustomerHistoryEntry =
+  | {
+      id: string;
+      type: "purchase";
+      date: string;
+      sale_id: number;
+      amount: number;
+      pending: number;
+      payment_method: PaymentMethod;
+      items: SaleItem[];
+    }
+  | {
+      id: string;
+      type: "payment";
+      date: string;
+      amount: number;
+      note: string | null;
+    };
+
+export interface CustomerHistory {
+  customer: Customer;
+  entries: CustomerHistoryEntry[];
+  totals: {
+    purchases: number;
+    payments: number;
+    balance: number;
+  };
+}
+
+export interface StockAdjustmentInput {
+  product_id: number;
+  delta: number;
+}
+
 export interface SaleItem {
   item_id: number;
   name: string;

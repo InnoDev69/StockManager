@@ -1,10 +1,13 @@
 import { ApiError } from "@/lib/api-error";
+import { nextGeneratedBarcode } from "@/lib/barcode";
+import { round3 } from "@/lib/format";
 import * as mockDb from "@/lib/mock-db";
 import type {
   BasicResult,
   ChangePasswordInput,
   CreateSaleResult,
   Customer,
+  CustomerHistory,
   CustomerInput,
   Paginated,
   Product,
@@ -14,6 +17,7 @@ import type {
   Sale,
   SaleInput,
   SaleQuery,
+  UpdateCustomerInput,
   UpdateProfileInput,
 } from "@/lib/types";
 
@@ -123,6 +127,74 @@ export async function getProduct(id: number): Promise<Product> {
   return request<Product>(`/api/products/${id}`);
 }
 
+function productToInput(product: Product): ProductInput {
+  return {
+    name: product.name,
+    description: product.description,
+    barcode: product.barcode,
+    price: product.price,
+    stock: product.stock,
+    min_stock: product.min_stock,
+    sale_unit: product.sale_unit,
+    expiration_date: product.expiration_date,
+  };
+}
+
+export async function getProductByBarcode(barcode: string): Promise<Product | null> {
+  const code = barcode.trim();
+  if (!code) return null;
+  if (USE_MOCK) return mockDb.getProductByBarcode(code);
+  const list = await listProducts({ search: code, limit: 50 });
+  const lower = code.toLowerCase();
+  return (
+    list.data.find((product) => product.barcode.trim().toLowerCase() === lower) ??
+    null
+  );
+}
+
+export async function previewNextBarcode(): Promise<string> {
+  if (USE_MOCK) return mockDb.previewNextBarcode();
+  const list = await listProducts({ limit: 250 });
+  return nextGeneratedBarcode(list.data.map((product) => product.barcode));
+}
+
+export async function updateProductBarcode(
+  id: number,
+  barcode: string,
+): Promise<Product> {
+  if (USE_MOCK) {
+    const product = mockDb.updateProductBarcode(id, barcode);
+    notifyDataChanged();
+    return product;
+  }
+  const current = await getProduct(id);
+  const trimmed = barcode.trim();
+  return updateProduct(id, {
+    ...productToInput(current),
+    barcode: trimmed || current.barcode,
+  });
+}
+
+export async function adjustProductStock(
+  productId: number,
+  delta: number,
+): Promise<Product> {
+  if (USE_MOCK) {
+    const product = mockDb.adjustProductStock(productId, delta);
+    notifyDataChanged();
+    return product;
+  }
+  const current = await getProduct(productId);
+  const nextStock = round3(current.stock + delta);
+  if (nextStock < -0.0000001) {
+    throw new ApiError("El stock no puede quedar negativo.");
+  }
+  return updateProduct(productId, {
+    ...productToInput(current),
+    stock: Math.max(0, nextStock),
+  });
+}
+
 export async function createProduct(input: ProductInput): Promise<Product> {
   if (USE_MOCK) {
     const product = mockDb.createProduct(input);
@@ -229,6 +301,46 @@ export async function createCustomer(
   });
   notifyDataChanged();
   return result;
+}
+
+export async function updateCustomer(
+  id: number,
+  input: UpdateCustomerInput,
+): Promise<Customer> {
+  if (USE_MOCK) {
+    const customer = mockDb.updateCustomer(id, input);
+    notifyDataChanged();
+    return customer;
+  }
+  const result = await request<Customer | { customer?: Customer }>(
+    `/api/customers/${id}`,
+    {
+      method: "PUT",
+      body: jsonBody(input),
+    },
+  );
+  notifyDataChanged();
+  if (result && typeof result === "object" && "customer" in result && result.customer) {
+    return result.customer;
+  }
+  if (result && typeof result === "object" && "id" in result) {
+    return result as Customer;
+  }
+  const list = await listCustomers();
+  const updated = list.data.find((customer) => customer.id === id);
+  if (!updated) {
+    throw new ApiError(
+      "El cliente se actualizó, pero no se pudo recuperar su detalle.",
+    );
+  }
+  return updated;
+}
+
+export async function getCustomerHistory(
+  customerId: number,
+): Promise<CustomerHistory> {
+  if (USE_MOCK) return mockDb.getCustomerHistory(customerId);
+  return request<CustomerHistory>(`/api/customers/${customerId}/history`);
 }
 
 export async function registerCustomerPayment(
