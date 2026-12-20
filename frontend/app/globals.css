@@ -7,54 +7,113 @@
 :root {
   color-scheme: dark;
 
-  /* Stockly palette */
+  /* Stockly surfaces */
   --bg-deep: #030407;
   --bg: #0b0f12;
-  --card: #0f1720;
+  --card-bg: #0f1720;
   --panel: #161722;
   --glass: rgba(255, 255, 255, 0.03);
-  --border: rgba(255, 255, 255, 0.04);
   --border-strong: rgba(255, 255, 255, 0.12);
   --text: #e6f0f6;
-  --muted: #94a3b8;
-  --accent: #544ee8;
-  --accent-hover: #6366f1;
+  --hover: rgba(255, 255, 255, 0.06);
+
+  /* Stockly status + brand accents */
   --brand: #00d4ff;
   --success: #10b981;
   --warning: #f59e0b;
   --danger: #ff6b6b;
+  --primary-hover: #6366f1;
+
+  /* shadcn/ui semantic tokens
+     --muted is a surface. --muted-foreground is secondary text/icons. */
+  --background: #0b0f12;
+  --foreground: #e6f0f6;
+  --card: #0f1720;
+  --card-foreground: #e6f0f6;
+  --popover: #161722;
+  --popover-foreground: #e6f0f6;
+  --primary: #544ee8;
+  --primary-foreground: #ffffff;
+  --secondary: #161722;
+  --secondary-foreground: #e6f0f6;
+  --muted: #161722;
+  --muted-foreground: #94a3b8;
+  --accent: #1e2433;
+  --accent-foreground: #e6f0f6;
+  --destructive: #ff6b6b;
+  --destructive-foreground: #0b0f12;
+  --border: rgba(255, 255, 255, 0.08);
+  --input: rgba(255, 255, 255, 0.14);
+  --ring: #544ee8;
+  --chart-1: #00d4ff;
+  --chart-2: #544ee8;
+  --chart-3: #10b981;
+  --chart-4: #f59e0b;
+  --chart-5: #ff6b6b;
+  --radius: 0.625rem;
+
+  /* shadcn/ui sidebar tokens */
+  --sidebar: #030407;
+  --sidebar-foreground: #94a3b8;
+  --sidebar-primary: #544ee8;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #161722;
+  --sidebar-accent-foreground: #e6f0f6;
+  --sidebar-border: rgba(255, 255, 255, 0.08);
+  --sidebar-ring: #00d4ff;
+}
+
+.dark {
+  color-scheme: dark;
+
+  --bg-deep: #030407;
+  --bg: #0b0f12;
+  --card-bg: #0f1720;
+  --panel: #161722;
+  --glass: rgba(255, 255, 255, 0.03);
+  --border-strong: rgba(255, 255, 255, 0.12);
+  --text: #e6f0f6;
   --hover: rgba(255, 255, 255, 0.06);
 
-  /* shadcn/ui token bridge */
-  --background: var(--bg);
-  --foreground: var(--text);
-  --card-foreground: var(--text);
-  --popover: var(--card);
-  --popover-foreground: var(--text);
-  --primary: var(--accent);
+  --brand: #00d4ff;
+  --success: #10b981;
+  --warning: #f59e0b;
+  --danger: #ff6b6b;
+  --primary-hover: #6366f1;
+
+  --background: #0b0f12;
+  --foreground: #e6f0f6;
+  --card: #0f1720;
+  --card-foreground: #e6f0f6;
+  --popover: #161722;
+  --popover-foreground: #e6f0f6;
+  --primary: #544ee8;
   --primary-foreground: #ffffff;
-  --secondary: var(--panel);
-  --secondary-foreground: var(--text);
-  --muted: var(--panel);
-  --muted-foreground: var(--muted);
-  --destructive: var(--danger);
-  --destructive-foreground: #ffffff;
-  --input: var(--border-strong);
-  --ring: var(--accent);
-  --chart-1: var(--brand);
-  --chart-2: var(--accent);
-  --chart-3: var(--success);
-  --chart-4: var(--warning);
-  --chart-5: var(--danger);
-  --radius: 0.625rem;
-  --sidebar: var(--bg-deep);
-  --sidebar-foreground: var(--text);
-  --sidebar-primary: var(--accent);
+  --secondary: #161722;
+  --secondary-foreground: #e6f0f6;
+  --muted: #161722;
+  --muted-foreground: #94a3b8;
+  --accent: #1e2433;
+  --accent-foreground: #e6f0f6;
+  --destructive: #ff6b6b;
+  --destructive-foreground: #0b0f12;
+  --border: rgba(255, 255, 255, 0.08);
+  --input: rgba(255, 255, 255, 0.14);
+  --ring: #544ee8;
+  --chart-1: #00d4ff;
+  --chart-2: #544ee8;
+  --chart-3: #10b981;
+  --chart-4: #f59e0b;
+  --chart-5: #ff6b6b;
+
+  --sidebar: #030407;
+  --sidebar-foreground: #94a3b8;
+  --sidebar-primary: #544ee8;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: var(--panel);
-  --sidebar-accent-foreground: var(--text);
-  --sidebar-border: var(--border);
-  --sidebar-ring: var(--accent);
+  --sidebar-accent: #161722;
+  --sidebar-accent-foreground: #e6f0f6;
+  --sidebar-border: rgba(255, 255, 255, 0.08);
+  --sidebar-ring: #00d4ff;
 }
 
 @theme inline {
@@ -74,9 +133,10 @@
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
-  --color-accent: var(--hover);
-  --color-accent-foreground: var(--text);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -131,7 +191,7 @@
   }
 
   ::selection {
-    background: color-mix(in srgb, var(--accent) 45%, transparent);
+    background: color-mix(in srgb, var(--primary) 45%, transparent);
     color: var(--text);
   }
 

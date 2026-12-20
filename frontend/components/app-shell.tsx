@@ -240,7 +240,7 @@ function SidebarBody({
                 className={cn(
                   "group relative flex min-w-0 items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
                   active
-                    ? "bg-panel text-foreground shadow-[inset_0_0_0_1px_rgba(255,255,255,0.05)]"
+                    ? "bg-panel text-brand shadow-[inset_0_0_0_1px_rgba(0,212,255,0.35)]"
                     : "text-muted-foreground hover:bg-glass hover:text-foreground",
                   collapsed && "justify-center px-0",
                 )}
@@ -404,7 +404,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <div className="min-w-0 flex-1">
             <p className="flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground">
               <span className="hidden sm:inline">Stockly</span>
-              <span className="hidden text-line-strong sm:inline" aria-hidden>
+              <span className="hidden text-muted-foreground sm:inline" aria-hidden>
                 /
               </span>
               <span className="min-w-0 font-medium text-foreground">

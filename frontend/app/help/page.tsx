@@ -141,7 +141,7 @@ export default function HelpPage() {
                 </div>
               </CardHeader>
               <CardContent className="flex flex-col gap-3 p-4 sm:p-5">
-                <ul className="flex list-disc flex-col gap-2 pl-4 text-sm text-pretty text-muted-foreground marker:text-line-strong">
+                <ul className="flex list-disc flex-col gap-2 pl-4 text-sm text-pretty text-muted-foreground marker:text-muted-foreground">
                   {guide.points.map((point) => (
                     <li key={point}>{point}</li>
                   ))}
