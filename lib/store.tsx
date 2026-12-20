@@ -105,6 +105,10 @@ export type CustomerResult =
   | { ok: true; customer: Customer }
   | { ok: false; errors: CustomerErrors }
 
+export type BarcodeResult =
+  | { ok: true; product: Product; unchanged: boolean }
+  | ActionError
+
 interface StocklyContextValue {
   state: StocklyState
   products: Product[]
@@ -120,10 +124,12 @@ interface StocklyContextValue {
   createProduct: (input: ProductInput) => ProductResult
   updateProduct: (id: string, input: ProductInput) => ProductResult
   deleteProduct: (id: string) => void
-  adjustStock: (input: AdjustmentInput) => { ok: true } | ActionError
+  adjustStock: (input: AdjustmentInput) => { ok: true; product: Product } | ActionError
   createSale: (input: SaleInput) => SaleResult
   updateSale: (saleId: string, input: SaleInput) => SaleResult
   createCustomer: (input: CustomerInput) => CustomerResult
+  updateCustomer: (id: string, input: CustomerInput) => CustomerResult
+  updateProductBarcode: (id: string, barcode: string) => BarcodeResult
   registerPayment: (input: PaymentInput) => { ok: true } | ActionError
   updateSettings: (settings: Settings) => void
   resetDemo: () => void
@@ -263,7 +269,7 @@ export function StocklyProvider({ children }: { children: ReactNode }) {
     }))
   }, [commit])
 
-  const adjustStock = useCallback((input: AdjustmentInput): { ok: true } | ActionError => {
+  const adjustStock = useCallback((input: AdjustmentInput): { ok: true; product: Product } | ActionError => {
     const current = stateRef.current
     if (!current) return { ok: false, error: "El inventario aún se está cargando" }
     const product = current.products.find((candidate) => candidate.id === input.productId)
@@ -339,7 +345,7 @@ export function StocklyProvider({ children }: { children: ReactNode }) {
       }
     })
 
-    return { ok: true }
+    return { ok: true, product: { ...product, stock: newStock, updatedAt: now } }
   }, [commit])
 
   const createSale = useCallback((input: SaleInput): SaleResult => {
@@ -481,35 +487,110 @@ export function StocklyProvider({ children }: { children: ReactNode }) {
     return { ok: true, sale: updatedSale }
   }, [commit])
 
+  const validateCustomer = useCallback(
+    (input: CustomerInput, options: { currentDebt?: number } = {}): CustomerErrors => {
+      const errors: CustomerErrors = {}
+      const name = input.name.trim()
+      if (!name) errors.name = "El nombre del cliente es obligatorio"
+      else if (name.length < 3) errors.name = "El nombre debe tener al menos 3 caracteres"
+      else if (name.length > 80) errors.name = "El nombre no puede superar los 80 caracteres"
+
+      const phone = input.phone.trim()
+      if (phone) {
+        const allowedChars = /^[0-9+() -]+$/.test(phone)
+        const digits = phone.replace(/\D/g, "").length
+        if (!allowedChars || phone.length < 7 || phone.length > 30 || digits < 7) {
+          errors.phone = "Ingresa un teléfono válido de 7 a 30 caracteres (acepta +, espacios, paréntesis y guiones)"
+        }
+      }
+
+      if (!Number.isFinite(input.creditLimit)) errors.creditLimit = "Ingresa un cupo válido"
+      else if (input.creditLimit < 0) errors.creditLimit = "El cupo de crédito no puede ser negativo"
+      else if (input.creditLimit > 100_000_000) errors.creditLimit = "El cupo es demasiado alto"
+      else if (
+        options.currentDebt !== undefined &&
+        options.currentDebt > 0 &&
+        roundMoney(input.creditLimit) < options.currentDebt
+      ) {
+        errors.creditLimit = `El cupo no puede ser menor que la deuda actual (${formatCurrency(options.currentDebt)})`
+      }
+
+      return errors
+    },
+    []
+  )
+
   const createCustomer = useCallback((input: CustomerInput): CustomerResult => {
     const current = stateRef.current
     if (!current) return { ok: false, errors: { name: "El sistema aún se está cargando" } }
 
-    const errors: CustomerErrors = {}
-    const name = input.name.trim()
-    if (!name) errors.name = "El nombre del cliente es obligatorio"
-    else if (name.length < 3) errors.name = "El nombre debe tener al menos 3 caracteres"
-
-    const phone = input.phone.trim()
-    if (phone && !/^[0-9+()\s-]{7,20}$/.test(phone)) {
-      errors.phone = "Ingresa un teléfono válido (mínimo 7 dígitos)"
-    }
-
-    if (!Number.isFinite(input.creditLimit)) errors.creditLimit = "Ingresa un cupo válido"
-    else if (input.creditLimit < 0) errors.creditLimit = "El cupo de crédito no puede ser negativo"
-    else if (input.creditLimit > 100_000_000) errors.creditLimit = "El cupo es demasiado alto"
-
+    const errors = validateCustomer(input)
     if (hasErrors(errors)) return { ok: false, errors }
 
     const customer: Customer = {
       id: makeId("c"),
-      name,
-      phone,
+      name: input.name.trim(),
+      phone: input.phone.trim(),
       creditLimit: roundMoney(input.creditLimit),
       createdAt: new Date().toISOString(),
     }
     commit((prev) => ({ ...prev, customers: [...prev.customers, customer] }))
     return { ok: true, customer }
+  }, [commit, validateCustomer])
+
+  const updateCustomer = useCallback((id: string, input: CustomerInput): CustomerResult => {
+    const current = stateRef.current
+    if (!current) return { ok: false, errors: { name: "El sistema aún se está cargando" } }
+    const existing = current.customers.find((candidate) => candidate.id === id)
+    if (!existing) return { ok: false, errors: { name: "El cliente ya no existe" } }
+
+    const currentDebt = customerDebt(current, id)
+    const errors = validateCustomer(input, { currentDebt })
+    if (hasErrors(errors)) return { ok: false, errors }
+
+    const updated: Customer = {
+      ...existing,
+      name: input.name.trim(),
+      phone: input.phone.trim(),
+      creditLimit: roundMoney(input.creditLimit),
+    }
+    commit((prev) => ({
+      ...prev,
+      customers: prev.customers.map((customer) => (customer.id === id ? updated : customer)),
+    }))
+    return { ok: true, customer: updated }
+  }, [commit, validateCustomer])
+
+  const updateProductBarcode = useCallback((id: string, barcode: string): BarcodeResult => {
+    const current = stateRef.current
+    if (!current) return { ok: false, error: "El inventario aún se está cargando" }
+    const existing = current.products.find((product) => product.id === id)
+    if (!existing) return { ok: false, error: "El producto ya no existe" }
+
+    const trimmed = barcode.trim()
+    if (!trimmed) return { ok: true, product: existing, unchanged: true }
+
+    if (trimmed.length < 3) {
+      return { ok: false, error: "El código de barras debe tener al menos 3 caracteres" }
+    }
+    if (trimmed.length > 32) {
+      return { ok: false, error: "El código de barras no puede superar los 32 caracteres" }
+    }
+    if (
+      current.products.some(
+        (product) =>
+          product.id !== id && product.barcode.trim().toLowerCase() === trimmed.toLowerCase()
+      )
+    ) {
+      return { ok: false, error: "Ya existe un producto con ese código de barras" }
+    }
+
+    const updated: Product = { ...existing, barcode: trimmed, updatedAt: new Date().toISOString() }
+    commit((prev) => ({
+      ...prev,
+      products: prev.products.map((product) => (product.id === id ? updated : product)),
+    }))
+    return { ok: true, product: updated, unchanged: false }
   }, [commit])
 
   const registerPayment = useCallback((input: PaymentInput): { ok: true } | ActionError => {
@@ -584,6 +665,8 @@ export function StocklyProvider({ children }: { children: ReactNode }) {
       createSale,
       updateSale,
       createCustomer,
+      updateCustomer,
+      updateProductBarcode,
       registerPayment,
       updateSettings,
       resetDemo,
@@ -597,6 +680,8 @@ export function StocklyProvider({ children }: { children: ReactNode }) {
     createSale,
     updateSale,
     createCustomer,
+    updateCustomer,
+    updateProductBarcode,
     registerPayment,
     updateSettings,
     resetDemo,

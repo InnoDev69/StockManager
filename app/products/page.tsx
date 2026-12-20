@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react"
 import Link from "next/link"
-import { PackagePlus, PackageSearch, Plus, Search, X } from "lucide-react"
+import { Barcode, PackagePlus, PackageSearch, Plus, Search, X } from "lucide-react"
 import { toast } from "sonner"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -86,6 +86,12 @@ export default function ProductsPage() {
         description="Administra los productos, precios y niveles de stock de tu negocio."
         actions={
           <>
+            <Button variant="outline" asChild>
+              <Link href="/products/barcodes">
+                <Barcode data-icon="inline-start" aria-hidden />
+                Códigos de barras
+              </Link>
+            </Button>
             <Button variant="outline" asChild>
               <Link href="/inventory">Control de stock</Link>
             </Button>

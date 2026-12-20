@@ -71,9 +71,12 @@ export function KpiCard({
   footer?: ReactNode
 }) {
   return (
-    <Card className="min-w-0 gap-2.5 border-border/80 bg-card py-4 shadow-none">
+    <Card
+      className="min-w-0 gap-2.5 border-border/80 bg-card py-4 shadow-none"
+      style={{ containerType: "inline-size" }}
+    >
       <CardHeader className="flex flex-row items-center justify-between gap-2 px-4">
-        <CardTitle className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+        <CardTitle className="min-w-0 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
           {label}
         </CardTitle>
         <span className={cn("grid size-7 shrink-0 place-items-center rounded-md", KPI_TONES[tone])}>
@@ -82,8 +85,8 @@ export function KpiCard({
       </CardHeader>
       <CardContent className="min-w-0 px-4">
         <p
-          className="whitespace-nowrap font-semibold leading-none tracking-tight text-foreground tabular-nums"
-          style={{ fontSize: "clamp(1.3rem, 2.2vw, 1.85rem)" }}
+          className="max-w-full whitespace-nowrap font-semibold leading-none tracking-tight text-foreground tabular-nums"
+          style={{ fontSize: "clamp(0.95rem, 8.5cqw, 1.85rem)" }}
         >
           {value}
         </p>

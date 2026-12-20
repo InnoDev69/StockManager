@@ -8,6 +8,7 @@ import {
   History,
   PackageCheck,
   PackageX,
+  ScanBarcode,
   Search,
   SlidersHorizontal,
   TriangleAlert,
@@ -197,12 +198,20 @@ export default function InventoryPage() {
         title="Control de stock"
         description="Registra entradas, salidas y ajustes por conteo físico. Cada movimiento queda en el historial."
         actions={
-          <Button variant="outline" asChild>
-            <Link href="/products">
-              <Boxes data-icon="inline-start" aria-hidden />
-              Ir al inventario
-            </Link>
-          </Button>
+          <>
+            <Button asChild>
+              <Link href="/inventory/stock_scan">
+                <ScanBarcode data-icon="inline-start" aria-hidden />
+                Escaneo de stock
+              </Link>
+            </Button>
+            <Button variant="outline" asChild>
+              <Link href="/products">
+                <Boxes data-icon="inline-start" aria-hidden />
+                Ir al inventario
+              </Link>
+            </Button>
+          </>
         }
       />
 

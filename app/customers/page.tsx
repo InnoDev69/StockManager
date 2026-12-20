@@ -7,7 +7,7 @@ import {
   CircleDollarSign,
   HandCoins,
   History,
-  Plus,
+  Pencil,
   TriangleAlert,
   UserPlus,
   Users,
@@ -15,6 +15,8 @@ import {
 } from "lucide-react"
 import { toast } from "sonner"
 import { cn } from "cn"
+import { CustomerFormDialog } from "@/components/customers/customer-form-dialog"
+import { CustomerHistoryDialog } from "@/components/customers/customer-history-dialog"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -47,17 +49,15 @@ import {
   pluralize,
   roundMoney,
 } from "@/lib/format"
-import { useStockly, type CustomerErrors } from "@/lib/store"
+import { useStockly } from "@/lib/store"
 import type { CashMethod, Customer } from "@/lib/types"
 
 export default function CustomersPage() {
-  const { customers, payments, state, debtTotal, createCustomer, registerPayment } = useStockly()
+  const { customers, payments, state, debtTotal, registerPayment } = useStockly()
 
-  const [newOpen, setNewOpen] = useState(false)
-  const [name, setName] = useState("")
-  const [phone, setPhone] = useState("")
-  const [limitInput, setLimitInput] = useState("")
-  const [newErrors, setNewErrors] = useState<CustomerErrors>({})
+  const [formOpen, setFormOpen] = useState(false)
+  const [editingCustomer, setEditingCustomer] = useState<Customer | null>(null)
+  const [historyCustomer, setHistoryCustomer] = useState<Customer | null>(null)
 
   const [payingCustomer, setPayingCustomer] = useState<Customer | null>(null)
   const [payAmount, setPayAmount] = useState("")
@@ -100,36 +100,16 @@ export default function CustomersPage() {
   const payingDebt = payingCustomer ? customerDebt(state, payingCustomer.id) : 0
   const payingHistory = payingCustomer ? customerPayments(state, payingCustomer.id).slice(0, 3) : []
 
-  /* ── Nuevo cliente ────────────────────────────────────────── */
+  /* ── Nuevo cliente / editar cliente ───────────────────────── */
 
   function openNewCustomer() {
-    setName("")
-    setPhone("")
-    setLimitInput("")
-    setNewErrors({})
-    setNewOpen(true)
+    setEditingCustomer(null)
+    setFormOpen(true)
   }
 
-  function submitNewCustomer() {
-    const rawLimit = limitInput.trim()
-    const parsedLimit = rawLimit === "" ? null : parseMoneyInput(rawLimit)
-    const result = createCustomer({
-      name,
-      phone,
-      creditLimit: parsedLimit ?? Number.NaN,
-    })
-    if (!result.ok) {
-      const errors: CustomerErrors = { ...result.errors }
-      if (rawLimit === "") errors.creditLimit = "Ingresa el cupo de crédito"
-      else if (rawLimit.startsWith("-")) errors.creditLimit = "El cupo de crédito no puede ser negativo"
-      else if (parsedLimit === null) errors.creditLimit = "Ingresa un cupo válido (ej. 80000)"
-      else if (parsedLimit < 0) errors.creditLimit = "El cupo de crédito no puede ser negativo"
-      setNewErrors(errors)
-      toast.error("Revisa los campos marcados")
-      return
-    }
-    setNewOpen(false)
-    toast.success(`Cliente "${result.customer.name}" registrado correctamente`)
+  function openEditCustomer(customer: Customer) {
+    setEditingCustomer(customer)
+    setFormOpen(true)
   }
 
   /* ── Registrar abono ──────────────────────────────────────── */
@@ -172,8 +152,12 @@ export default function CustomersPage() {
       setPayError(result.error)
       return
     }
+    const paidAmount = payParsed ?? 0
+    const debtCleared = roundMoney(paidAmount) >= payingDebt
     toast.success(
-      `Abono de ${formatCurrency(payParsed ?? 0)} registrado para ${payingCustomer.name}`
+      debtCleared
+        ? `Deuda de ${payingCustomer.name} saldada por completo (${formatCurrency(paidAmount)})`
+        : `Abono parcial de ${formatCurrency(paidAmount)} registrado para ${payingCustomer.name}`
     )
     setPayingCustomer(null)
   }
@@ -244,43 +228,59 @@ export default function CustomersPage() {
             />
           ) : (
             <div className="scrollbar-thin overflow-x-auto rounded-lg border border-border">
-              <Table className="min-w-[900px]">
+              <Table className="min-w-[680px]">
                 <TableHeader>
                   <TableRow className="bg-panel/60 hover:bg-panel/60">
-                    <TableHead className="min-w-[220px] pl-4 text-xs text-muted-foreground">Cliente</TableHead>
-                    <TableHead className="text-right text-xs text-muted-foreground">Cupo</TableHead>
-                    <TableHead className="min-w-[170px] text-right text-xs text-muted-foreground">
+                    <TableHead className="min-w-[180px] pl-4 text-xs text-muted-foreground">Cliente</TableHead>
+                    <TableHead className="min-w-[180px] text-right text-xs text-muted-foreground">
                       Deuda actual
                     </TableHead>
-                    <TableHead className="text-right text-xs text-muted-foreground">Disponible</TableHead>
-                    <TableHead className="text-xs text-muted-foreground">Estado</TableHead>
-                    <TableHead className="pr-4 text-right text-xs text-muted-foreground">Acciones</TableHead>
+                    <TableHead className="min-w-[120px] text-right text-xs text-muted-foreground">
+                      Disponible
+                    </TableHead>
+                    <TableHead className="pr-4 text-right text-xs whitespace-nowrap text-muted-foreground">
+                      Acciones
+                    </TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {rows.map(({ customer, debt, available, usage }) => (
                     <TableRow key={customer.id}>
-                      <TableCell className="py-2.5 pl-4">
+                      <TableCell className="py-2.5 pl-4 align-middle">
                         <div className="flex flex-col gap-0.5">
                           <span className="text-sm font-medium text-foreground">{customer.name}</span>
-                          <span className="text-[11px] whitespace-nowrap text-muted-foreground tabular-nums">
+                          <span className="text-[11px] break-words text-muted-foreground tabular-nums">
                             {customer.phone || "Sin teléfono"}
                           </span>
                         </div>
                       </TableCell>
-                      <TableCell className="text-right text-xs whitespace-nowrap text-muted-foreground tabular-nums">
-                        {formatCurrency(customer.creditLimit)}
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <div className="flex flex-col items-end gap-1">
-                          <span
-                            className={cn(
-                              "text-sm font-semibold whitespace-nowrap tabular-nums",
-                              debt > 0 ? "text-warning" : "text-muted-foreground"
+                      <TableCell className="text-right align-middle">
+                        <div className="flex flex-col items-end gap-1.5">
+                          <div className="flex flex-wrap items-center justify-end gap-x-2 gap-y-1">
+                            {debt > 0 ? (
+                              <Badge
+                                variant="outline"
+                                className="border-warning/30 bg-warning-soft text-warning"
+                              >
+                                {usage >= 100 ? "Cupo agotado" : "Con saldo"}
+                              </Badge>
+                            ) : (
+                              <Badge
+                                variant="outline"
+                                className="border-primary/30 bg-brand-soft text-primary"
+                              >
+                                Al día
+                              </Badge>
                             )}
-                          >
-                            {formatCurrency(debt)}
-                          </span>
+                            <span
+                              className={cn(
+                                "text-sm font-semibold whitespace-nowrap tabular-nums",
+                                debt > 0 ? "text-warning" : "text-muted-foreground"
+                              )}
+                            >
+                              {formatCurrency(debt)}
+                            </span>
+                          </div>
                           <span className="h-1 w-24 overflow-hidden rounded-full bg-panel-2" aria-hidden>
                             <span
                               className={cn(
@@ -292,25 +292,39 @@ export default function CustomersPage() {
                           </span>
                         </div>
                       </TableCell>
-                      <TableCell className="text-right text-xs font-medium whitespace-nowrap text-foreground tabular-nums">
-                        {formatCurrency(available)}
+                      <TableCell className="text-right align-middle">
+                        <div className="flex flex-col items-end gap-0.5">
+                          <span className="text-xs font-medium whitespace-nowrap text-foreground tabular-nums">
+                            {formatCurrency(available)}
+                          </span>
+                          <span className="text-[11px] whitespace-nowrap text-muted-foreground tabular-nums">
+                            Cupo {formatCurrency(customer.creditLimit)}
+                          </span>
+                        </div>
                       </TableCell>
-                      <TableCell>
-                        {debt > 0 ? (
-                          <Badge
-                            variant="outline"
-                            className="border-warning/30 bg-warning-soft text-warning"
+                      <TableCell className="py-2.5 pr-4 align-middle">
+                        <div className="flex items-center justify-end gap-1 whitespace-nowrap">
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon-xs"
+                            onClick={() => setHistoryCustomer(customer)}
+                            aria-label={`Ver historial de ${customer.name}`}
+                            title="Ver historial"
+                            className="text-muted-foreground hover:text-foreground"
                           >
-                            {usage >= 100 ? "Cupo agotado" : "Con saldo"}
-                          </Badge>
-                        ) : (
-                          <Badge variant="outline" className="border-primary/30 bg-brand-soft text-primary">
-                            Al día
-                          </Badge>
-                        )}
-                      </TableCell>
-                      <TableCell className="py-2.5 pr-4">
-                        <div className="flex justify-end whitespace-nowrap">
+                            <History aria-hidden />
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="icon-xs"
+                            onClick={() => openEditCustomer(customer)}
+                            aria-label={`Editar ${customer.name}`}
+                            title="Editar cliente"
+                          >
+                            <Pencil aria-hidden />
+                          </Button>
                           <Button
                             type="button"
                             variant="outline"
@@ -369,106 +383,6 @@ export default function CustomersPage() {
         </CardContent>
       </Card>
 
-      {/* Dialog: nuevo cliente */}
-      <Dialog
-        open={newOpen}
-        onOpenChange={(open) => {
-          setNewOpen(open)
-          if (!open) setNewErrors({})
-        }}
-      >
-        <DialogContent className="w-[calc(100%-1.5rem)] sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>Nuevo cliente</DialogTitle>
-            <DialogDescription>
-              Registra un cliente para venderle a crédito con un cupo controlado.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="flex flex-col gap-4">
-            <Field data-invalid={Boolean(newErrors.name)}>
-              <FieldLabel htmlFor="cliente-nombre">
-                Nombre completo <span className="text-danger">*</span>
-              </FieldLabel>
-              <Input
-                id="cliente-nombre"
-                value={name}
-                onChange={(event) => {
-                  setName(event.target.value)
-                  setNewErrors((previous) => ({ ...previous, name: undefined }))
-                }}
-                placeholder="Ej. María Fernanda López"
-                maxLength={80}
-                autoComplete="off"
-                aria-invalid={Boolean(newErrors.name)}
-              />
-              {newErrors.name ? <FieldError>{newErrors.name}</FieldError> : null}
-            </Field>
-
-            <Field data-invalid={Boolean(newErrors.phone)}>
-              <FieldLabel htmlFor="cliente-telefono">Teléfono</FieldLabel>
-              <Input
-                id="cliente-telefono"
-                value={phone}
-                onChange={(event) => {
-                  setPhone(event.target.value)
-                  setNewErrors((previous) => ({ ...previous, phone: undefined }))
-                }}
-                placeholder="Ej. 310 555 0142"
-                inputMode="tel"
-                maxLength={20}
-                autoComplete="off"
-                aria-invalid={Boolean(newErrors.phone)}
-              />
-              {newErrors.phone ? (
-                <FieldError>{newErrors.phone}</FieldError>
-              ) : (
-                <FieldDescription className="text-xs">Opcional, pero útil para recordar pagos.</FieldDescription>
-              )}
-            </Field>
-
-            <Field data-invalid={Boolean(newErrors.creditLimit)}>
-              <FieldLabel htmlFor="cliente-cupo">
-                Cupo de crédito <span className="text-danger">*</span>
-              </FieldLabel>
-              <div className="relative">
-                <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
-                  $
-                </span>
-                <Input
-                  id="cliente-cupo"
-                  value={limitInput}
-                  onChange={(event) => {
-                    setLimitInput(event.target.value)
-                    setNewErrors((previous) => ({ ...previous, creditLimit: undefined }))
-                  }}
-                  inputMode="decimal"
-                  placeholder="80000"
-                  className="pl-7 tabular-nums"
-                  autoComplete="off"
-                  aria-invalid={Boolean(newErrors.creditLimit)}
-                />
-              </div>
-              {newErrors.creditLimit ? (
-                <FieldError>{newErrors.creditLimit}</FieldError>
-              ) : (
-                <FieldDescription className="text-xs">
-                  Monto máximo que el cliente puede deber al mismo tiempo.
-                </FieldDescription>
-              )}
-            </Field>
-          </div>
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => setNewOpen(false)}>
-              Cancelar
-            </Button>
-            <Button type="button" onClick={submitNewCustomer}>
-              <Plus data-icon="inline-start" aria-hidden />
-              Guardar cliente
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
       {/* Dialog: registrar abono */}
       <Dialog
         open={payingCustomer !== null}
@@ -497,9 +411,24 @@ export default function CustomersPage() {
                 ) : null}
 
                 <Field data-invalid={Boolean(payFieldError)}>
-                  <FieldLabel htmlFor="abono-monto">
-                    Monto del abono <span className="text-danger">*</span>
-                  </FieldLabel>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <FieldLabel htmlFor="abono-monto">
+                      Monto del abono <span className="text-danger">*</span>
+                    </FieldLabel>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="xs"
+                      className="text-primary hover:bg-brand-soft hover:text-primary"
+                      onClick={() => {
+                        setPayAmount(payingDebt.toFixed(2))
+                        setPayError(null)
+                      }}
+                      aria-label={`Pagar toda la deuda (${formatCurrency(payingDebt)})`}
+                    >
+                      Pagar todo
+                    </Button>
+                  </div>
                   <div className="relative">
                     <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
                       $
@@ -563,7 +492,7 @@ export default function CustomersPage() {
                     id="abono-nota"
                     value={payNote}
                     onChange={(event) => setPayNote(event.target.value)}
-                    placeholder="Ej. Abono parcial"
+                    placeholder="Ej. Abono parcial o pago total"
                     maxLength={120}
                     autoComplete="off"
                   />
@@ -633,6 +562,26 @@ export default function CustomersPage() {
           ) : null}
         </DialogContent>
       </Dialog>
+
+      <CustomerFormDialog
+        open={formOpen}
+        customer={editingCustomer}
+        onOpenChange={(open) => {
+          setFormOpen(open)
+          if (!open) setEditingCustomer(null)
+        }}
+      />
+
+      <CustomerHistoryDialog
+        customer={historyCustomer}
+        onOpenChange={(open) => {
+          if (!open) setHistoryCustomer(null)
+        }}
+        onPay={(customer) => {
+          setHistoryCustomer(null)
+          openPayment(customer)
+        }}
+      />
     </div>
   )
 }
