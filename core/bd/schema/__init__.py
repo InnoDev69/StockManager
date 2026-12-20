@@ -1,1 +1,0 @@
-"""Definiciones del esquema persistente."""
