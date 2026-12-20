@@ -1,0 +1,1089 @@
+import { ApiError } from "@/lib/api-error";
+import {
+  formatCurrency,
+  formatQuantity,
+  paymentPending,
+  round2,
+  round3,
+  toApiDateTime,
+} from "@/lib/format";
+import type {
+  BasicResult,
+  ChangePasswordInput,
+  CreateSaleResult,
+  Customer,
+  CustomerInput,
+  Paginated,
+  PaymentMethod,
+  Product,
+  ProductInput,
+  ProductQuery,
+  Profile,
+  Sale,
+  SaleInput,
+  SaleItem,
+  SaleQuery,
+  SaleUnit,
+  UpdateProfileInput,
+} from "@/lib/types";
+
+const STORAGE_KEY = "stockly.mock.db.v1";
+const STORAGE_VERSION = 1;
+
+interface MockState {
+  version: typeof STORAGE_VERSION;
+  products: Product[];
+  sales: Sale[];
+  customers: Customer[];
+  profile: Profile & { password: string };
+  counters: {
+    product: number;
+    sale: number;
+    customer: number;
+  };
+}
+
+const PRODUCTS_SEED: Array<
+  Omit<Product, "id" | "created_at" | "updated_at" | "status" | "track_stock" | "allow_custom_price"> & {
+    description: string;
+  }
+> = [
+  {
+    barcode: "PRD100001",
+    name: "Aceite Natura 900ml",
+    description: "Aceite de girasol en botella de 900 ml.",
+    stock: 24,
+    min_stock: 6,
+    price: 2850,
+    expiration_date: "2027-05-30",
+    sale_unit: "unit",
+  },
+  {
+    barcode: "PRD100002",
+    name: "Yerba Playadito 500g",
+    description: "Yerba mate elaborada con palo, paquete de 500 g.",
+    stock: 18,
+    min_stock: 5,
+    price: 3490,
+    expiration_date: "2027-08-15",
+    sale_unit: "unit",
+  },
+  {
+    barcode: "PRD100003",
+    name: "Leche La Serenísima 1L",
+    description: "Leche entera ultrapasteurizada, sachet de 1 litro.",
+    stock: 36,
+    min_stock: 10,
+    price: 1320,
+    expiration_date: "2027-01-20",
+    sale_unit: "unit",
+  },
+  {
+    barcode: "PRD100004",
+    name: "Fideos Matarazzo 500g",
+    description: "Fideos tirabuzón de sémola, paquete de 500 g.",
+    stock: 8,
+    min_stock: 10,
+    price: 1190,
+    expiration_date: "2027-03-10",
+    sale_unit: "unit",
+  },
+  {
+    barcode: "PRD100005",
+    name: "Gaseosa Coca-Cola 2.25L",
+    description: "Gaseosa sabor original, botella de 2,25 litros.",
+    stock: 12,
+    min_stock: 4,
+    price: 2980,
+    expiration_date: "2027-06-30",
+    sale_unit: "unit",
+  },
+  {
+    barcode: "PRD100006",
+    name: "Arroz Gallo Oro 1kg",
+    description: "Arroz largo fino tipo oro, paquete de 1 kg.",
+    stock: 0,
+    min_stock: 4,
+    price: 2150,
+    expiration_date: "2027-09-01",
+    sale_unit: "unit",
+  },
+  {
+    barcode: "PRD100007",
+    name: "Café La Virginia 500g",
+    description: "Café molido tostado, paquete de 500 g.",
+    stock: 3,
+    min_stock: 4,
+    price: 5890,
+    expiration_date: "2027-04-18",
+    sale_unit: "unit",
+  },
+  {
+    barcode: "PRD100008",
+    name: "Galletitas Oreo 117g",
+    description: "Galletitas rellenas de crema con sabor a vainilla.",
+    stock: 42,
+    min_stock: 8,
+    price: 1390,
+    expiration_date: "2027-07-12",
+    sale_unit: "unit",
+  },
+  {
+    barcode: "PRD100009",
+    name: "Queso Cremoso",
+    description: "Queso cremoso argentino vendido por kilogramo.",
+    stock: 1.5,
+    min_stock: 0.25,
+    price: 8900,
+    expiration_date: "2026-12-28",
+    sale_unit: "kg",
+  },
+  {
+    barcode: "PRD100010",
+    name: "Carne Picada",
+    description: "Carne vacuna picada especial, venta por kilogramo.",
+    stock: 4.25,
+    min_stock: 1,
+    price: 7450,
+    expiration_date: "2026-12-23",
+    sale_unit: "kg",
+  },
+  {
+    barcode: "PRD100011",
+    name: "Jamón Cocido Feteado",
+    description: "Jamón cocido natural feteado al momento.",
+    stock: 0.35,
+    min_stock: 0.5,
+    price: 12800,
+    expiration_date: "2027-01-05",
+    sale_unit: "kg",
+  },
+  {
+    barcode: "PRD100012",
+    name: "Tomate Perita",
+    description: "Tomate perita fresco para salsa y guisos.",
+    stock: 6.75,
+    min_stock: 2,
+    price: 1990,
+    expiration_date: null,
+    sale_unit: "kg",
+  },
+  {
+    barcode: "PRD100013",
+    name: "Pan de Miga",
+    description: "Pan de miga blanco, venta por kilogramo.",
+    stock: 0.8,
+    min_stock: 0.3,
+    price: 4200,
+    expiration_date: "2026-12-22",
+    sale_unit: "kg",
+  },
+  {
+    barcode: "PRD100014",
+    name: "Manzana Red Delicious",
+    description: "Manzana roja dulce, seleccionada por kilogramo.",
+    stock: 8.5,
+    min_stock: 2,
+    price: 2650,
+    expiration_date: null,
+    sale_unit: "kg",
+  },
+];
+
+function dateAt(base: Date, dayOffset: number, hours: number, minutes: number): Date {
+  const date = new Date(base);
+  date.setDate(date.getDate() + dayOffset);
+  date.setHours(hours, minutes, 0, 0);
+  return date;
+}
+
+interface SeedSaleDefinition {
+  id: number;
+  date: Date;
+  method: PaymentMethod;
+  customerId?: number;
+  amountPaid?: number;
+  items: Array<{ itemId: number; quantity: number }>;
+}
+
+function buildSeedSale(
+  products: Product[],
+  customers: Customer[],
+  definition: SeedSaleDefinition,
+): Sale {
+  const lines: SaleItem[] = definition.items.map(({ itemId, quantity }) => {
+    const product = products.find((p) => p.id === itemId);
+    if (!product) throw new Error(`Producto semilla ${itemId} inexistente`);
+    const qty = round3(quantity);
+    return {
+      item_id: product.id,
+      name: product.name,
+      quantity: qty,
+      price: product.price,
+      sale_unit: product.sale_unit,
+      subtotal: round2(qty * product.price),
+    };
+  });
+  const total = round2(lines.reduce((acc, line) => acc + line.subtotal, 0));
+  const amountPaid =
+    definition.method === "Mixto" ? round2(definition.amountPaid ?? 0) : null;
+  const pending = paymentPending(definition.method, total, amountPaid);
+  const customer =
+    definition.customerId != null
+      ? customers.find((c) => c.id === definition.customerId) ?? null
+      : null;
+  if (customer && pending > 0) {
+    customer.balance = round2(customer.balance + pending);
+  }
+  return {
+    id: definition.id,
+    date: toApiDateTime(definition.date),
+    vendedor: "Sofía Gómez",
+    vendor_id: 1,
+    payment_method: definition.method,
+    customer_id: customer?.id ?? null,
+    customer_name: customer?.name ?? null,
+    amount_paid: amountPaid,
+    pending,
+    products: lines,
+    total_quantity: round3(lines.reduce((acc, line) => acc + line.quantity, 0)),
+    total,
+  };
+}
+
+function createSeedState(): MockState {
+  const now = new Date();
+  const createdAt = toApiDateTime(dateAt(now, -30, 9, 0));
+  const updatedAt = toApiDateTime(dateAt(now, -1, 18, 0));
+
+  const products: Product[] = PRODUCTS_SEED.map((item, index) => ({
+    id: index + 1,
+    barcode: item.barcode,
+    name: item.name,
+    description: item.description,
+    stock: item.stock,
+    min_stock: item.min_stock,
+    price: item.price,
+    status: 1,
+    expiration_date: item.expiration_date,
+    created_at: createdAt,
+    updated_at: updatedAt,
+    track_stock: true,
+    allow_custom_price: false,
+    sale_unit: item.sale_unit,
+  }));
+
+  const customers: Customer[] = [
+    {
+      id: 1,
+      name: "María Fernández",
+      phone: "11 5555-1234",
+      credit_limit: 60000,
+      status: 1,
+      balance: 0,
+    },
+    {
+      id: 2,
+      name: "Carlos Rodríguez",
+      phone: "11 4444-8899",
+      credit_limit: 150000,
+      status: 1,
+      balance: 58900,
+    },
+    {
+      id: 3,
+      name: "Lucía Benítez",
+      phone: "11 6666-2020",
+      credit_limit: 30000,
+      status: 1,
+      balance: 0,
+    },
+    {
+      id: 4,
+      name: "José Álvarez",
+      phone: "11 5555-9090",
+      credit_limit: null,
+      status: 1,
+      balance: 12500,
+    },
+  ];
+
+  const definitions: SeedSaleDefinition[] = [
+    {
+      id: 1,
+      date: dateAt(now, -1, 17, 45),
+      method: "Fiado",
+      customerId: 3,
+      items: [
+        { itemId: 2, quantity: 2 },
+        { itemId: 3, quantity: 4 },
+      ],
+    },
+    {
+      id: 2,
+      date: dateAt(now, -1, 11, 30),
+      method: "Transferencia",
+      items: [
+        { itemId: 1, quantity: 6 },
+        { itemId: 6, quantity: 4 },
+      ],
+    },
+    {
+      id: 3,
+      date: dateAt(now, 0, 9, 15),
+      method: "Efectivo",
+      items: [
+        { itemId: 1, quantity: 24 },
+        { itemId: 2, quantity: 10 },
+        { itemId: 3, quantity: 24 },
+      ],
+    },
+    {
+      id: 4,
+      date: dateAt(now, 0, 10, 40),
+      method: "Transferencia",
+      items: [
+        { itemId: 9, quantity: 12.5 },
+        { itemId: 10, quantity: 8.75 },
+        { itemId: 11, quantity: 3.25 },
+      ],
+    },
+    {
+      id: 5,
+      date: dateAt(now, 0, 12, 5),
+      method: "Fiado",
+      customerId: 1,
+      items: [
+        { itemId: 10, quantity: 4.5 },
+        { itemId: 12, quantity: 6.75 },
+      ],
+    },
+    {
+      id: 6,
+      date: dateAt(now, 0, 13, 20),
+      method: "Mixto",
+      customerId: 2,
+      amountPaid: 50000,
+      items: [
+        { itemId: 7, quantity: 12 },
+        { itemId: 4, quantity: 20 },
+        { itemId: 5, quantity: 8 },
+      ],
+    },
+    {
+      id: 7,
+      date: dateAt(now, 0, 15, 10),
+      method: "Efectivo",
+      items: [
+        { itemId: 14, quantity: 6.5 },
+        { itemId: 13, quantity: 2.8 },
+        { itemId: 9, quantity: 0.5 },
+      ],
+    },
+  ];
+
+  const sales = definitions.map((definition) =>
+    buildSeedSale(products, customers, definition),
+  );
+
+  return {
+    version: STORAGE_VERSION,
+    products,
+    sales,
+    customers,
+    profile: {
+      id: 1,
+      username: "admin",
+      name: "Sofía Gómez",
+      email: "sofia@stockly.local",
+      role: "Administradora",
+      password: "stockly123",
+    },
+    counters: {
+      product: products.length,
+      sale: sales.length,
+      customer: customers.length,
+    },
+  };
+}
+
+let memoryState: MockState | null = null;
+
+function canUseStorage(): boolean {
+  return typeof window !== "undefined" && typeof window.localStorage !== "undefined";
+}
+
+function loadState(): MockState {
+  if (memoryState) return memoryState;
+  if (canUseStorage()) {
+    try {
+      const raw = window.localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as MockState;
+        if (
+          parsed &&
+          parsed.version === STORAGE_VERSION &&
+          Array.isArray(parsed.products) &&
+          Array.isArray(parsed.sales) &&
+          Array.isArray(parsed.customers) &&
+          parsed.profile &&
+          parsed.counters
+        ) {
+          memoryState = parsed;
+          return parsed;
+        }
+      }
+    } catch {
+      // Si el almacenamiento está corrupto, se regenera la demo.
+    }
+  }
+  memoryState = createSeedState();
+  persist(memoryState);
+  return memoryState;
+}
+
+function persist(state: MockState): void {
+  memoryState = state;
+  if (!canUseStorage()) return;
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch {
+    // El estado en memoria sigue funcionando aunque el navegador bloquee storage.
+  }
+}
+
+function cloneState(): MockState {
+  return JSON.parse(JSON.stringify(loadState())) as MockState;
+}
+
+function invalid(message: string, status = 400, code?: string): never {
+  throw new ApiError(message, status, code);
+}
+
+function findProduct(state: MockState, id: number): Product {
+  const product = state.products.find((p) => p.id === id);
+  if (!product) invalid("Producto no encontrado", 404);
+  return product;
+}
+
+function findCustomer(state: MockState, id: number): Customer {
+  const customer = state.customers.find((c) => c.id === id);
+  if (!customer) invalid("Cliente no encontrado", 404);
+  return customer;
+}
+
+function normalizeOptionalText(value: string | null | undefined): string {
+  return (value ?? "").trim();
+}
+
+function validateUnit(unit: string): SaleUnit {
+  if (unit !== "unit" && unit !== "kg") {
+    invalid("Unidad de venta inválida: usá 'unit' o 'kg'.");
+  }
+  return unit;
+}
+
+function validateStockNumber(
+  value: number,
+  unit: SaleUnit,
+  label: string,
+): number {
+  if (!Number.isFinite(value)) invalid(`${label} no es un valor válido.`);
+  if (value < 0) invalid(`${label} no puede ser negativo.`);
+  if (unit === "unit") {
+    if (!Number.isInteger(value)) {
+      invalid(`${label} debe ser un número entero para productos por unidad.`);
+    }
+    return value;
+  }
+  const rounded = round3(value);
+  if (Math.abs(rounded - value) > 0.0000001) {
+    invalid(`${label} acepta hasta 3 decimales.`);
+  }
+  return rounded;
+}
+
+function validateProductFields(input: {
+  sale_unit: SaleUnit;
+  stock: number;
+  min_stock: number;
+  price: number;
+}): void {
+  if (!Number.isFinite(input.price) || input.price < 0) {
+    invalid("El precio no puede ser negativo.");
+  }
+}
+
+function validateExpiration(value: string | null): string | null {
+  if (!value) return null;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    invalid("La fecha de vencimiento no es válida.");
+  }
+  return value;
+}
+
+function generateBarcode(state: MockState): string {
+  let max = 100000;
+  for (const product of state.products) {
+    const match = /^PRD(\d{6})$/.exec(product.barcode);
+    if (match) max = Math.max(max, Number(match[1]));
+  }
+  let next = max + 1;
+  let candidate = `PRD${String(next).padStart(6, "0")}`;
+  while (state.products.some((p) => p.barcode.toLowerCase() === candidate.toLowerCase())) {
+    next += 1;
+    candidate = `PRD${String(next).padStart(6, "0")}`;
+  }
+  return candidate;
+}
+
+export function listProducts(query: ProductQuery = {}): Paginated<Product> {
+  const state = loadState();
+  const search = (query.search ?? "").trim().toLowerCase();
+  const viewMode = query.view_mode ?? "all";
+  const sort = query.sort ?? "name";
+  const order = query.order ?? "asc";
+  const page = Math.max(1, query.page ?? 1);
+  const limit = Math.min(250, Math.max(1, query.limit ?? 24));
+
+  let rows = [...state.products];
+
+  if (search) {
+    rows = rows.filter(
+      (p) =>
+        p.name.toLowerCase().includes(search) ||
+        p.barcode.toLowerCase().includes(search) ||
+        p.description.toLowerCase().includes(search),
+    );
+  }
+
+  if (viewMode === "in_stock") {
+    rows = rows.filter((p) => !p.track_stock || p.stock > p.min_stock);
+  } else if (viewMode === "low_stock") {
+    rows = rows.filter((p) => p.track_stock && p.stock > 0 && p.stock <= p.min_stock);
+  } else if (viewMode === "out_of_stock") {
+    rows = rows.filter((p) => p.track_stock && p.stock <= 0);
+  }
+
+  rows.sort((a, b) => {
+    const direction = order === "desc" ? -1 : 1;
+    if (sort === "stock") return (a.stock - b.stock) * direction;
+    if (sort === "price") return (a.price - b.price) * direction;
+    return a.name.localeCompare(b.name, "es") * direction;
+  });
+
+  const total = rows.length;
+  const pages = Math.max(1, Math.ceil(total / limit));
+  const start = (page - 1) * limit;
+  const data = rows.slice(start, start + limit);
+
+  return { data, total, page, pages, limit };
+}
+
+export function getProduct(id: number): Product {
+  const state = loadState();
+  return findProduct(state, id);
+}
+
+export function createProduct(input: ProductInput): Product {
+  const state = cloneState();
+  const name = normalizeOptionalText(input.name);
+  if (!name) invalid("El nombre del producto es obligatorio.");
+  if (name.length < 2) invalid("El nombre debe tener al menos 2 caracteres.");
+
+  const saleUnit = validateUnit(input.sale_unit);
+  validateProductFields({ sale_unit: saleUnit, stock: input.stock, min_stock: input.min_stock, price: input.price });
+
+  const stock = validateStockNumber(input.stock, saleUnit, "El stock");
+  const minStock = validateStockNumber(input.min_stock, saleUnit, "El stock mínimo");
+  const price = round2(input.price);
+
+  let barcode = normalizeOptionalText(input.barcode);
+  if (barcode && barcode.length < 3) {
+    invalid("El código de barras debe tener al menos 3 caracteres.");
+  }
+  if (!barcode) {
+    barcode = generateBarcode(state);
+  } else if (
+    state.products.some((p) => p.barcode.toLowerCase() === barcode.toLowerCase())
+  ) {
+    invalid("Ya existe un producto con ese código de barras.");
+  }
+
+  const now = toApiDateTime(new Date());
+  const product: Product = {
+    id: ++state.counters.product,
+    barcode,
+    name,
+    description: normalizeOptionalText(input.description),
+    stock,
+    min_stock: minStock,
+    price,
+    status: 1,
+    expiration_date: validateExpiration(input.expiration_date),
+    created_at: now,
+    updated_at: now,
+    track_stock: true,
+    allow_custom_price: false,
+    sale_unit: saleUnit,
+  };
+  state.products.push(product);
+  persist(state);
+  return product;
+}
+
+export function updateProduct(id: number, input: ProductInput): Product {
+  const state = cloneState();
+  const product = findProduct(state, id);
+  const name = normalizeOptionalText(input.name);
+  if (!name) invalid("El nombre del producto es obligatorio.");
+  if (name.length < 2) invalid("El nombre debe tener al menos 2 caracteres.");
+
+  const saleUnit = validateUnit(input.sale_unit);
+  validateProductFields({ sale_unit: saleUnit, stock: input.stock, min_stock: input.min_stock, price: input.price });
+
+  if (product.sale_unit === "kg" && saleUnit === "unit") {
+    if (!Number.isInteger(input.stock)) {
+      invalid(
+        "El stock tiene decimales: ajustalo a un entero antes de pasar el producto a unidad",
+      );
+    }
+    if (!Number.isInteger(input.min_stock)) {
+      invalid(
+        "El stock mínimo tiene decimales: ajustalo a un entero antes de pasar el producto a unidad",
+      );
+    }
+  }
+
+  const stock = validateStockNumber(input.stock, saleUnit, "El stock");
+  const minStock = validateStockNumber(input.min_stock, saleUnit, "El stock mínimo");
+  const price = round2(input.price);
+
+  const rawBarcode = normalizeOptionalText(input.barcode);
+  if (rawBarcode) {
+    if (rawBarcode.length < 3) {
+      invalid("El código de barras debe tener al menos 3 caracteres.");
+    }
+    if (
+      state.products.some(
+        (p) =>
+          p.id !== id &&
+          p.barcode.toLowerCase() === rawBarcode.toLowerCase(),
+      )
+    ) {
+      invalid("Ya existe un producto con ese código de barras.");
+    }
+    product.barcode = rawBarcode;
+  }
+
+  product.name = name;
+  product.description = normalizeOptionalText(input.description);
+  product.stock = stock;
+  product.min_stock = minStock;
+  product.price = price;
+  product.sale_unit = saleUnit;
+  product.expiration_date = validateExpiration(input.expiration_date);
+  product.updated_at = toApiDateTime(new Date());
+
+  persist(state);
+  return product;
+}
+
+export function listCustomers(search?: string): { data: Customer[] } {
+  const state = loadState();
+  const query = (search ?? "").trim().toLowerCase();
+  const data = state.customers
+    .filter((c) => c.status === 1)
+    .filter((c) => !query || c.name.toLowerCase().includes(query))
+    .sort((a, b) => a.name.localeCompare(b.name, "es"));
+  return { data };
+}
+
+export function createCustomer(input: CustomerInput): { ok: true; customer_id: number } {
+  const state = cloneState();
+  const name = normalizeOptionalText(input.name);
+  if (!name) invalid("El nombre es requerido.");
+  let creditLimit: number | null = null;
+  if (input.credit_limit != null) {
+    if (!Number.isFinite(input.credit_limit)) invalid("El límite de crédito debe ser un número.");
+    if (input.credit_limit < 0) invalid("El límite de crédito no puede ser negativo.");
+    creditLimit = round2(input.credit_limit);
+  }
+  const customer: Customer = {
+    id: ++state.counters.customer,
+    name,
+    phone: normalizeOptionalText(input.phone) || null,
+    credit_limit: creditLimit,
+    status: 1,
+    balance: 0,
+  };
+  state.customers.push(customer);
+  persist(state);
+  return { ok: true, customer_id: customer.id };
+}
+
+export function registerCustomerPayment(
+  customerId: number,
+  amount: number,
+  note?: string,
+): BasicResult {
+  void note;
+  const state = cloneState();
+  const customer = findCustomer(state, customerId);
+  if (!Number.isFinite(amount) || amount <= 0) {
+    invalid("El monto debe ser mayor a 0.");
+  }
+  if (amount > customer.balance + 0.001) {
+    invalid(
+      `El monto no puede superar la deuda pendiente (${formatCurrency(customer.balance)}).`,
+    );
+  }
+  customer.balance = round2(Math.max(0, customer.balance - amount));
+  persist(state);
+  return { ok: true, message: "Pago registrado correctamente" };
+}
+
+interface PreparedSale {
+  lines: SaleItem[];
+  total: number;
+  quantityByProduct: Map<number, number>;
+}
+
+function hasMoreThanThreeDecimals(value: number): boolean {
+  return Math.abs(round3(value) - value) > 0.0000001;
+}
+
+function prepareSaleLines(state: MockState, input: SaleInput): PreparedSale {
+  if (!Array.isArray(input.items) || input.items.length === 0) {
+    invalid("La venta necesita una lista de productos.");
+  }
+
+  const aggregated = new Map<number, { quantity: number; price?: number }>();
+  for (const item of input.items) {
+    const itemId = Number(item.item_id);
+    if (!Number.isFinite(itemId)) invalid("Los productos de la venta no son válidos.");
+    const existing = aggregated.get(itemId);
+    if (existing) {
+      existing.quantity = round3(existing.quantity + Number(item.quantity));
+      if (item.price != null) existing.price = item.price;
+    } else {
+      aggregated.set(itemId, {
+        quantity: Number(item.quantity),
+        price: item.price,
+      });
+    }
+  }
+
+  const lines: SaleItem[] = [];
+  const quantityByProduct = new Map<number, number>();
+
+  for (const [itemId, raw] of aggregated) {
+    const product = findProduct(state, itemId);
+    if (product.status !== 1) {
+      invalid(`El producto ${product.name} no está disponible para la venta.`);
+    }
+    const quantity = raw.quantity;
+    if (!Number.isFinite(quantity)) invalid("La cantidad debe ser mayor a 0");
+    if (quantity < 0) invalid("La cantidad no puede ser negativa");
+    if (quantity === 0) invalid("La cantidad debe ser mayor a 0");
+    if (product.sale_unit === "unit" && !Number.isInteger(quantity)) {
+      invalid(
+        `El producto ${product.name} se vende por unidad: la cantidad debe ser entera.`,
+      );
+    }
+    if (product.sale_unit === "kg" && hasMoreThanThreeDecimals(quantity)) {
+      invalid("Las cantidades en kg aceptan hasta 3 decimales");
+    }
+    const price = raw.price != null ? Number(raw.price) : product.price;
+    if (!Number.isFinite(price) || price < 0) {
+      invalid("El precio no puede ser negativo.");
+    }
+    const qty = round3(quantity);
+    const unitPrice = round2(price);
+    lines.push({
+      item_id: product.id,
+      name: product.name,
+      quantity: qty,
+      price: unitPrice,
+      sale_unit: product.sale_unit,
+      subtotal: round2(qty * unitPrice),
+    });
+    quantityByProduct.set(
+      product.id,
+      round3((quantityByProduct.get(product.id) ?? 0) + qty),
+    );
+  }
+
+  const total = round2(lines.reduce((acc, line) => acc + line.subtotal, 0));
+  return { lines, total, quantityByProduct };
+}
+
+function assertStockAvailable(state: MockState, prepared: PreparedSale): void {
+  for (const [productId, qty] of prepared.quantityByProduct) {
+    const product = findProduct(state, productId);
+    if (product.track_stock && qty > product.stock + 0.0000001) {
+      invalid(
+        `Stock insuficiente para ${product.name}. Disponible: ${formatQuantity(product.stock, product.sale_unit)}.`,
+        400,
+      );
+    }
+  }
+}
+
+function deductStock(state: MockState, prepared: PreparedSale): void {
+  const now = toApiDateTime(new Date());
+  for (const [productId, qty] of prepared.quantityByProduct) {
+    const product = findProduct(state, productId);
+    if (product.track_stock) {
+      product.stock = round3(Math.max(0, product.stock - qty));
+      product.updated_at = now;
+    }
+  }
+}
+
+interface CreditContext {
+  method: PaymentMethod;
+  customer: Customer | null;
+  amountPaid: number | null;
+  pending: number;
+}
+
+function resolvePayment(
+  state: MockState,
+  method: PaymentMethod,
+  total: number,
+  customerId: number | null | undefined,
+  amountPaidInput: number | null | undefined,
+): CreditContext {
+  const allowed: PaymentMethod[] = ["Efectivo", "Transferencia", "Fiado", "Mixto"];
+  if (!allowed.includes(method)) {
+    invalid(`Método de pago inválido: ${method}.`);
+  }
+  const needsCustomer = method === "Fiado" || method === "Mixto";
+  let customer: Customer | null = null;
+  if (needsCustomer) {
+    if (customerId == null) {
+      invalid("Seleccioná un cliente para la venta fiada.");
+    }
+    customer = findCustomer(state, customerId);
+  } else if (customerId != null) {
+    customer = state.customers.find((c) => c.id === customerId) ?? null;
+  }
+
+  let amountPaid: number | null = null;
+  if (method === "Mixto") {
+    const amount = Number(amountPaidInput);
+    if (amountPaidInput == null || !Number.isFinite(amount)) {
+      invalid("Ingresá el monto abonado.");
+    }
+    if (amount <= 0) invalid("El monto abonado debe ser mayor a 0.");
+    if (amount >= total) {
+      invalid("En una venta mixta, el monto abonado debe ser menor al total.");
+    }
+    amountPaid = round2(amount);
+  }
+
+  const pending = paymentPending(method, total, amountPaid);
+  if (customer && pending > 0 && customer.credit_limit != null) {
+    if (customer.balance + pending > customer.credit_limit + 0.001) {
+      invalid(
+        `Límite de crédito excedido para ${customer.name}. Deuda actual: ${formatCurrency(customer.balance)}, límite: ${formatCurrency(customer.credit_limit)}.`,
+        400,
+        "credit_limit_exceeded",
+      );
+    }
+  }
+
+  return { method, customer, amountPaid, pending };
+}
+
+function applyCredit(state: MockState, payment: CreditContext): void {
+  if (payment.customer && payment.pending > 0) {
+    const customer = findCustomer(state, payment.customer.id);
+    customer.balance = round2(customer.balance + payment.pending);
+  }
+}
+
+export function createSale(input: SaleInput): CreateSaleResult {
+  const state = cloneState();
+  const prepared = prepareSaleLines(state, input);
+  assertStockAvailable(state, prepared);
+  const payment = resolvePayment(
+    state,
+    input.payment_method,
+    prepared.total,
+    input.customer_id,
+    input.amount_paid,
+  );
+
+  deductStock(state, prepared);
+  applyCredit(state, payment);
+
+  const sale: Sale = {
+    id: ++state.counters.sale,
+    date: toApiDateTime(new Date()),
+    vendedor: state.profile.name,
+    vendor_id: state.profile.id,
+    payment_method: payment.method,
+    customer_id: payment.customer?.id ?? null,
+    customer_name: payment.customer?.name ?? null,
+    amount_paid: payment.amountPaid,
+    pending: payment.pending,
+    products: prepared.lines,
+    total_quantity: round3(
+      prepared.lines.reduce((acc, line) => acc + line.quantity, 0),
+    ),
+    total: prepared.total,
+  };
+  state.sales.push(sale);
+  persist(state);
+
+  return {
+    ok: true,
+    sale_id: sale.id,
+    total: sale.total,
+    items: sale.products,
+    sale,
+  };
+}
+
+export function listSales(query: SaleQuery = {}): Paginated<Sale> {
+  const state = loadState();
+  const from = query.from || undefined;
+  const to = query.to || undefined;
+  const productQuery = (query.product ?? "").trim().toLowerCase();
+  const page = Math.max(1, query.page ?? 1);
+  const limit = Math.min(100, Math.max(1, query.limit ?? 10));
+
+  let rows = [...state.sales];
+  if (from) rows = rows.filter((s) => s.date.slice(0, 10) >= from);
+  if (to) rows = rows.filter((s) => s.date.slice(0, 10) <= to);
+  if (productQuery) {
+    rows = rows.filter((s) =>
+      s.products.some((p) => p.name.toLowerCase().includes(productQuery)),
+    );
+  }
+  rows.sort((a, b) => {
+    if (a.date === b.date) return b.id - a.id;
+    return a.date < b.date ? 1 : -1;
+  });
+
+  const total = rows.length;
+  const pages = Math.max(1, Math.ceil(total / limit));
+  const start = (page - 1) * limit;
+  const data = rows.slice(start, start + limit);
+  return { data, total, page, pages, limit };
+}
+
+export function getSale(id: number): Sale {
+  const state = loadState();
+  const sale = state.sales.find((s) => s.id === id);
+  if (!sale) invalid("Venta no encontrada", 404);
+  return sale;
+}
+
+export function updateSale(id: number, input: SaleInput): Sale {
+  const state = cloneState();
+  const index = state.sales.findIndex((s) => s.id === id);
+  if (index === -1) invalid("Venta no encontrada", 404);
+  const oldSale = state.sales[index];
+
+  // 1. Restaurar el stock que había descontado la venta original.
+  for (const oldItem of oldSale.products) {
+    const product = state.products.find((p) => p.id === oldItem.item_id);
+    if (!product) {
+      invalid(
+        "No se puede editar la venta porque uno de sus productos ya no existe.",
+      );
+    }
+    product.stock = round3(product.stock + oldItem.quantity);
+  }
+
+  // 2. Revertir la deuda que había generado la venta original.
+  const oldPending = round2(
+    oldSale.pending ??
+      paymentPending(oldSale.payment_method, oldSale.total, oldSale.amount_paid),
+  );
+  if (oldSale.customer_id != null && oldPending > 0) {
+    const oldCustomer = state.customers.find((c) => c.id === oldSale.customer_id);
+    if (oldCustomer) {
+      oldCustomer.balance = round2(Math.max(0, oldCustomer.balance - oldPending));
+    }
+  }
+
+  // 3. Validar la nueva venta sobre el stock restaurado.
+  const prepared = prepareSaleLines(state, input);
+  assertStockAvailable(state, prepared);
+  const payment = resolvePayment(
+    state,
+    input.payment_method,
+    prepared.total,
+    input.customer_id,
+    input.amount_paid,
+  );
+
+  // 4. Aplicar la nueva venta.
+  deductStock(state, prepared);
+  applyCredit(state, payment);
+
+  const updated: Sale = {
+    ...oldSale,
+    payment_method: payment.method,
+    customer_id: payment.customer?.id ?? null,
+    customer_name: payment.customer?.name ?? null,
+    amount_paid: payment.amountPaid,
+    pending: payment.pending,
+    products: prepared.lines,
+    total_quantity: round3(
+      prepared.lines.reduce((acc, line) => acc + line.quantity, 0),
+    ),
+    total: prepared.total,
+  };
+  state.sales[index] = updated;
+  persist(state);
+  return updated;
+}
+
+export function getProfile(): Profile {
+  const state = loadState();
+  return {
+    id: state.profile.id,
+    username: state.profile.username,
+    name: state.profile.name,
+    email: state.profile.email,
+    role: state.profile.role,
+  };
+}
+
+export function updateProfile(input: UpdateProfileInput): BasicResult {
+  const state = cloneState();
+  const email = normalizeOptionalText(input.email);
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    invalid("Ingresá un correo electrónico válido.");
+  }
+  state.profile.email = email;
+  persist(state);
+  return { ok: true, message: "Perfil actualizado correctamente" };
+}
+
+export function changePassword(input: ChangePasswordInput): BasicResult {
+  const state = cloneState();
+  if (input.current_password !== state.profile.password) {
+    invalid("La contraseña actual no es correcta.");
+  }
+  if (!input.new_password || input.new_password.length < 6) {
+    invalid("La nueva contraseña debe tener al menos 6 caracteres.");
+  }
+  if (input.new_password !== input.confirm_password) {
+    invalid("Las contraseñas no coinciden.");
+  }
+  state.profile.password = input.new_password;
+  persist(state);
+  return { ok: true, message: "Contraseña actualizada correctamente" };
+}
+
+export function resetMockData(): MockState {
+  memoryState = createSeedState();
+  persist(memoryState);
+  return memoryState;
+}

@@ -1,0 +1,141 @@
+export type SaleUnit = "unit" | "kg";
+
+export type PaymentMethod = "Efectivo" | "Transferencia" | "Fiado" | "Mixto";
+
+export type ProductViewMode = "all" | "in_stock" | "low_stock" | "out_of_stock";
+
+export interface Product {
+  id: number;
+  barcode: string;
+  name: string;
+  description: string;
+  stock: number;
+  min_stock: number;
+  price: number;
+  status: number;
+  expiration_date: string | null;
+  created_at: string;
+  updated_at: string;
+  track_stock: boolean;
+  allow_custom_price: boolean;
+  sale_unit: SaleUnit;
+}
+
+export interface ProductInput {
+  name: string;
+  description: string;
+  barcode: string;
+  price: number;
+  stock: number;
+  min_stock: number;
+  sale_unit: SaleUnit;
+  expiration_date: string | null;
+}
+
+export interface ProductQuery {
+  search?: string;
+  view_mode?: ProductViewMode;
+  sort?: "name" | "stock" | "price";
+  order?: "asc" | "desc";
+  page?: number;
+  limit?: number;
+}
+
+export interface Paginated<T> {
+  data: T[];
+  total: number;
+  page: number;
+  pages: number;
+  limit: number;
+}
+
+export interface Customer {
+  id: number;
+  name: string;
+  phone: string | null;
+  credit_limit: number | null;
+  status: number;
+  balance: number;
+}
+
+export interface CustomerInput {
+  name: string;
+  phone?: string | null;
+  credit_limit?: number | null;
+}
+
+export interface SaleItem {
+  item_id: number;
+  name: string;
+  quantity: number;
+  price: number;
+  sale_unit: SaleUnit;
+  subtotal: number;
+}
+
+export interface Sale {
+  id: number;
+  date: string;
+  vendedor: string;
+  vendor_id: number;
+  payment_method: PaymentMethod;
+  customer_id: number | null;
+  customer_name: string | null;
+  amount_paid: number | null;
+  pending: number;
+  products: SaleItem[];
+  total_quantity: number;
+  total: number;
+}
+
+export interface SaleQuery {
+  from?: string;
+  to?: string;
+  product?: string;
+  page?: number;
+  limit?: number;
+}
+
+export interface SaleInputItem {
+  item_id: number;
+  quantity: number;
+  price?: number;
+}
+
+export interface SaleInput {
+  items: SaleInputItem[];
+  payment_method: PaymentMethod;
+  customer_id?: number | null;
+  amount_paid?: number | null;
+}
+
+export interface CreateSaleResult {
+  ok: boolean;
+  sale_id: number;
+  total: number;
+  items?: SaleItem[];
+  sale?: Sale;
+}
+
+export interface Profile {
+  id: number;
+  username: string;
+  name: string;
+  email: string;
+  role: string;
+}
+
+export interface UpdateProfileInput {
+  email: string;
+}
+
+export interface ChangePasswordInput {
+  current_password: string;
+  new_password: string;
+  confirm_password: string;
+}
+
+export interface BasicResult {
+  ok: boolean;
+  message?: string;
+}
