@@ -85,6 +85,12 @@ export function formatDate(value?: string | null, withTime = false): string {
   return withTime ? `${base} ${pad(date.getHours())}:${pad(date.getMinutes())}` : base;
 }
 
+/** DD/MM/YYYY HH:mm for in-memory Date values (e.g. scan movements). */
+export function formatDateTime(date: Date): string {
+  const base = `${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${date.getFullYear()}`;
+  return `${base} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
 export function toDateInputValue(date: Date): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }

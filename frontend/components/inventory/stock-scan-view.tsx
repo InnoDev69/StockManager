@@ -33,6 +33,7 @@ import {
   getProductByBarcode,
 } from "@/lib/api";
 import {
+  formatDateTime,
   formatKg,
   formatQuantity,
   formatQuantityShort,
@@ -580,10 +581,7 @@ export function StockScanView() {
                         )}
                       </span>{" "}
                       ·{" "}
-                      {movement.time.toLocaleTimeString("es-AR", {
-                        hour: "2-digit",
-                        minute: "2-digit",
-                      })}
+                      {formatDateTime(movement.time)}
                     </p>
                     {movement.alertChange === "triggered" ? (
                       <p className="mt-1 inline-flex items-center gap-1.5 text-sm font-medium text-warning">

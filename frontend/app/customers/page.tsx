@@ -120,7 +120,7 @@ export default function CustomersPage() {
       >
         <StatCard
           className="min-w-0"
-          label="DEUDA TOTAL"
+          label="Deuda total"
           value={
             isLoading ? (
               <Skeleton className="h-8 w-36" />
