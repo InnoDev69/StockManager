@@ -1,5 +1,6 @@
 import { ApiError } from "@/lib/api-error";
 import { nextGeneratedBarcode } from "@/lib/barcode";
+import { parseProductsCsv, productsToCsv } from "@/lib/csv";
 import {
   formatCurrency,
   formatQuantity,
@@ -18,6 +19,9 @@ import type {
   CustomerHistoryEntry,
   CustomerInput,
   CustomerPayment,
+  CsvImportError,
+  CsvImportResult,
+  NotificationSeverity,
   Paginated,
   PaymentMethod,
   Product,
@@ -29,6 +33,7 @@ import type {
   SaleItem,
   SaleQuery,
   SaleUnit,
+  StockNotification,
   UpdateCustomerInput,
   UpdateProfileInput,
 } from "@/lib/types";
@@ -42,12 +47,14 @@ interface MockState {
   sales: Sale[];
   customers: Customer[];
   customerPayments: CustomerPayment[];
+  notifications: StockNotification[];
   profile: Profile & { password: string };
   counters: {
     product: number;
     sale: number;
     customer: number;
     payment: number;
+    notification: number;
   };
 }
 
@@ -394,12 +401,13 @@ function createSeedState(): MockState {
     buildSeedSale(products, customers, definition),
   );
 
-  return {
+  const state: MockState = {
     version: STORAGE_VERSION,
     products,
     sales,
     customers,
     customerPayments: [],
+    notifications: [],
     profile: {
       id: 1,
       username: "admin",
@@ -413,8 +421,16 @@ function createSeedState(): MockState {
       sale: sales.length,
       customer: customers.length,
       payment: 0,
+      notification: 0,
     },
   };
+
+  const nowStamp = toApiDateTime(now);
+  for (const product of products) {
+    syncNotificationForProduct(state, product, nowStamp);
+  }
+
+  return state;
 }
 
 let memoryState: MockState | null = null;
@@ -446,6 +462,22 @@ function loadState(): MockState {
             typeof parsed.counters.payment === "number"
               ? parsed.counters.payment
               : parsed.customerPayments.reduce((max, p) => Math.max(max, p.id), 0);
+          let needsNotificationSync = false;
+          if (!Array.isArray(parsed.notifications)) {
+            parsed.notifications = [];
+            needsNotificationSync = true;
+          }
+          parsed.counters.notification =
+            typeof parsed.counters.notification === "number"
+              ? parsed.counters.notification
+              : parsed.notifications.reduce((max, n) => Math.max(max, n.id), 0);
+          if (needsNotificationSync) {
+            const stamp = toApiDateTime(new Date());
+            for (const product of parsed.products) {
+              syncNotificationForProduct(parsed, product, stamp);
+            }
+            persist(parsed);
+          }
           memoryState = parsed;
           return parsed;
         }
@@ -475,6 +507,90 @@ function cloneState(): MockState {
 
 function invalid(message: string, status = 400, code?: string): never {
   throw new ApiError(message, status, code);
+}
+
+/**
+ * Ciclo de vida de una alerta por producto:
+ * - Se crea una sola vez cuando el stock cae en o por debajo del mínimo.
+ * - Mientras siga en alerta no se duplica ni se reinicia.
+ * - Al recuperarse el stock (supera el mínimo) queda marcada como recuperada.
+ * - Solo se reactiva si vuelve a caer tras haberse recuperado.
+ * - Si el usuario la resuelve manualmente sin reponer stock, no reaparece sola.
+ */
+function syncNotificationForProduct(
+  state: MockState,
+  product: Product,
+  now: string,
+): void {
+  const existing = state.notifications.find(
+    (notification) => notification.product_id === product.id,
+  );
+  const inAlert = product.track_stock && product.stock <= product.min_stock;
+
+  if (inAlert) {
+    const severity: NotificationSeverity = product.stock <= 0 ? "out" : "low";
+    if (!existing) {
+      state.notifications.push({
+        id: ++state.counters.notification,
+        product_id: product.id,
+        product_name: product.name,
+        unit: product.sale_unit,
+        severity,
+        status: "active",
+        read: false,
+        stock: product.stock,
+        min_stock: product.min_stock,
+        triggered_at: now,
+        resolved_at: null,
+        recovered: false,
+        times_triggered: 1,
+      });
+      return;
+    }
+
+    existing.product_name = product.name;
+    existing.unit = product.sale_unit;
+    existing.stock = product.stock;
+    existing.min_stock = product.min_stock;
+
+    if (existing.status === "active") {
+      existing.severity = severity;
+      return;
+    }
+
+    if (existing.recovered) {
+      existing.status = "active";
+      existing.read = false;
+      existing.severity = severity;
+      existing.triggered_at = now;
+      existing.resolved_at = null;
+      existing.recovered = false;
+      existing.times_triggered += 1;
+    }
+    return;
+  }
+
+  if (!existing) return;
+  existing.product_name = product.name;
+  existing.unit = product.sale_unit;
+  existing.stock = product.stock;
+  existing.min_stock = product.min_stock;
+  if (existing.status === "active") {
+    existing.status = "resolved";
+    existing.resolved_at = now;
+  }
+  existing.recovered = true;
+}
+
+function syncNotificationsForProducts(
+  state: MockState,
+  productIds: Iterable<number>,
+  now: string,
+): void {
+  for (const productId of productIds) {
+    const product = state.products.find((item) => item.id === productId);
+    if (product) syncNotificationForProduct(state, product, now);
+  }
 }
 
 function findProduct(state: MockState, id: number): Product {
@@ -649,7 +765,9 @@ export function adjustProductStock(productId: number, delta: number): Product {
     );
   }
   product.stock = Math.max(0, nextStock);
-  product.updated_at = toApiDateTime(new Date());
+  const now = toApiDateTime(new Date());
+  product.updated_at = now;
+  syncNotificationForProduct(state, product, now);
   persist(state);
   return product;
 }
@@ -697,6 +815,7 @@ export function createProduct(input: ProductInput): Product {
     sale_unit: saleUnit,
   };
   state.products.push(product);
+  syncNotificationForProduct(state, product, now);
   persist(state);
   return product;
 }
@@ -752,7 +871,9 @@ export function updateProduct(id: number, input: ProductInput): Product {
   product.price = price;
   product.sale_unit = saleUnit;
   product.expiration_date = validateExpiration(input.expiration_date);
-  product.updated_at = toApiDateTime(new Date());
+  const now = toApiDateTime(new Date());
+  product.updated_at = now;
+  syncNotificationForProduct(state, product, now);
 
   persist(state);
   return product;
@@ -1058,6 +1179,11 @@ export function createSale(input: SaleInput): CreateSaleResult {
 
   deductStock(state, prepared);
   applyCredit(state, payment);
+  syncNotificationsForProducts(
+    state,
+    prepared.quantityByProduct.keys(),
+    toApiDateTime(new Date()),
+  );
 
   const sale: Sale = {
     id: ++state.counters.sale,
@@ -1165,6 +1291,14 @@ export function updateSale(id: number, input: SaleInput): Sale {
   // 4. Aplicar la nueva venta.
   deductStock(state, prepared);
   applyCredit(state, payment);
+  const affectedProductIds = new Set<number>();
+  for (const item of oldSale.products) affectedProductIds.add(item.item_id);
+  for (const item of prepared.lines) affectedProductIds.add(item.item_id);
+  syncNotificationsForProducts(
+    state,
+    affectedProductIds,
+    toApiDateTime(new Date()),
+  );
 
   const updated: Sale = {
     ...oldSale,
@@ -1220,6 +1354,154 @@ export function changePassword(input: ChangePasswordInput): BasicResult {
   state.profile.password = input.new_password;
   persist(state);
   return { ok: true, message: "Contraseña actualizada correctamente" };
+}
+
+export function listNotifications(): { data: StockNotification[] } {
+  const state = loadState();
+  const data = [...state.notifications].sort((a, b) => {
+    if (a.status !== b.status) return a.status === "active" ? -1 : 1;
+    if (a.read !== b.read) return a.read ? 1 : -1;
+    if (a.triggered_at === b.triggered_at) return b.id - a.id;
+    return a.triggered_at < b.triggered_at ? 1 : -1;
+  });
+  return { data };
+}
+
+function findNotification(state: MockState, id: number): StockNotification {
+  const notification = state.notifications.find((item) => item.id === id);
+  if (!notification) invalid("Notificación no encontrada", 404);
+  return notification;
+}
+
+export function markNotificationRead(id: number, read: boolean): StockNotification {
+  const state = cloneState();
+  const notification = findNotification(state, id);
+  if (notification.read !== read) {
+    notification.read = read;
+    persist(state);
+  }
+  return notification;
+}
+
+export function markAllNotificationsRead(): BasicResult {
+  const state = cloneState();
+  let updated = 0;
+  for (const notification of state.notifications) {
+    if (!notification.read) {
+      notification.read = true;
+      updated += 1;
+    }
+  }
+  if (updated > 0) persist(state);
+  return {
+    ok: true,
+    message:
+      updated > 0
+        ? `${updated} ${updated === 1 ? "notificación marcada" : "notificaciones marcadas"} como leídas.`
+        : "No había notificaciones sin leer.",
+  };
+}
+
+export function resolveNotification(id: number): StockNotification {
+  const state = cloneState();
+  const notification = findNotification(state, id);
+  if (notification.status !== "resolved") {
+    notification.status = "resolved";
+    notification.read = true;
+    notification.resolved_at = toApiDateTime(new Date());
+    persist(state);
+  }
+  return notification;
+}
+
+export function exportProductsCsv(): string {
+  const state = loadState();
+  const rows = [...state.products].sort((a, b) =>
+    a.name.localeCompare(b.name, "es"),
+  );
+  return productsToCsv(rows);
+}
+
+export function importProductsCsv(csvText: string): CsvImportResult {
+  const state = cloneState();
+  const preview = parseProductsCsv(csvText, {
+    existingBarcodes: state.products.map((product) => product.barcode),
+  });
+  if (preview.fatalError) invalid(preview.fatalError);
+
+  const errors: CsvImportError[] = [];
+  let imported = 0;
+  const now = toApiDateTime(new Date());
+  const reservedBarcodes = preview.rows
+    .map((row) => row.barcode.trim())
+    .filter(Boolean);
+
+  for (const row of preview.rows) {
+    if (
+      !row.valid ||
+      row.unit == null ||
+      row.price == null ||
+      row.stock == null ||
+      row.minStock == null
+    ) {
+      errors.push({
+        row: row.row,
+        message: row.errors.join(" ") || "La fila no es válida.",
+      });
+      continue;
+    }
+
+    let barcode = row.barcode.trim();
+    if (barcode) {
+      if (
+        state.products.some(
+          (product) => product.barcode.toLowerCase() === barcode.toLowerCase(),
+        )
+      ) {
+        errors.push({
+          row: row.row,
+          message: "Ya existe un producto con ese código de barras.",
+        });
+        continue;
+      }
+    } else {
+      barcode = nextGeneratedBarcode([
+        ...state.products.map((product) => product.barcode),
+        ...reservedBarcodes,
+      ]);
+    }
+
+    const stock = validateStockNumber(row.stock, row.unit, "El stock");
+    const minStock = validateStockNumber(row.minStock, row.unit, "El stock mínimo");
+    const product: Product = {
+      id: ++state.counters.product,
+      barcode,
+      name: row.name.trim(),
+      description: row.description.trim(),
+      stock,
+      min_stock: minStock,
+      price: round2(row.price),
+      status: 1,
+      expiration_date: row.expiration,
+      created_at: now,
+      updated_at: now,
+      track_stock: true,
+      allow_custom_price: false,
+      sale_unit: row.unit,
+    };
+    state.products.push(product);
+    syncNotificationForProduct(state, product, now);
+    imported += 1;
+  }
+
+  if (imported > 0) persist(state);
+  return {
+    ok: true,
+    total: preview.rows.length,
+    imported,
+    skipped: preview.rows.length - imported,
+    errors,
+  };
 }
 
 export function resetMockData(): MockState {

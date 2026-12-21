@@ -183,3 +183,34 @@ export interface BasicResult {
   ok: boolean;
   message?: string;
 }
+
+export type NotificationSeverity = "low" | "out";
+
+export interface StockNotification {
+  id: number;
+  product_id: number;
+  product_name: string;
+  unit: SaleUnit;
+  severity: NotificationSeverity;
+  status: "active" | "resolved";
+  read: boolean;
+  stock: number;
+  min_stock: number;
+  triggered_at: string;
+  resolved_at: string | null;
+  recovered: boolean;
+  times_triggered: number;
+}
+
+export interface CsvImportError {
+  row: number;
+  message: string;
+}
+
+export interface CsvImportResult {
+  ok: boolean;
+  total: number;
+  imported: number;
+  skipped: number;
+  errors: CsvImportError[];
+}

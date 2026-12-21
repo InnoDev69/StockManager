@@ -101,6 +101,8 @@ export default function SettingsPage() {
       errors.next = "Ingresá una nueva contraseña.";
     } else if (newPassword.length < 6) {
       errors.next = "La nueva contraseña debe tener al menos 6 caracteres.";
+    } else if (currentPassword && newPassword === currentPassword) {
+      errors.next = "La nueva contraseña debe ser distinta a la actual.";
     }
     if (!confirmPassword) {
       errors.confirm = "Repetí la nueva contraseña.";
@@ -295,7 +297,7 @@ export default function SettingsPage() {
                   <FieldError>{passwordErrors.current}</FieldError>
                 ) : (
                   <FieldDescription>
-                    Demo: la contraseña actual es{" "}
+                    En la demo, la contraseña inicial es{" "}
                     <code className="font-mono text-foreground">
                       stockly123
                     </code>

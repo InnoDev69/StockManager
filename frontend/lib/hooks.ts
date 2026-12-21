@@ -9,6 +9,7 @@ import {
   getProfile,
   getSale,
   listCustomers,
+  listNotifications,
   listProducts,
   listSales,
   subscribeToDataVersion,
@@ -64,4 +65,9 @@ export function useCustomerHistory(customerId: number | null) {
 export function useProfile() {
   const version = useDataVersion();
   return useSWR(["profile", version], getProfile);
+}
+
+export function useNotifications() {
+  const version = useDataVersion();
+  return useSWR(["notifications", version], listNotifications);
 }

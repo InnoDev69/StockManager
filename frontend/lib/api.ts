@@ -6,6 +6,7 @@ import type {
   BasicResult,
   ChangePasswordInput,
   CreateSaleResult,
+  CsvImportResult,
   Customer,
   CustomerHistory,
   CustomerInput,
@@ -17,6 +18,7 @@ import type {
   Sale,
   SaleInput,
   SaleQuery,
+  StockNotification,
   UpdateCustomerInput,
   UpdateProfileInput,
 } from "@/lib/types";
@@ -386,6 +388,85 @@ export async function changePassword(input: ChangePasswordInput): Promise<BasicR
     method: "PUT",
     body: jsonBody(input),
   });
+}
+
+export async function listNotifications(): Promise<{ data: StockNotification[] }> {
+  if (USE_MOCK) return mockDb.listNotifications();
+  return request<{ data: StockNotification[] }>("/api/notifications");
+}
+
+export async function markNotificationRead(
+  id: number,
+  read: boolean,
+): Promise<StockNotification> {
+  if (USE_MOCK) {
+    const notification = mockDb.markNotificationRead(id, read);
+    notifyDataChanged();
+    return notification;
+  }
+  const result = await request<StockNotification>(`/api/notifications/${id}/read`, {
+    method: "PUT",
+    body: jsonBody({ read }),
+  });
+  notifyDataChanged();
+  return result;
+}
+
+export async function markAllNotificationsRead(): Promise<BasicResult> {
+  if (USE_MOCK) {
+    const result = mockDb.markAllNotificationsRead();
+    notifyDataChanged();
+    return result;
+  }
+  const result = await request<BasicResult>("/api/notifications/read-all", {
+    method: "PUT",
+  });
+  notifyDataChanged();
+  return result;
+}
+
+export async function resolveNotification(id: number): Promise<StockNotification> {
+  if (USE_MOCK) {
+    const notification = mockDb.resolveNotification(id);
+    notifyDataChanged();
+    return notification;
+  }
+  const result = await request<StockNotification>(`/api/notifications/${id}/resolve`, {
+    method: "PUT",
+  });
+  notifyDataChanged();
+  return result;
+}
+
+export async function exportProductsCsv(): Promise<string> {
+  if (USE_MOCK) return mockDb.exportProductsCsv();
+  let response: Response;
+  try {
+    response = await fetch(endpoint("/api/products/export"), {
+      credentials: "same-origin",
+      headers: { Accept: "text/csv" },
+    });
+  } catch {
+    throw new ApiError("No se pudo conectar con el servidor. Intentá nuevamente.");
+  }
+  if (!response.ok) {
+    throw new ApiError("No se pudo exportar el inventario.");
+  }
+  return response.text();
+}
+
+export async function importProductsCsv(csvText: string): Promise<CsvImportResult> {
+  if (USE_MOCK) {
+    const result = mockDb.importProductsCsv(csvText);
+    if (result.imported > 0) notifyDataChanged();
+    return result;
+  }
+  const result = await request<CsvImportResult>("/api/products/import", {
+    method: "POST",
+    body: jsonBody({ csv: csvText }),
+  });
+  notifyDataChanged();
+  return result;
 }
 
 export async function resetDemoData(): Promise<void> {
