@@ -5,13 +5,17 @@ import useSWR from "swr";
 import {
   getCustomerHistory,
   getDataVersion,
+  getLicenseInfo,
   getProduct,
   getProfile,
   getSale,
+  listChangelog,
   listCustomers,
   listNotifications,
+  listPendingRegistrations,
   listProducts,
   listSales,
+  listUsers,
   subscribeToDataVersion,
 } from "@/lib/api";
 import type { ProductQuery, SaleQuery } from "@/lib/types";
@@ -70,4 +74,23 @@ export function useProfile() {
 export function useNotifications() {
   const version = useDataVersion();
   return useSWR(["notifications", version], listNotifications);
+}
+
+export function useUsers() {
+  const version = useDataVersion();
+  return useSWR(["users", version], listUsers);
+}
+
+export function usePendingRegistrations() {
+  const version = useDataVersion();
+  return useSWR(["pending-registrations", version], listPendingRegistrations);
+}
+
+export function useChangelog() {
+  return useSWR("changelog", listChangelog);
+}
+
+export function useLicenseInfo() {
+  const version = useDataVersion();
+  return useSWR(["license-info", version], getLicenseInfo);
 }

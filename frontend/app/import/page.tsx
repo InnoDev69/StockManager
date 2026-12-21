@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import Link from "next/link";
 import {
   CircleCheckIcon,
   DownloadIcon,
@@ -15,7 +16,7 @@ import { PageHeader } from "@/components/page-header";
 import { UnitBadge } from "@/components/shared/status-badges";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -206,16 +207,28 @@ export default function ImportPage() {
               ? "Todavía no hay productos para exportar."
               : `${products.length} ${products.length === 1 ? "producto listo" : "productos listos"} para exportar.`}
           </p>
-          <Button
-            type="button"
-            size="lg"
-            className="h-10 shrink-0 gap-2 px-4"
-            onClick={() => void handleExport()}
-            disabled={exporting}
-          >
-            <DownloadIcon data-icon="inline-start" />
-            {exporting ? "Exportando…" : "Exportar CSV"}
-          </Button>
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
+            <Link
+              href="/products/export-view"
+              className={cn(
+                buttonVariants({ variant: "outline", size: "lg" }),
+                "h-10 gap-2 border-line-strong bg-glass px-4",
+              )}
+            >
+              <FileSpreadsheetIcon data-icon="inline-start" />
+              Vista previa de exportación
+            </Link>
+            <Button
+              type="button"
+              size="lg"
+              className="h-10 shrink-0 gap-2 px-4"
+              onClick={() => void handleExport()}
+              disabled={exporting}
+            >
+              <DownloadIcon data-icon="inline-start" />
+              {exporting ? "Exportando…" : "Exportar CSV"}
+            </Button>
+          </div>
         </CardContent>
       </Card>
 

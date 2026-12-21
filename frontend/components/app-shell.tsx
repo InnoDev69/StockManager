@@ -8,10 +8,12 @@ import {
   BellIcon,
   BoxesIcon,
   ChartColumnIcon,
+  ChevronDownIcon,
   CircleHelpIcon,
   FileUpIcon,
   HandCoinsIcon,
   LayoutDashboardIcon,
+  LogOutIcon,
   MenuIcon,
   PackageIcon,
   PackagePlusIcon,
@@ -20,8 +22,17 @@ import {
   ReceiptTextIcon,
   SettingsIcon,
   ShoppingCartIcon,
+  SparklesIcon,
+  UsersIcon,
 } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
   Sheet,
   SheetContent,
@@ -55,13 +66,139 @@ const NAV_ITEMS: NavItem[] = [
   { label: "Importar CSV", href: "/import", icon: FileUpIcon },
   { label: "Reportes", href: "/metrics", icon: ChartColumnIcon },
   { label: "Notificaciones", href: "/notifications", icon: BellIcon },
+  { label: "Administración", href: "/users", icon: UsersIcon },
   { label: "Configuración", href: "/settings", icon: SettingsIcon },
   { label: "Ayuda", href: "/help", icon: CircleHelpIcon },
+];
+
+const ROUTE_LABELS: Array<{ href: string; label: string }> = [
+  { href: "/changelog", label: "Novedades" },
+  { href: "/products/export-view", label: "Exportar productos" },
 ];
 
 function isItemActive(item: NavItem, pathname: string): boolean {
   if (item.exact) return pathname === item.href;
   return pathname === item.href || pathname.startsWith(`${item.href}/`);
+}
+
+function getPageLabel(pathname: string): string {
+  const extra = ROUTE_LABELS.find(
+    (route) =>
+      pathname === route.href || pathname.startsWith(`${route.href}/`),
+  );
+  if (extra) return extra.label;
+  const item = NAV_ITEMS.find((nav) => isItemActive(nav, pathname));
+  return item?.label ?? "Dashboard";
+}
+
+interface UserMenuProps {
+  userName: string;
+  userRole: string;
+  initials: string;
+  variant: "header" | "sidebar" | "collapsed";
+  onNavigate?: () => void;
+}
+
+function UserMenu({
+  userName,
+  userRole,
+  initials,
+  variant,
+  onNavigate,
+}: UserMenuProps) {
+  const triggerClass =
+    variant === "sidebar"
+      ? "flex w-full min-w-0 items-center gap-2.5 rounded-lg border border-border bg-glass px-2.5 py-2 text-left transition-colors outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-ring"
+      : variant === "collapsed"
+        ? "flex size-9 items-center justify-center rounded-full bg-primary/20 text-xs font-semibold text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        : "flex min-w-0 items-center gap-2 rounded-lg border border-border bg-glass py-1 pr-2 pl-1.5 transition-colors outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-ring";
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        render={
+          <button
+            type="button"
+            aria-label={`Menú de usuario: ${userName}, ${userRole}`}
+            className={triggerClass}
+          />
+        }
+      >
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/20 text-xs font-semibold text-foreground">
+          {initials}
+        </span>
+        {variant === "sidebar" ? (
+          <>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-sm font-medium text-foreground">
+                {userName}
+              </span>
+              <span className="block truncate text-xs text-muted-foreground">
+                {userRole}
+              </span>
+            </span>
+            <ChevronDownIcon
+              className="size-4 shrink-0 text-muted-foreground"
+              aria-hidden
+            />
+          </>
+        ) : null}
+        {variant === "header" ? (
+          <>
+            <span className="hidden min-w-0 text-sm font-medium whitespace-nowrap text-foreground sm:block">
+              {userName}
+            </span>
+            <ChevronDownIcon
+              className="size-4 shrink-0 text-muted-foreground"
+              aria-hidden
+            />
+          </>
+        ) : null}
+      </DropdownMenuTrigger>
+      <DropdownMenuContent
+        align={variant === "header" ? "end" : "start"}
+        side={variant === "header" ? "bottom" : "top"}
+        sideOffset={6}
+        className="w-64 min-w-64 border border-border bg-popover p-1.5"
+      >
+        <div className="flex items-center gap-2.5 px-2 py-1.5">
+          <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/20 text-xs font-semibold text-foreground">
+            {initials}
+          </span>
+          <div className="min-w-0">
+            <p className="truncate text-sm font-medium text-foreground">
+              {userName}
+            </p>
+            <p className="truncate text-xs text-muted-foreground">{userRole}</p>
+          </div>
+        </div>
+        <DropdownMenuSeparator className="my-1.5" />
+        <DropdownMenuItem
+          render={<Link href="/changelog" onClick={onNavigate} />}
+          className="cursor-pointer gap-2 px-2 py-1.5"
+        >
+          <SparklesIcon aria-hidden />
+          Novedades
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          render={<Link href="/settings" onClick={onNavigate} />}
+          className="cursor-pointer gap-2 px-2 py-1.5"
+        >
+          <SettingsIcon aria-hidden />
+          Configuración
+        </DropdownMenuItem>
+        <DropdownMenuSeparator className="my-1.5" />
+        <DropdownMenuItem
+          variant="destructive"
+          render={<Link href="/login" onClick={onNavigate} />}
+          className="cursor-pointer gap-2 px-2 py-1.5"
+        >
+          <LogOutIcon aria-hidden />
+          Cerrar sesión
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
 }
 
 function getInitials(name: string): string {
@@ -301,37 +438,13 @@ function SidebarBody({
           collapsed && "flex justify-center p-2",
         )}
       >
-        {collapsed ? (
-          <Tooltip>
-            <TooltipTrigger
-              render={
-                <span
-                  className="flex size-9 items-center justify-center rounded-full bg-primary/20 text-xs font-semibold text-foreground"
-                  aria-label={`Usuario: ${userName}, ${userRole}`}
-                />
-              }
-            >
-              {initials}
-            </TooltipTrigger>
-            <TooltipContent side="right">
-              {userName} · {userRole}
-            </TooltipContent>
-          </Tooltip>
-        ) : (
-          <div className="flex min-w-0 items-center gap-2.5 rounded-lg border border-border bg-glass px-2.5 py-2">
-            <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/20 text-xs font-semibold text-foreground">
-              {initials}
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-sm font-medium text-foreground">
-                {userName}
-              </span>
-              <span className="block text-xs text-muted-foreground">
-                {userRole} · Sesión demo
-              </span>
-            </span>
-          </div>
-        )}
+        <UserMenu
+          userName={userName}
+          userRole={userRole}
+          initials={initials}
+          variant={collapsed ? "collapsed" : "sidebar"}
+          onNavigate={onNavigate}
+        />
       </div>
     </div>
   );
@@ -362,14 +475,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const userRole = profile?.role ?? "Administradora";
   const initials = getInitials(userName);
 
-  const activeItem =
-    NAV_ITEMS.find((item) => isItemActive(item, pathname)) ?? NAV_ITEMS[0];
-
   return (
     <div className="min-h-dvh bg-background">
       <aside
         className={cn(
-          "fixed inset-y-0 left-0 z-40 hidden border-r border-border bg-deep transition-[width] duration-200 lg:block",
+          "print-hide fixed inset-y-0 left-0 z-40 hidden border-r border-border bg-deep transition-[width] duration-200 lg:block",
           desktopCollapsed ? "w-[72px]" : "w-60",
         )}
       >
@@ -385,11 +495,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       <div
         className={cn(
-          "flex min-h-dvh min-w-0 flex-col transition-[padding] duration-200",
+          "print-shell flex min-h-dvh min-w-0 flex-col transition-[padding] duration-200",
           desktopCollapsed ? "lg:pl-[72px]" : "lg:pl-60",
         )}
       >
-        <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-2 border-b border-border bg-background/90 px-3 backdrop-blur sm:gap-3 sm:px-5 lg:px-6">
+        <header className="print-hide sticky top-0 z-30 flex h-14 shrink-0 items-center gap-2 border-b border-border bg-background/90 px-3 backdrop-blur sm:gap-3 sm:px-5 lg:px-6">
           <Button
             type="button"
             variant="ghost"
@@ -408,7 +518,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 /
               </span>
               <span className="min-w-0 font-medium text-foreground">
-                {activeItem.label}
+                {getPageLabel(pathname)}
               </span>
             </p>
           </div>
@@ -443,18 +553,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <TooltipContent>Notificaciones de stock</TooltipContent>
           </Tooltip>
 
-          <div className="flex min-w-0 items-center gap-2 rounded-lg border border-border bg-glass py-1 pr-2.5 pl-1.5">
-            <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary/20 text-xs font-semibold text-foreground">
-              {initials}
-            </span>
-            <span className="hidden min-w-0 text-sm font-medium whitespace-nowrap text-foreground sm:block">
-              {userName}
-            </span>
-          </div>
+          <UserMenu
+            userName={userName}
+            userRole={userRole}
+            initials={initials}
+            variant="header"
+          />
         </header>
 
         <main className="min-w-0 flex-1">
-          <div className="mx-auto w-full max-w-[1400px] min-w-0 px-3 py-4 sm:px-5 sm:py-6 lg:px-6">
+          <div className="print-area mx-auto w-full max-w-[1400px] min-w-0 px-3 py-4 sm:px-5 sm:py-6 lg:px-6">
             {children}
           </div>
         </main>

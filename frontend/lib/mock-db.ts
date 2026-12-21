@@ -10,9 +10,12 @@ import {
   toApiDateTime,
 } from "@/lib/format";
 import { validatePhoneInput } from "@/lib/phone";
+import { APP_VERSION } from "@/lib/version";
 import type {
+  AppUser,
   BasicResult,
   ChangePasswordInput,
+  ChangelogEntry,
   CreateSaleResult,
   Customer,
   CustomerHistory,
@@ -21,25 +24,46 @@ import type {
   CustomerPayment,
   CsvImportError,
   CsvImportResult,
+  LicenseInfo,
+  LoginInput,
+  LoginResult,
   NotificationSeverity,
   Paginated,
   PaymentMethod,
+  PendingRegistration,
   Product,
   ProductInput,
   ProductQuery,
   Profile,
+  RegistrationInput,
   Sale,
   SaleInput,
   SaleItem,
   SaleQuery,
   SaleUnit,
   StockNotification,
+  UpdateCheckResult,
   UpdateCustomerInput,
   UpdateProfileInput,
+  UserInput,
+  UserRole,
 } from "@/lib/types";
 
 const STORAGE_KEY = "stockly.mock.db.v1";
 const STORAGE_VERSION = 1;
+
+interface MockUserRecord extends AppUser {
+  password: string;
+}
+
+interface MockRegistrationRecord extends PendingRegistration {
+  password: string;
+  role: UserRole;
+}
+
+interface MockLicenseRecord {
+  key: string | null;
+}
 
 interface MockState {
   version: typeof STORAGE_VERSION;
@@ -49,14 +73,99 @@ interface MockState {
   customerPayments: CustomerPayment[];
   notifications: StockNotification[];
   profile: Profile & { password: string };
+  users: MockUserRecord[];
+  registrations: MockRegistrationRecord[];
+  license: MockLicenseRecord;
   counters: {
     product: number;
     sale: number;
     customer: number;
     payment: number;
     notification: number;
+    user: number;
+    registration: number;
   };
 }
+
+function createSeedUsers(createdAt: string): MockUserRecord[] {
+  return [
+    {
+      id: 1,
+      username: "admin",
+      email: "sofia@stockly.local",
+      role: "Administrador",
+      status: 1,
+      created_at: createdAt,
+      password: "stockly123",
+    },
+    {
+      id: 2,
+      username: "operador",
+      email: "martin@stockly.local",
+      role: "Operador",
+      status: 1,
+      created_at: createdAt,
+      password: "stockly123",
+    },
+  ];
+}
+
+function createSeedRegistrations(createdAt: string): MockRegistrationRecord[] {
+  return [
+    {
+      id: 1,
+      username: "laura_diaz",
+      email: "laura@stockly.local",
+      created_at: createdAt,
+      password: "laura123",
+      role: "Operador",
+    },
+  ];
+}
+
+const CHANGELOG_SEED: ChangelogEntry[] = [
+  {
+    version: "1.4.2",
+    date: "2026-12-10",
+    title: "Administración de usuarios, respaldos y licencias",
+    items: [
+      "Nueva sección de Administración de usuarios con aprobación y rechazo de solicitudes pendientes.",
+      "Respaldo y restauración completa de los datos en formato JSON desde Configuración.",
+      "Panel de licencia y búsqueda de actualizaciones con estado de versión instalada.",
+      "Vista previa de exportación del catálogo con impresión y descarga CSV.",
+    ],
+  },
+  {
+    version: "1.4.0",
+    date: "2026-11-02",
+    title: "Ventas por kilogramo y control de stock decimal",
+    items: [
+      "Los productos por kilogramo conservan hasta tres decimales en stock, ventas y exportaciones.",
+      "Alertas de stock bajo y sin stock con notificaciones por producto.",
+      "Escaneo de códigos de barras para ajustar stock y vender más rápido.",
+    ],
+  },
+  {
+    version: "1.3.0",
+    date: "2026-09-15",
+    title: "Fiados y pagos de clientes",
+    items: [
+      "Cuenta corriente por cliente con historial de compras y pagos.",
+      "Registro de pagos parciales y cálculo automático del saldo pendiente.",
+      "Límite de crédito opcional por cliente.",
+    ],
+  },
+  {
+    version: "1.2.0",
+    date: "2026-07-21",
+    title: "Importación y exportación CSV",
+    items: [
+      "Importación masiva de productos con vista previa y validación fila por fila.",
+      "Exportación del inventario completo con cantidades exactas por unidad o kilogramo.",
+      "Plantilla CSV de ejemplo lista para descargar.",
+    ],
+  },
+];
 
 const PRODUCTS_SEED: Array<
   Omit<Product, "id" | "created_at" | "updated_at" | "status" | "track_stock" | "allow_custom_price"> & {
@@ -401,6 +510,11 @@ function createSeedState(): MockState {
     buildSeedSale(products, customers, definition),
   );
 
+  const users = createSeedUsers(createdAt);
+  const registrations = createSeedRegistrations(
+    toApiDateTime(dateAt(now, -1, 11, 30)),
+  );
+
   const state: MockState = {
     version: STORAGE_VERSION,
     products,
@@ -416,12 +530,17 @@ function createSeedState(): MockState {
       role: "Administradora",
       password: "stockly123",
     },
+    users,
+    registrations,
+    license: { key: null },
     counters: {
       product: products.length,
       sale: sales.length,
       customer: customers.length,
       payment: 0,
       notification: 0,
+      user: users.length,
+      registration: registrations.length,
     },
   };
 
@@ -471,13 +590,39 @@ function loadState(): MockState {
             typeof parsed.counters.notification === "number"
               ? parsed.counters.notification
               : parsed.notifications.reduce((max, n) => Math.max(max, n.id), 0);
+          let needsPersist = needsNotificationSync;
+          const migrationStamp = toApiDateTime(new Date());
           if (needsNotificationSync) {
-            const stamp = toApiDateTime(new Date());
             for (const product of parsed.products) {
-              syncNotificationForProduct(parsed, product, stamp);
+              syncNotificationForProduct(parsed, product, migrationStamp);
             }
-            persist(parsed);
           }
+          if (!Array.isArray(parsed.users)) {
+            parsed.users = createSeedUsers(
+              parsed.products[0]?.created_at ?? migrationStamp,
+            );
+            needsPersist = true;
+          }
+          parsed.counters.user =
+            typeof parsed.counters.user === "number"
+              ? parsed.counters.user
+              : parsed.users.reduce((max, user) => Math.max(max, user.id), 0);
+          if (!Array.isArray(parsed.registrations)) {
+            parsed.registrations = [];
+            needsPersist = true;
+          }
+          parsed.counters.registration =
+            typeof parsed.counters.registration === "number"
+              ? parsed.counters.registration
+              : parsed.registrations.reduce(
+                  (max, registration) => Math.max(max, registration.id),
+                  0,
+                );
+          if (!parsed.license || typeof parsed.license !== "object") {
+            parsed.license = { key: null };
+            needsPersist = true;
+          }
+          if (needsPersist) persist(parsed);
           memoryState = parsed;
           return parsed;
         }
@@ -1502,6 +1647,439 @@ export function importProductsCsv(csvText: string): CsvImportResult {
     skipped: preview.rows.length - imported,
     errors,
   };
+}
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function stripUser(user: MockUserRecord): AppUser {
+  return {
+    id: user.id,
+    username: user.username,
+    email: user.email,
+    role: user.role,
+    status: user.status,
+    created_at: user.created_at,
+  };
+}
+
+function stripRegistration(
+  registration: MockRegistrationRecord,
+): PendingRegistration {
+  return {
+    id: registration.id,
+    username: registration.username,
+    email: registration.email,
+    created_at: registration.created_at,
+  };
+}
+
+function isUserRole(value: unknown): value is UserRole {
+  return value === "Administrador" || value === "Operador";
+}
+
+function validateUsernameInput(value: string): string {
+  const username = value.trim();
+  if (!username) invalid("Ingresá un nombre de usuario.");
+  if (username.length < 3) {
+    invalid("El nombre de usuario debe tener al menos 3 caracteres.");
+  }
+  if (username.length > 50) invalid("El nombre de usuario es demasiado largo.");
+  return username;
+}
+
+function validateEmailInput(value: string): string {
+  const email = value.trim();
+  if (!email) invalid("Ingresá un correo electrónico.");
+  if (!EMAIL_RE.test(email)) invalid("Ingresá un correo electrónico válido.");
+  return email;
+}
+
+function validatePasswordInput(value: string): string {
+  if (!value || value.length < 6) {
+    invalid("La contraseña debe tener al menos 6 caracteres.");
+  }
+  return value;
+}
+
+export function listUsers(): { data: AppUser[] } {
+  const state = loadState();
+  return {
+    data: [...state.users].sort((a, b) => a.id - b.id).map(stripUser),
+  };
+}
+
+export function createUser(input: UserInput): AppUser {
+  const state = cloneState();
+  const username = validateUsernameInput(input.username);
+  const email = validateEmailInput(input.email);
+  if (!isUserRole(input.role)) invalid("El rol seleccionado no es válido.");
+  const password = validatePasswordInput(input.password ?? "");
+  if (
+    state.users.some(
+      (user) => user.username.toLowerCase() === username.toLowerCase(),
+    )
+  ) {
+    invalid("Este usuario ya existe.", 409);
+  }
+  if (
+    state.users.some((user) => user.email.toLowerCase() === email.toLowerCase())
+  ) {
+    invalid("El correo ya está registrado.", 409);
+  }
+  const user: MockUserRecord = {
+    id: ++state.counters.user,
+    username,
+    email,
+    role: input.role,
+    status: input.status === 0 ? 0 : 1,
+    created_at: toApiDateTime(new Date()),
+    password,
+  };
+  state.users.push(user);
+  persist(state);
+  return stripUser(user);
+}
+
+export function updateUser(
+  id: number,
+  input: Partial<UserInput>,
+): AppUser {
+  const state = cloneState();
+  const user = state.users.find((item) => item.id === id);
+  if (!user) invalid("Usuario no encontrado", 404);
+
+  if (input.username !== undefined) {
+    const username = validateUsernameInput(input.username);
+    if (
+      state.users.some(
+        (item) =>
+          item.id !== id &&
+          item.username.toLowerCase() === username.toLowerCase(),
+      )
+    ) {
+      invalid("Este usuario ya existe.", 409);
+    }
+    user.username = username;
+  }
+  if (input.email !== undefined) {
+    const email = validateEmailInput(input.email);
+    if (
+      state.users.some(
+        (item) =>
+          item.id !== id && item.email.toLowerCase() === email.toLowerCase(),
+      )
+    ) {
+      invalid("El correo ya está registrado.", 409);
+    }
+    user.email = email;
+  }
+  if (input.role !== undefined) {
+    if (!isUserRole(input.role)) invalid("El rol seleccionado no es válido.");
+    user.role = input.role;
+  }
+  if (input.status !== undefined) {
+    user.status = input.status === 0 ? 0 : 1;
+  }
+  if (input.password) {
+    user.password = validatePasswordInput(input.password);
+  }
+  persist(state);
+  return stripUser(user);
+}
+
+export function deleteUser(id: number): BasicResult {
+  const state = cloneState();
+  const index = state.users.findIndex((item) => item.id === id);
+  if (index === -1) invalid("Usuario no encontrado", 404);
+  if (id === state.profile.id) {
+    invalid("No podés eliminar tu propio usuario.");
+  }
+  state.users.splice(index, 1);
+  persist(state);
+  return { ok: true, message: "Usuario eliminado correctamente." };
+}
+
+export function resetUserPassword(
+  id: number,
+  password: string,
+): BasicResult {
+  const state = cloneState();
+  const user = state.users.find((item) => item.id === id);
+  if (!user) invalid("Usuario no encontrado", 404);
+  user.password = validatePasswordInput(password);
+  persist(state);
+  return {
+    ok: true,
+    message: `Contraseña de ${user.username} actualizada correctamente.`,
+  };
+}
+
+export function listPendingRegistrations(): { data: PendingRegistration[] } {
+  const state = loadState();
+  return {
+    data: [...state.registrations]
+      .sort((a, b) => b.id - a.id)
+      .map(stripRegistration),
+  };
+}
+
+export function submitRegistration(input: RegistrationInput): BasicResult {
+  const state = cloneState();
+  const username = validateUsernameInput(input.username);
+  const email = validateEmailInput(input.email);
+  const password = validatePasswordInput(input.password);
+  if (input.confirm_password !== input.password) {
+    invalid("Las contraseñas no coinciden.");
+  }
+  if (
+    state.users.some(
+      (user) => user.username.toLowerCase() === username.toLowerCase(),
+    )
+  ) {
+    invalid("Este usuario ya existe.", 409);
+  }
+  if (
+    state.users.some((user) => user.email.toLowerCase() === email.toLowerCase())
+  ) {
+    invalid("El correo ya está registrado.", 409);
+  }
+  if (
+    state.registrations.some(
+      (registration) =>
+        registration.username.toLowerCase() === username.toLowerCase(),
+    )
+  ) {
+    invalid("Ya existe una solicitud pendiente con ese usuario.", 409);
+  }
+  if (
+    state.registrations.some(
+      (registration) =>
+        registration.email.toLowerCase() === email.toLowerCase(),
+    )
+  ) {
+    invalid("Ya existe una solicitud pendiente con ese correo.", 409);
+  }
+  state.registrations.push({
+    id: ++state.counters.registration,
+    username,
+    email,
+    created_at: toApiDateTime(new Date()),
+    password,
+    role: "Operador",
+  });
+  persist(state);
+  return {
+    ok: true,
+    message:
+      "Solicitud enviada. Un administrador debe aprobar tu cuenta antes de que puedas iniciar sesión.",
+  };
+}
+
+export function approvePendingRegistration(id: number): AppUser {
+  const state = cloneState();
+  const index = state.registrations.findIndex((item) => item.id === id);
+  if (index === -1) invalid("Solicitud no encontrada", 404);
+  const registration = state.registrations[index];
+  if (
+    state.users.some(
+      (user) =>
+        user.username.toLowerCase() === registration.username.toLowerCase(),
+    )
+  ) {
+    invalid("Ya existe un usuario con ese nombre.");
+  }
+  if (
+    state.users.some(
+      (user) =>
+        user.email.toLowerCase() === registration.email.toLowerCase(),
+    )
+  ) {
+    invalid("Ya existe un usuario con ese correo.");
+  }
+  const user: MockUserRecord = {
+    id: ++state.counters.user,
+    username: registration.username,
+    email: registration.email,
+    role: registration.role ?? "Operador",
+    status: 1,
+    created_at: toApiDateTime(new Date()),
+    password: registration.password || "stockly123",
+  };
+  state.users.push(user);
+  state.registrations.splice(index, 1);
+  persist(state);
+  return stripUser(user);
+}
+
+export function rejectPendingRegistration(id: number): BasicResult {
+  const state = cloneState();
+  const index = state.registrations.findIndex((item) => item.id === id);
+  if (index === -1) invalid("Solicitud no encontrada", 404);
+  state.registrations.splice(index, 1);
+  persist(state);
+  return { ok: true, message: "Solicitud rechazada." };
+}
+
+export function login(input: LoginInput): LoginResult {
+  const identifier = input.username.trim().toLowerCase();
+  const state = loadState();
+  const user = state.users.find(
+    (item) =>
+      item.username.toLowerCase() === identifier ||
+      item.email.toLowerCase() === identifier,
+  );
+  if (!user || user.password !== input.password || user.status === 0) {
+    invalid("Credenciales inválidas.", 401);
+  }
+  return { ok: true, user: stripUser(user) };
+}
+
+export function requestPasswordReset(emailInput: string): BasicResult {
+  validateEmailInput(emailInput);
+  return {
+    ok: true,
+    message:
+      "Si el correo está registrado, vas a recibir un código para restablecer tu contraseña.",
+  };
+}
+
+export function listChangelog(): ChangelogEntry[] {
+  return CHANGELOG_SEED.map((entry) => ({
+    ...entry,
+    items: [...entry.items],
+  }));
+}
+
+export function getLicenseInfo(): LicenseInfo {
+  const state = loadState();
+  const key = state.license.key;
+  return {
+    app_version: APP_VERSION,
+    status: key ? "activa" : "demo",
+    key,
+    plan: key ? "Stockly Pro" : "Demostración",
+  };
+}
+
+export function saveLicenseKey(keyInput: string): LicenseInfo {
+  const state = cloneState();
+  const key = keyInput.trim();
+  if (!key) invalid("Ingresá una clave de licencia.");
+  if (key.length < 8) {
+    invalid("La clave de licencia debe tener al menos 8 caracteres.");
+  }
+  state.license.key = key;
+  persist(state);
+  return {
+    app_version: APP_VERSION,
+    status: "activa",
+    key,
+    plan: "Stockly Pro",
+  };
+}
+
+export function checkForUpdates(): UpdateCheckResult {
+  return {
+    current_version: APP_VERSION,
+    latest_version: APP_VERSION,
+    update_available: false,
+    message:
+      "Stockly está actualizado. No hay versiones nuevas disponibles.",
+    checked_at: toApiDateTime(new Date()),
+  };
+}
+
+export function exportBackupJson(): string {
+  const state = loadState();
+  return JSON.stringify(
+    {
+      app: "stockly",
+      format: 1,
+      exported_at: toApiDateTime(new Date()),
+      data: {
+        products: state.products,
+        sales: state.sales,
+        customers: state.customers,
+        customerPayments: state.customerPayments,
+        notifications: state.notifications,
+        profile: state.profile,
+        users: state.users,
+        registrations: state.registrations,
+        license: state.license,
+        counters: state.counters,
+      },
+    },
+    null,
+    2,
+  );
+}
+
+export function restoreBackupJson(jsonText: string): BasicResult {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(jsonText);
+  } catch {
+    invalid("El archivo no contiene un JSON válido.");
+  }
+  const record = parsed as Record<string, unknown> | null;
+  const rawData =
+    record && typeof record === "object" && "data" in record
+      ? (record.data as Record<string, unknown> | null)
+      : record;
+  if (
+    !rawData ||
+    typeof rawData !== "object" ||
+    !Array.isArray(rawData.products) ||
+    !Array.isArray(rawData.sales) ||
+    !Array.isArray(rawData.customers) ||
+    !rawData.profile ||
+    !rawData.counters
+  ) {
+    invalid("El archivo no es un respaldo válido de Stockly.");
+  }
+
+  const rawCounters = rawData.counters as Partial<MockState["counters"]>;
+  const users = Array.isArray(rawData.users)
+    ? (rawData.users as MockUserRecord[])
+    : createSeedUsers(toApiDateTime(new Date()));
+  const registrations = Array.isArray(rawData.registrations)
+    ? (rawData.registrations as MockRegistrationRecord[])
+    : [];
+  const restored: MockState = {
+    version: STORAGE_VERSION,
+    products: rawData.products as Product[],
+    sales: rawData.sales as Sale[],
+    customers: rawData.customers as Customer[],
+    customerPayments: Array.isArray(rawData.customerPayments)
+      ? (rawData.customerPayments as CustomerPayment[])
+      : [],
+    notifications: Array.isArray(rawData.notifications)
+      ? (rawData.notifications as StockNotification[])
+      : [],
+    profile: rawData.profile as MockState["profile"],
+    users,
+    registrations,
+    license:
+      rawData.license && typeof rawData.license === "object"
+        ? (rawData.license as MockLicenseRecord)
+        : { key: null },
+    counters: {
+      product: rawCounters.product ?? (rawData.products as Product[]).length,
+      sale: rawCounters.sale ?? (rawData.sales as Sale[]).length,
+      customer:
+        rawCounters.customer ?? (rawData.customers as Customer[]).length,
+      payment: rawCounters.payment ?? 0,
+      notification: rawCounters.notification ?? 0,
+      user:
+        rawCounters.user ??
+        users.reduce((max, user) => Math.max(max, user.id), 0),
+      registration:
+        rawCounters.registration ??
+        registrations.reduce((max, item) => Math.max(max, item.id), 0),
+    },
+  };
+  persist(restored);
+  return { ok: true, message: "Respaldo restaurado correctamente." };
 }
 
 export function resetMockData(): MockState {

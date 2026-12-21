@@ -229,3 +229,79 @@
     appearance: textfield;
   }
 }
+
+.print-only {
+  display: none;
+}
+
+@media print {
+  @page {
+    margin: 12mm;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+    color: #0f1720 !important;
+  }
+
+  .print-hide {
+    display: none !important;
+  }
+
+  .print-only {
+    display: block !important;
+  }
+
+  .print-shell {
+    padding-left: 0 !important;
+  }
+
+  .print-area {
+    max-width: none !important;
+    padding: 0 !important;
+  }
+
+  .print-sheet {
+    overflow: visible !important;
+    border: 0 !important;
+    background: #ffffff !important;
+    color: #0f1720 !important;
+    box-shadow: none !important;
+  }
+
+  .print-sheet .print-table-wrap {
+    overflow: visible !important;
+  }
+
+  .print-sheet table {
+    width: 100% !important;
+    min-width: 0 !important;
+    border-collapse: collapse;
+    font-size: 11px;
+  }
+
+  .print-sheet thead {
+    background: #f1f5f9 !important;
+  }
+
+  .print-sheet th,
+  .print-sheet td {
+    border: 1px solid #cbd5e1 !important;
+    padding: 4px 6px !important;
+    background: transparent !important;
+    color: #0f1720 !important;
+    white-space: normal !important;
+  }
+
+  .print-sheet .text-foreground,
+  .print-sheet .text-muted-foreground {
+    color: #0f1720 !important;
+  }
+
+  .print-sheet [data-slot="badge"] {
+    border: 1px solid #cbd5e1 !important;
+    background: transparent !important;
+    color: #0f1720 !important;
+  }
+}

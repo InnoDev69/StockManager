@@ -214,3 +214,70 @@ export interface CsvImportResult {
   skipped: number;
   errors: CsvImportError[];
 }
+
+export type UserRole = "Administrador" | "Operador";
+
+export type UserStatus = 0 | 1;
+
+export interface AppUser {
+  id: number;
+  username: string;
+  email: string;
+  role: UserRole;
+  status: UserStatus;
+  created_at: string;
+}
+
+export interface UserInput {
+  username: string;
+  email: string;
+  password?: string;
+  role: UserRole;
+  status?: UserStatus;
+}
+
+export interface PendingRegistration {
+  id: number;
+  username: string;
+  email: string;
+  created_at: string;
+}
+
+export interface RegistrationInput {
+  username: string;
+  email: string;
+  password: string;
+  confirm_password: string;
+}
+
+export interface LoginInput {
+  username: string;
+  password: string;
+}
+
+export interface LoginResult {
+  ok: boolean;
+  user: AppUser;
+}
+
+export interface ChangelogEntry {
+  version: string;
+  date: string;
+  title: string;
+  items: string[];
+}
+
+export interface LicenseInfo {
+  app_version: string;
+  status: "demo" | "activa";
+  key: string | null;
+  plan: string;
+}
+
+export interface UpdateCheckResult {
+  current_version: string;
+  latest_version: string | null;
+  update_available: boolean;
+  message: string;
+  checked_at: string;
+}
