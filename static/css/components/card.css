@@ -1,0 +1,95 @@
+/* ============================================================
+   Stockly UI card component
+   Layer: components
+   Selectors are namespaced `.ui-*`; legacy `.card` stays untouched.
+   ============================================================ */
+
+@layer components {
+  .ui-card {
+    display: block;
+    padding: var(--ui-card-padding, var(--ui-card-size-padding, var(--ui-density-card-padding)));
+    background: var(--ui-card-bg);
+    color: var(--ui-card-fg);
+    border: var(--ui-card-border);
+    border-radius: var(--ui-card-radius);
+    box-shadow: var(--ui-card-shadow);
+  }
+
+  @media (min-width: 768px) {
+    .ui-card {
+      padding: var(--ui-card-padding, var(--ui-card-size-padding, var(--ui-density-card-padding-wide)));
+    }
+  }
+
+  .ui-card__header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--ui-card-header-gap);
+    margin-bottom: var(--ui-density-gap);
+  }
+
+  .ui-card__title {
+    margin: 0;
+    color: var(--ui-card-fg);
+    font-size: 1.125rem;
+    font-weight: 700;
+    line-height: 1.25;
+  }
+
+  .ui-card__subtitle,
+  .ui-card__meta {
+    margin: 0.25rem 0 0;
+    color: var(--ui-card-muted);
+    font-size: 0.88rem;
+    line-height: 1.45;
+  }
+
+  .ui-card__body {
+    color: var(--ui-card-fg);
+  }
+
+  .ui-card__footer {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--ui-density-gap);
+    margin-top: var(--ui-density-gap);
+    padding-top: var(--ui-density-gap);
+    border-top: 1px solid var(--border);
+  }
+
+  /* Variants: primary | ghost | success | warning | danger */
+  .ui-card--primary { --ui-card-accent: var(--brand); }
+  .ui-card--success { --ui-card-accent: var(--success); }
+  .ui-card--warning { --ui-card-accent: var(--warning); }
+  .ui-card--danger { --ui-card-accent: var(--danger); }
+
+  .ui-card--primary,
+  .ui-card--success,
+  .ui-card--warning,
+  .ui-card--danger {
+    border-left: 4px solid var(--ui-card-accent);
+  }
+
+  .ui-card--ghost {
+    background: transparent;
+    box-shadow: none;
+    border-color: var(--border);
+  }
+
+  /* Sizes: sm | md | lg */
+  .ui-card--sm {
+    --ui-card-size-padding: var(--ui-card-size-sm-padding);
+    --ui-card-radius: var(--ui-radius-md);
+  }
+
+  .ui-card--md {
+    --ui-card-size-padding: var(--ui-density-card-padding);
+  }
+
+  .ui-card--lg {
+    --ui-card-size-padding: var(--ui-card-size-lg-padding);
+    --ui-card-radius: var(--ui-radius-lg);
+  }
+}

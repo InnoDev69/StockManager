@@ -1,0 +1,114 @@
+/* ============================================================
+   Stockly UI table component
+   Layer: components
+   Selectors are namespaced `.ui-*`; legacy tables stay untouched.
+   ============================================================ */
+
+@layer components {
+  .ui-table-shell {
+    overflow: hidden;
+    background: var(--ui-table-bg);
+    border: 1px solid var(--ui-table-border-color);
+    border-radius: var(--ui-table-radius);
+  }
+
+  .ui-table-shell__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: var(--ui-density-card-padding);
+    border-bottom: 1px solid var(--ui-table-border-color);
+  }
+
+  .ui-table-shell__title {
+    margin: 0;
+    color: var(--ui-table-fg);
+    font-size: 1rem;
+    font-weight: 700;
+  }
+
+  .ui-table-shell__scroll {
+    overflow-x: auto;
+  }
+
+  .ui-table {
+    width: 100%;
+    border-collapse: collapse;
+    color: var(--ui-table-fg);
+    font-size: var(--ui-table-font-size, var(--ui-table-size-font-size, 0.9rem));
+  }
+
+  .ui-table th,
+  .ui-table td {
+    padding-block: var(--ui-table-cell-padding-block, var(--ui-table-size-cell-padding-block, var(--ui-density-table-cell-block)));
+    padding-inline: var(--ui-table-cell-padding-inline, var(--ui-table-size-cell-padding-inline, var(--ui-density-table-cell-inline)));
+    border-bottom: 1px solid var(--ui-table-border-color);
+    text-align: left;
+    vertical-align: middle;
+  }
+
+  .ui-table thead th {
+    background: var(--ui-table-header-bg);
+    color: var(--ui-table-header-fg);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .ui-table tbody tr:hover {
+    background: var(--ui-table-row-hover);
+  }
+
+  .ui-table tbody tr:last-child td {
+    border-bottom: 0;
+  }
+
+  /* Variants: primary | ghost | success | warning | danger */
+  .ui-table--primary {
+    --ui-table-header-fg: var(--brand);
+  }
+
+  .ui-table--ghost {
+    --ui-table-header-bg: transparent;
+  }
+
+  .ui-table--success {
+    --ui-table-header-fg: var(--success);
+  }
+
+  .ui-table--warning {
+    --ui-table-header-fg: var(--warning);
+  }
+
+  .ui-table--danger {
+    --ui-table-header-fg: var(--danger);
+  }
+
+  /* Sizes: sm | md | lg */
+  .ui-table--sm {
+    --ui-table-size-cell-padding-block: var(--ui-table-size-sm-cell-padding-block);
+    --ui-table-size-cell-padding-inline: var(--ui-table-size-sm-cell-padding-inline);
+    --ui-table-size-font-size: var(--ui-table-size-sm-font-size);
+  }
+
+  .ui-table--md {
+    --ui-table-size-cell-padding-block: var(--ui-density-table-cell-block);
+    --ui-table-size-cell-padding-inline: var(--ui-density-table-cell-inline);
+    --ui-table-size-font-size: var(--ui-table-size-md-font-size);
+  }
+
+  .ui-table--lg {
+    --ui-table-size-cell-padding-block: var(--ui-table-size-lg-cell-padding-block);
+    --ui-table-size-cell-padding-inline: var(--ui-table-size-lg-cell-padding-inline);
+    --ui-table-size-font-size: var(--ui-table-size-lg-font-size);
+  }
+
+  @media (max-width: 680px) {
+    .ui-table-shell__header {
+      align-items: flex-start;
+      flex-direction: column;
+    }
+  }
+}

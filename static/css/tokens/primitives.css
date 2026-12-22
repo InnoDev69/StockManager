@@ -1,0 +1,78 @@
+/* ============================================================
+   Stockly primitives — scales and raw palette values
+   Layer: primitives
+   ============================================================ */
+
+@layer primitives {
+  :root {
+    /* Typography */
+    --font-sans: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, "Helvetica Neue", Arial, "Noto Sans", "Apple Color Emoji", "Segoe UI Emoji";
+    --font-mono: "SF Mono", Monaco, "Cascadia Code", "Roboto Mono", Consolas, "Courier New", monospace;
+
+    /* Spacing (4px scale) */
+    --spacing-xs: 4px;
+    --spacing-sm: 8px;
+    --spacing-md: 12px;
+    --spacing-lg: 16px;
+    --spacing-xl: 20px;
+    --spacing-2xl: 24px;
+    --spacing-3xl: 32px;
+    --spacing-4xl: 40px;
+
+    /* Border radius */
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --radius-lg: 16px;
+
+    /* Shadows */
+    --shadow-sm: 0 1px 2px rgba(0,0,0,0.05);
+    --shadow-md: 0 6px 18px rgba(0,0,0,0.12);
+    --shadow-lg: 0 12px 32px rgba(0,0,0,0.18);
+
+    /* Z-index scale (legacy token values preserved) */
+    --z-header: 50;
+    --z-drawer: 60;
+    --z-toast: 70;
+    --z-modal: 80;
+
+    /* Raw palette: baseline */
+    --palette-bg-base: #f6f7f9;
+    --palette-panel-base: #ffffff;
+    --palette-panel-2-base: #f8fafc;
+    --palette-card-base: #ffffff;
+    --palette-text-base: #172033;
+    --palette-text-muted-base: #64748b;
+    --palette-border-base: #e4e8ef;
+    --palette-border-strong-base: #cbd5e1;
+    --palette-brand-base: #2563eb;
+    --palette-brand-2-base: #1d4ed8;
+    --palette-success-base: #15803d;
+    --palette-warning-base: #b45309;
+    --palette-danger-base: #b91c1c;
+    --palette-info-base: #0369a1;
+
+    /* Raw palette: light system theme */
+    --palette-bg-light: #f7f8fb;
+    --palette-panel-light: #ffffff;
+    --palette-panel-2-light: #f9fafb;
+    --palette-card-light: #ffffff;
+    --palette-text-light: #0f172a;
+    --palette-text-muted-light: #475569;
+    --palette-border-light: rgba(15, 23, 42, 0.08);
+    --palette-brand-light: #4f46e5;
+    --palette-brand-2-light: #4338ca;
+    --palette-success-light: #059669;
+    --palette-warning-light: #d97706;
+    --palette-danger-light: #dc2626;
+
+    /* Raw palette: dark system theme */
+    --palette-bg-dark: #10141c;
+    --palette-panel-dark: #171c26;
+    --palette-panel-2-dark: #1d2430;
+    --palette-card-dark: #171c26;
+    --palette-text-dark: #eef2f7;
+    --palette-text-muted-dark: #a3afbf;
+    --palette-border-dark: #2a3443;
+    --palette-border-strong-dark: #3a4657;
+  }
+}

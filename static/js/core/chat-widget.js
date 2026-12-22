@@ -18,16 +18,17 @@
   }
 
   function setOpen(open) {
-    panel.hidden = !open;
-    trigger.setAttribute('aria-expanded', String(open));
+    if (panel) panel.hidden = !open;
+    if (trigger) trigger.setAttribute('aria-expanded', String(open));
 
     if (open) {
-      input.focus();
-      messages.scrollTop = messages.scrollHeight;
+      if (input) input.focus();
+      if (messages) messages.scrollTop = messages.scrollHeight;
     }
   }
 
   function addMessage(text, type) {
+    if (!messages) return;
     const message = document.createElement('div');
     message.className = `chat-message chat-message--${type}`;
     message.textContent = text;
@@ -36,14 +37,17 @@
   }
 
   function setLoading(loading) {
-    input.disabled = loading;
-    form.querySelector('button').disabled = loading;
+    if (input) input.disabled = loading;
+    if (form) {
+      const submitButton = form.querySelector('button');
+      if (submitButton) submitButton.disabled = loading;
+    }
   }
 
   if (trigger) {
     trigger.addEventListener('click', (event) => {
       event.stopPropagation();
-      setOpen(panel.hidden);
+      setOpen(panel ? panel.hidden : false);
     });
   }
 
@@ -56,6 +60,7 @@
 
   if (form) form.addEventListener('submit', async (event) => {
     event.preventDefault();
+    if (!input) return;
 
     const message = input.value.trim();
     if (!message) return;

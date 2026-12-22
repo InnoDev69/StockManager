@@ -1,0 +1,213 @@
+/* ============================================================
+   Stockly UI toast component
+   Layer: components
+   Toast container uses z-index 9999 to match current stacking.
+   Selectors are namespaced `.ui-*`; legacy notifications stay untouched.
+   ============================================================ */
+
+@layer components {
+  .ui-toast-container {
+    position: fixed;
+    z-index: var(--ui-toast-container-z, var(--ui-toast-container-z-index));
+    display: flex;
+    flex-direction: column;
+    gap: var(--ui-toast-container-gap);
+    max-width: var(--ui-toast-container-max-width);
+    pointer-events: none;
+  }
+
+  .ui-toast-container[data-position="bottom-right"] {
+    right: 20px;
+    bottom: 20px;
+  }
+
+  .ui-toast-container[data-position="bottom-left"] {
+    left: 20px;
+    bottom: 20px;
+  }
+
+  .ui-toast-container[data-position="top-right"] {
+    top: 20px;
+    right: 20px;
+    flex-direction: column-reverse;
+  }
+
+  .ui-toast-container[data-position="top-left"] {
+    top: 20px;
+    left: 20px;
+    flex-direction: column-reverse;
+  }
+
+  .ui-toast-container[data-position="top-center"] {
+    top: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    flex-direction: column-reverse;
+  }
+
+  .ui-toast-container[data-position="bottom-center"] {
+    left: 50%;
+    bottom: 20px;
+    transform: translateX(-50%);
+  }
+
+  .ui-toast {
+    --_ui-toast-accent: var(--ui-toast-primary-accent);
+    --_ui-toast-icon-bg: var(--ui-toast-primary-icon-bg);
+    --_ui-toast-icon-fg: var(--ui-toast-primary-icon-fg);
+
+    display: flex;
+    align-items: flex-start;
+    gap: var(--ui-toast-gap);
+    padding-block: var(--ui-toast-padding-block, var(--ui-toast-size-padding-block, var(--ui-density-toast-padding-block)));
+    padding-inline: var(--ui-toast-padding-inline, var(--ui-toast-size-padding-inline, var(--ui-density-toast-padding-inline)));
+    background: var(--ui-toast-bg);
+    color: var(--ui-toast-fg);
+    border: 1px solid var(--ui-toast-border-color);
+    border-left: 4px solid var(--ui-toast-accent, var(--_ui-toast-accent));
+    border-radius: var(--ui-toast-radius);
+    box-shadow: var(--ui-toast-shadow);
+    font-family: var(--ui-font-family);
+    font-size: var(--ui-toast-font-size, var(--ui-toast-size-font-size, 0.9rem));
+    pointer-events: auto;
+    opacity: 0;
+    transform: translateX(100%);
+    transition: opacity 0.3s ease, transform 0.3s ease;
+  }
+
+  .ui-toast--visible {
+    opacity: 1;
+    transform: translateX(0);
+  }
+
+  .ui-toast--leaving {
+    opacity: 0;
+    transform: translateX(100%) scale(0.95);
+  }
+
+  .ui-toast__icon {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--ui-toast-icon-bg, var(--_ui-toast-icon-bg));
+    color: var(--ui-toast-icon-fg, var(--_ui-toast-icon-fg));
+    font-size: 0.875rem;
+    font-weight: 700;
+  }
+
+  .ui-toast__content {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .ui-toast__title {
+    margin: 0 0 2px;
+    color: var(--text);
+    font-size: 0.95rem;
+    font-weight: 600;
+  }
+
+  .ui-toast__message {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    line-height: 1.4;
+  }
+
+  .ui-toast__close {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    border-radius: 6px;
+    color: var(--text-muted);
+    font-size: 0.75rem;
+    cursor: pointer;
+    transition: background var(--ui-transition-fast), color var(--ui-transition-fast);
+  }
+
+  .ui-toast__close:hover {
+    background: var(--border);
+    color: var(--text);
+  }
+
+  .ui-toast__actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+  }
+
+  /* Variants: primary | ghost | success | warning | danger */
+  .ui-toast--primary {
+    --_ui-toast-accent: var(--ui-toast-primary-accent);
+    --_ui-toast-icon-bg: var(--ui-toast-primary-icon-bg);
+    --_ui-toast-icon-fg: var(--ui-toast-primary-icon-fg);
+  }
+
+  .ui-toast--ghost {
+    --_ui-toast-accent: var(--border-strong);
+    --_ui-toast-icon-bg: var(--panel-2);
+    --_ui-toast-icon-fg: var(--text-muted);
+  }
+
+  .ui-toast--success {
+    --_ui-toast-accent: var(--ui-toast-success-accent);
+    --_ui-toast-icon-bg: var(--ui-toast-success-icon-bg);
+    --_ui-toast-icon-fg: var(--ui-toast-success-icon-fg);
+  }
+
+  .ui-toast--warning {
+    --_ui-toast-accent: var(--ui-toast-warning-accent);
+    --_ui-toast-icon-bg: var(--ui-toast-warning-icon-bg);
+    --_ui-toast-icon-fg: var(--ui-toast-warning-icon-fg);
+  }
+
+  .ui-toast--danger {
+    --_ui-toast-accent: var(--ui-toast-danger-accent);
+    --_ui-toast-icon-bg: var(--ui-toast-danger-icon-bg);
+    --_ui-toast-icon-fg: var(--ui-toast-danger-icon-fg);
+  }
+
+  /* Sizes: sm | md | lg */
+  .ui-toast--sm {
+    --ui-toast-size-padding-block: var(--ui-toast-size-sm-padding-block);
+    --ui-toast-size-padding-inline: var(--ui-toast-size-sm-padding-inline);
+    --ui-toast-size-font-size: var(--ui-toast-size-sm-font-size);
+  }
+
+  .ui-toast--md {
+    --ui-toast-size-padding-block: var(--ui-density-toast-padding-block);
+    --ui-toast-size-padding-inline: var(--ui-density-toast-padding-inline);
+    --ui-toast-size-font-size: var(--ui-toast-size-md-font-size);
+  }
+
+  .ui-toast--lg {
+    --ui-toast-size-padding-block: var(--ui-toast-size-lg-padding-block);
+    --ui-toast-size-padding-inline: var(--ui-toast-size-lg-padding-inline);
+    --ui-toast-size-font-size: var(--ui-toast-size-lg-font-size);
+  }
+
+  @media (max-width: 480px) {
+    .ui-toast-container {
+      left: 16px;
+      right: 16px;
+      max-width: none;
+    }
+
+    .ui-toast-container[data-position="top-center"],
+    .ui-toast-container[data-position="bottom-center"] {
+      left: 16px;
+      right: 16px;
+      transform: none;
+    }
+  }
+}

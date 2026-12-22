@@ -1,0 +1,134 @@
+/* ============================================================
+   Stockly UI button component
+   Layer: components
+   Selectors are namespaced `.ui-*`; legacy `.btn` stays untouched.
+   ============================================================ */
+
+@layer components {
+  .ui-button {
+    --_ui-button-bg: var(--ui-button-primary-bg);
+    --_ui-button-bg-hover: var(--ui-button-primary-bg-hover);
+    --_ui-button-fg: var(--ui-button-primary-fg);
+    --_ui-button-fg-hover: var(--ui-button-primary-fg);
+    --_ui-button-border: var(--ui-button-primary-border);
+    --_ui-button-border-hover: var(--ui-button-primary-border);
+
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--ui-button-gap, var(--ui-size-md-gap));
+    min-height: var(--ui-button-min-height, var(--ui-button-size-min-height, var(--ui-density-control-height)));
+    padding-block: var(--ui-button-padding-block, var(--ui-button-size-padding-block, var(--ui-density-button-padding-block)));
+    padding-inline: var(--ui-button-padding-inline, var(--ui-button-size-padding-inline, var(--ui-density-button-padding-inline)));
+    border: var(--ui-button-border-width) solid var(--ui-button-border-color, var(--_ui-button-border));
+    border-radius: var(--ui-button-radius);
+    background: var(--ui-button-bg, var(--_ui-button-bg));
+    color: var(--ui-button-fg, var(--_ui-button-fg));
+    font-family: var(--ui-button-font-family);
+    font-size: var(--ui-button-font-size, var(--ui-button-size-font-size, var(--ui-size-md-font-size)));
+    font-weight: var(--ui-button-font-weight);
+    line-height: 1.2;
+    text-decoration: none;
+    cursor: pointer;
+    box-shadow: var(--ui-button-shadow);
+    transition: var(--ui-button-transition);
+  }
+
+  .ui-button:hover {
+    background: var(--ui-button-bg-hover, var(--_ui-button-bg-hover));
+    color: var(--ui-button-fg-hover, var(--_ui-button-fg-hover));
+    border-color: var(--ui-button-border-hover, var(--ui-button-border-color, var(--_ui-button-border-hover)));
+    filter: var(--ui-button-hover-filter);
+    box-shadow: var(--ui-button-shadow-hover);
+  }
+
+  .ui-button:active {
+    transform: var(--ui-button-active-transform);
+  }
+
+  .ui-button:focus-visible {
+    outline: 3px solid color-mix(in srgb, var(--brand) 35%, transparent);
+    outline-offset: 2px;
+  }
+
+  .ui-button:disabled,
+  .ui-button[aria-disabled="true"] {
+    opacity: var(--ui-button-disabled-opacity, 0.5);
+    cursor: not-allowed;
+    filter: none;
+    box-shadow: none;
+  }
+
+  /* Variants: primary | ghost | success | warning | danger */
+  .ui-button--primary {
+    --_ui-button-bg: var(--ui-button-primary-bg);
+    --_ui-button-bg-hover: var(--ui-button-primary-bg-hover);
+    --_ui-button-fg: var(--ui-button-primary-fg);
+    --_ui-button-fg-hover: var(--ui-button-primary-fg);
+    --_ui-button-border: var(--ui-button-primary-border);
+    --_ui-button-border-hover: var(--ui-button-primary-border);
+  }
+
+  .ui-button--ghost {
+    --_ui-button-bg: var(--ui-button-ghost-bg);
+    --_ui-button-bg-hover: var(--ui-button-ghost-bg-hover);
+    --_ui-button-fg: var(--ui-button-ghost-fg);
+    --_ui-button-fg-hover: var(--ui-button-ghost-fg-hover);
+    --_ui-button-border: var(--ui-button-ghost-border);
+    --_ui-button-border-hover: var(--ui-button-ghost-border);
+  }
+
+  .ui-button--success {
+    --_ui-button-bg: var(--ui-button-success-bg);
+    --_ui-button-bg-hover: var(--ui-button-success-bg-hover);
+    --_ui-button-fg: var(--ui-button-success-fg);
+    --_ui-button-fg-hover: var(--ui-button-success-fg);
+    --_ui-button-border: var(--ui-button-success-border);
+    --_ui-button-border-hover: var(--ui-button-success-border);
+  }
+
+  .ui-button--warning {
+    --_ui-button-bg: var(--ui-button-warning-bg);
+    --_ui-button-bg-hover: var(--ui-button-warning-bg-hover);
+    --_ui-button-fg: var(--ui-button-warning-fg);
+    --_ui-button-fg-hover: var(--ui-button-warning-fg);
+    --_ui-button-border: var(--ui-button-warning-border);
+    --_ui-button-border-hover: var(--ui-button-warning-border);
+  }
+
+  .ui-button--danger {
+    --_ui-button-bg: var(--ui-button-danger-bg);
+    --_ui-button-bg-hover: var(--ui-button-danger-bg-hover);
+    --_ui-button-fg: var(--ui-button-danger-fg);
+    --_ui-button-fg-hover: var(--ui-button-danger-fg);
+    --_ui-button-border: var(--ui-button-danger-border);
+    --_ui-button-border-hover: var(--ui-button-danger-border);
+  }
+
+  /* Sizes: sm | md | lg */
+  .ui-button--sm {
+    --ui-button-size-min-height: var(--ui-button-size-sm-min-height);
+    --ui-button-size-padding-block: var(--ui-button-size-sm-padding-block);
+    --ui-button-size-padding-inline: var(--ui-button-size-sm-padding-inline);
+    --ui-button-size-font-size: var(--ui-button-size-sm-font-size);
+  }
+
+  .ui-button--md {
+    --ui-button-size-min-height: var(--ui-density-control-height);
+    --ui-button-size-padding-block: var(--ui-density-button-padding-block);
+    --ui-button-size-padding-inline: var(--ui-density-button-padding-inline);
+    --ui-button-size-font-size: var(--ui-size-md-font-size);
+  }
+
+  .ui-button--lg {
+    --ui-button-size-min-height: var(--ui-button-size-lg-min-height);
+    --ui-button-size-padding-block: var(--ui-button-size-lg-padding-block);
+    --ui-button-size-padding-inline: var(--ui-button-size-lg-padding-inline);
+    --ui-button-size-font-size: var(--ui-button-size-lg-font-size);
+  }
+
+  .ui-button--block {
+    width: 100%;
+  }
+}

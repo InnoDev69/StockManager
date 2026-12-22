@@ -1,0 +1,109 @@
+/* ============================================================
+   Stockly semantic tokens — theme-aware semantic mapping
+   Layer: semantic
+   Default follows the system preference; [data-theme] overrides.
+   ============================================================ */
+
+@layer semantic {
+  :root {
+    /* Surfaces */
+    --bg: var(--palette-bg-base);
+    --panel: var(--palette-panel-base);
+    --panel-2: var(--palette-panel-2-base);
+    --card: var(--palette-card-base);
+
+    /* Content */
+    --text: var(--palette-text-base);
+    --text-muted: var(--palette-text-muted-base);
+
+    /* Borders */
+    --border: var(--palette-border-base);
+    --border-strong: var(--palette-border-strong-base);
+
+    /* Brand and statuses */
+    --brand: var(--palette-brand-base);
+    --brand-2: var(--palette-brand-2-base);
+    --success: var(--palette-success-base);
+    --warning: var(--palette-warning-base);
+    --danger: var(--palette-danger-base);
+    --info: var(--palette-info-base);
+
+    /* Soft variants and focus */
+    --brand-soft: color-mix(in srgb, var(--brand) 12%, transparent);
+    --success-soft: color-mix(in srgb, var(--success) 12%, transparent);
+    --warning-soft: color-mix(in srgb, var(--warning) 12%, transparent);
+    --danger-soft: color-mix(in srgb, var(--danger) 12%, transparent);
+    --focus-ring: 0 0 0 3px color-mix(in srgb, var(--brand) 22%, transparent);
+    --control-height: 42px;
+    --content-max: 1280px;
+    --section-gap: clamp(1rem, 2vw, 1.5rem);
+
+    /* Effective stacking layers in the current UI */
+    --z-sidebar-backdrop: 54;
+    --z-sidebar: 55;
+    --z-sidebar-dropdown: 100;
+    --z-page-modal: 9999;
+    --z-toast-notification: 9999;
+    --z-notification-modal: 10000;
+    --z-legacy-toast-modal: 1001;
+  }
+
+  /* System light theme (default when no data-theme attribute) */
+  @media (prefers-color-scheme: light) {
+    :root:not([data-theme]) {
+      --bg: var(--palette-bg-light);
+      --panel: var(--palette-panel-light);
+      --panel-2: var(--palette-panel-2-light);
+      --card: var(--palette-card-light);
+      --text: var(--palette-text-light);
+      --text-muted: var(--palette-text-muted-light);
+      --border: var(--palette-border-light);
+      --brand: var(--palette-brand-light);
+      --brand-2: var(--palette-brand-2-light);
+      --success: var(--palette-success-light);
+      --warning: var(--palette-warning-light);
+      --danger: var(--palette-danger-light);
+    }
+  }
+
+  /* System dark theme */
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme]) {
+      --bg: var(--palette-bg-dark);
+      --panel: var(--palette-panel-dark);
+      --panel-2: var(--palette-panel-2-dark);
+      --card: var(--palette-card-dark);
+      --text: var(--palette-text-dark);
+      --text-muted: var(--palette-text-muted-dark);
+      --border: var(--palette-border-dark);
+      --border-strong: var(--palette-border-strong-dark);
+    }
+  }
+
+  /* Explicit runtime / macro theme overrides */
+  [data-theme="light"] {
+    --bg: var(--palette-bg-light);
+    --panel: var(--palette-panel-light);
+    --panel-2: var(--palette-panel-2-light);
+    --card: var(--palette-card-light);
+    --text: var(--palette-text-light);
+    --text-muted: var(--palette-text-muted-light);
+    --border: var(--palette-border-light);
+    --brand: var(--palette-brand-light);
+    --brand-2: var(--palette-brand-2-light);
+    --success: var(--palette-success-light);
+    --warning: var(--palette-warning-light);
+    --danger: var(--palette-danger-light);
+  }
+
+  [data-theme="dark"] {
+    --bg: var(--palette-bg-dark);
+    --panel: var(--palette-panel-dark);
+    --panel-2: var(--palette-panel-2-dark);
+    --card: var(--palette-card-dark);
+    --text: var(--palette-text-dark);
+    --text-muted: var(--palette-text-muted-dark);
+    --border: var(--palette-border-dark);
+    --border-strong: var(--palette-border-strong-dark);
+  }
+}

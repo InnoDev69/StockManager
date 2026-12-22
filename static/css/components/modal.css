@@ -1,0 +1,155 @@
+/* ============================================================
+   Stockly UI modal component
+   Layer: components
+   Page modals use z-index 9999; notification modals use 10000.
+   Selectors are namespaced `.ui-*`; legacy `.modal` stays untouched.
+   ============================================================ */
+
+@layer components {
+  .ui-modal {
+    position: fixed;
+    inset: 0;
+    z-index: var(--ui-modal-z, var(--ui-modal-z-index));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity var(--ui-transition-base);
+  }
+
+  .ui-modal--notification {
+    z-index: var(--ui-modal-z, var(--ui-z-notification-modal));
+  }
+
+  .ui-modal--visible,
+  .ui-modal--open {
+    opacity: 1;
+    visibility: visible;
+  }
+
+  .ui-modal--leaving {
+    opacity: 0;
+  }
+
+  .ui-modal__overlay {
+    position: absolute;
+    inset: 0;
+    background: var(--ui-modal-overlay-bg);
+    backdrop-filter: blur(4px);
+  }
+
+  .ui-modal__dialog {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    gap: var(--ui-modal-gap, var(--ui-density-gap));
+    width: min(100%, var(--ui-modal-width, var(--ui-modal-width-md)));
+    max-width: 100%;
+    padding: var(--ui-modal-padding, var(--ui-modal-size-padding, var(--ui-density-modal-padding)));
+    background: var(--ui-modal-bg);
+    color: var(--ui-modal-fg);
+    border: 1px solid var(--ui-modal-border-color);
+    border-radius: var(--ui-modal-radius);
+    box-shadow: var(--ui-modal-shadow);
+    transform: scale(0.95) translateY(10px);
+    transition: transform var(--ui-transition-base);
+  }
+
+  .ui-modal--visible .ui-modal__dialog,
+  .ui-modal--open .ui-modal__dialog {
+    transform: scale(1) translateY(0);
+  }
+
+  .ui-modal__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--ui-density-gap);
+  }
+
+  .ui-modal__title {
+    margin: 0;
+    color: var(--ui-modal-fg);
+    font-size: 1.25rem;
+    font-weight: 700;
+  }
+
+  .ui-modal__body {
+    color: var(--ui-modal-fg);
+    line-height: 1.5;
+  }
+
+  .ui-modal__message {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 0.95rem;
+    line-height: 1.5;
+  }
+
+  .ui-modal__icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 64px;
+    height: 64px;
+    margin: 0 auto 4px;
+    border-radius: 50%;
+    background: var(--_ui-modal-icon-bg, var(--ui-modal-icon-bg));
+    color: var(--_ui-modal-icon-fg, var(--ui-modal-icon-fg));
+  }
+
+  .ui-modal__actions {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--ui-density-gap);
+  }
+
+  /* Variants: primary | ghost | success | warning | danger */
+  .ui-modal--primary {
+    --_ui-modal-icon-bg: color-mix(in srgb, var(--brand) 15%, transparent);
+    --_ui-modal-icon-fg: var(--brand);
+  }
+
+  .ui-modal--ghost {
+    --_ui-modal-icon-bg: var(--panel-2);
+    --_ui-modal-icon-fg: var(--text-muted);
+    --ui-modal-border-color: var(--border-strong);
+  }
+
+  .ui-modal--success {
+    --_ui-modal-icon-bg: var(--ui-modal-success-bg);
+    --_ui-modal-icon-fg: var(--ui-modal-success-fg);
+  }
+
+  .ui-modal--warning {
+    --_ui-modal-icon-bg: var(--ui-modal-warning-bg);
+    --_ui-modal-icon-fg: var(--ui-modal-warning-fg);
+  }
+
+  .ui-modal--danger {
+    --_ui-modal-icon-bg: var(--ui-modal-danger-bg);
+    --_ui-modal-icon-fg: var(--ui-modal-danger-fg);
+  }
+
+  /* Sizes: sm | md | lg */
+  .ui-modal--sm {
+    --ui-modal-width: var(--ui-modal-width-sm);
+  }
+
+  .ui-modal--md {
+    --ui-modal-width: var(--ui-modal-width-md);
+  }
+
+  .ui-modal--lg {
+    --ui-modal-width: var(--ui-modal-width-lg);
+  }
+
+  @media (max-width: 480px) {
+    .ui-modal__dialog {
+      padding: var(--ui-modal-padding, var(--ui-modal-size-padding, 24px));
+    }
+  }
+}

@@ -1,0 +1,23 @@
+/* ============================================================
+   Stockly — CSS architecture entry point (Phase 1)
+   Single layer order. Legacy CSS and inline styles remain
+   unlayered until each page is migrated.
+   ============================================================ */
+
+@layer primitives, semantic, component-tokens, base, components, pages, utilities;
+
+@import url('./tokens/primitives.css');
+@import url('./tokens/semantic.css');
+@import url('./tokens/components.css');
+@import url('./base/reset.css');
+@import url('./base/typography.css');
+@import url('./base/layout.css');
+@import url('./base/utilities.css');
+@import url('./components/button.css');
+@import url('./components/form.css');
+@import url('./components/card.css');
+@import url('./components/badge.css');
+@import url('./components/table.css');
+@import url('./components/modal.css');
+@import url('./components/toast.css');
+@import url('./components/drawer.css');

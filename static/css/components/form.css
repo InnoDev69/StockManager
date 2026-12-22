@@ -1,0 +1,166 @@
+/* ============================================================
+   Stockly UI form components
+   Layer: components
+   Selectors are namespaced `.ui-*`; legacy inputs/forms stay untouched.
+   ============================================================ */
+
+@layer components {
+  .ui-form {
+    display: grid;
+    gap: var(--ui-density-gap);
+  }
+
+  .ui-form-card {
+    width: min(100%, var(--ui-form-card-width));
+    margin-inline: auto;
+    display: grid;
+    gap: var(--ui-density-gap);
+    padding: var(--ui-form-card-padding, var(--ui-density-card-padding-wide));
+  }
+
+  .ui-field {
+    display: grid;
+    gap: var(--ui-field-gap);
+  }
+
+  .ui-label {
+    display: block;
+    font-size: var(--ui-label-font-size);
+    font-weight: var(--ui-label-font-weight);
+    color: var(--ui-label-fg);
+  }
+
+  .ui-field__help {
+    color: var(--ui-help-fg);
+    font-size: 0.85rem;
+    line-height: 1.45;
+  }
+
+  .ui-field__error {
+    color: var(--ui-error-fg);
+    font-size: 0.85rem;
+    line-height: 1.45;
+  }
+
+  .ui-input,
+  .ui-select,
+  .ui-textarea {
+    width: 100%;
+    min-height: var(--ui-input-min-height, var(--ui-input-size-min-height, var(--ui-density-control-height)));
+    padding-block: var(--ui-input-padding-block, var(--ui-input-size-padding-block, var(--ui-density-control-padding-block)));
+    padding-inline: var(--ui-input-padding-inline, var(--ui-input-size-padding-inline, var(--ui-density-control-padding-inline)));
+    border: var(--ui-input-border-width) solid var(--ui-input-border-color);
+    border-radius: var(--ui-input-radius);
+    background: var(--ui-input-bg);
+    color: var(--ui-input-fg);
+    font-family: var(--ui-font-family);
+    font-size: var(--ui-input-font-size, var(--ui-input-size-font-size, var(--ui-size-md-font-size)));
+    outline: none;
+    transition: border-color var(--ui-transition-fast), box-shadow var(--ui-transition-fast), background var(--ui-transition-fast);
+  }
+
+  .ui-textarea {
+    min-height: calc(var(--ui-input-min-height, var(--ui-input-size-min-height, var(--ui-density-control-height))) * 2.2);
+    resize: vertical;
+  }
+
+  .ui-input::placeholder,
+  .ui-textarea::placeholder {
+    color: var(--ui-input-placeholder);
+  }
+
+  .ui-input:focus,
+  .ui-select:focus,
+  .ui-textarea:focus {
+    border-color: var(--ui-input-focus-border);
+    background: var(--panel);
+    box-shadow: var(--ui-input-focus-shadow);
+  }
+
+  .ui-input:disabled,
+  .ui-select:disabled,
+  .ui-textarea:disabled {
+    background: var(--panel);
+    opacity: var(--ui-input-disabled-opacity);
+    cursor: not-allowed;
+  }
+
+  /* Field / control variants: primary | ghost | success | warning | danger */
+  .ui-field--primary,
+  .ui-input--primary,
+  .ui-select--primary,
+  .ui-textarea--primary {
+    --ui-input-focus-border: color-mix(in srgb, var(--brand) 45%, var(--border));
+  }
+
+  .ui-field--ghost,
+  .ui-input--ghost,
+  .ui-select--ghost,
+  .ui-textarea--ghost {
+    --ui-input-bg: transparent;
+    --ui-input-border-color: var(--border);
+  }
+
+  .ui-field--success,
+  .ui-input--success,
+  .ui-select--success,
+  .ui-textarea--success {
+    --ui-input-border-color: var(--ui-input-success-border);
+    --ui-input-focus-border: var(--ui-input-success-border);
+    --ui-input-focus-shadow: 0 0 0 3px color-mix(in srgb, var(--success) 18%, transparent);
+  }
+
+  .ui-field--warning,
+  .ui-input--warning,
+  .ui-select--warning,
+  .ui-textarea--warning {
+    --ui-input-border-color: var(--ui-input-warning-border);
+    --ui-input-focus-border: var(--ui-input-warning-border);
+    --ui-input-focus-shadow: 0 0 0 3px color-mix(in srgb, var(--warning) 18%, transparent);
+  }
+
+  .ui-field--danger,
+  .ui-input--danger,
+  .ui-select--danger,
+  .ui-textarea--danger {
+    --ui-input-border-color: var(--ui-input-danger-border);
+    --ui-input-focus-border: var(--ui-input-danger-border);
+    --ui-input-focus-shadow: 0 0 0 3px color-mix(in srgb, var(--danger) 18%, transparent);
+  }
+
+  /* Sizes: sm | md | lg */
+  .ui-input--sm,
+  .ui-select--sm,
+  .ui-textarea--sm {
+    --ui-input-size-min-height: var(--ui-size-sm-control-height);
+    --ui-input-size-padding-block: var(--ui-size-sm-padding-block);
+    --ui-input-size-padding-inline: var(--ui-size-sm-padding-inline);
+    --ui-input-size-font-size: var(--ui-size-sm-font-size);
+  }
+
+  .ui-input--md,
+  .ui-select--md,
+  .ui-textarea--md {
+    --ui-input-size-min-height: var(--ui-density-control-height);
+    --ui-input-size-padding-block: var(--ui-density-control-padding-block);
+    --ui-input-size-padding-inline: var(--ui-density-control-padding-inline);
+    --ui-input-size-font-size: var(--ui-size-md-font-size);
+  }
+
+  .ui-input--lg,
+  .ui-select--lg,
+  .ui-textarea--lg {
+    --ui-input-size-min-height: var(--ui-size-lg-control-height);
+    --ui-input-size-padding-block: var(--ui-size-lg-padding-block);
+    --ui-input-size-padding-inline: var(--ui-size-lg-padding-inline);
+    --ui-input-size-font-size: var(--ui-size-lg-font-size);
+  }
+
+  .ui-form-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--ui-form-actions-gap, var(--ui-density-gap));
+    margin-top: var(--ui-density-gap);
+  }
+}

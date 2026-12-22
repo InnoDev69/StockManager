@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="color-scheme" content="light dark">
   <title>{% block title %}Stockly{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/stockly.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/modules/feature-highlights.css') }}">
   <script src="{{ url_for('static', filename='js/core/feature-highlights.js') }}"></script>
@@ -19,7 +20,15 @@
   </script>
 </head>
 
+<script src="{{ url_for('static', filename='js/stockly.js') }}"></script>
+<script src="{{ url_for('static', filename='js/core/dom.js') }}"></script>
+<script src="{{ url_for('static', filename='js/core/event-bus.js') }}"></script>
+<script src="{{ url_for('static', filename='js/core/storage.js') }}"></script>
+<script src="{{ url_for('static', filename='js/core/http.js') }}"></script>
+<script src="{{ url_for('static', filename='js/core/format.js') }}"></script>
+<script src="{{ url_for('static', filename='js/core/validator.js') }}"></script>
 <script src="{{ url_for('static', filename='js/utils.js') }}"></script>
+<script src="{{ url_for('static', filename='js/legacy-shims.js') }}"></script>
 <script src="{{ url_for('static', filename='js/debug-panel.js') }}"></script>
 <script>
     // Habilitar solo si hay sesión de admin

@@ -1,0 +1,352 @@
+/* ============================================================
+   Stockly component tokens (`--ui-*`)
+   Layer: component-tokens
+   Runtime hooks (`--ui-<component>-*` set inline or from a
+   macro/custom style) always take priority over the defaults
+   declared here. Size modifiers (`--sm|--md|--lg`) and
+   `[data-ui-density]` are supported by the component files.
+   ============================================================ */
+
+@layer component-tokens {
+  :root {
+    /* Shared component primitives */
+    --ui-font-family: var(--font-sans);
+    --ui-transition-fast: 0.15s ease;
+    --ui-transition-base: 0.2s ease;
+    --ui-focus-ring: var(--focus-ring);
+    --ui-radius-sm: var(--radius-sm);
+    --ui-radius-md: var(--radius-md);
+    --ui-radius-lg: var(--radius-lg);
+
+    /* Effective z-index tokens */
+    --ui-z-header: var(--z-header);
+    --ui-z-drawer: var(--z-drawer);
+    --ui-z-toast: var(--z-toast-notification);
+    --ui-z-page-modal: var(--z-page-modal);
+    --ui-z-notification-modal: var(--z-notification-modal);
+
+    /* Intent defaults: primary | ghost | success | warning | danger */
+    --ui-intent-primary: var(--brand);
+    --ui-intent-primary-hover: var(--brand-2);
+    --ui-intent-primary-soft: var(--brand-soft);
+    --ui-intent-primary-fg: #ffffff;
+    --ui-intent-primary-border: transparent;
+
+    --ui-intent-ghost-bg: var(--panel);
+    --ui-intent-ghost-bg-hover: var(--panel-2);
+    --ui-intent-ghost-fg: var(--text);
+    --ui-intent-ghost-fg-hover: var(--brand);
+    --ui-intent-ghost-border: var(--border-strong);
+
+    --ui-intent-success: var(--success);
+    --ui-intent-success-hover: color-mix(in srgb, var(--success) 88%, black);
+    --ui-intent-success-soft: var(--success-soft);
+    --ui-intent-success-fg: #ffffff;
+    --ui-intent-success-border: transparent;
+
+    --ui-intent-warning: var(--warning);
+    --ui-intent-warning-hover: color-mix(in srgb, var(--warning) 88%, black);
+    --ui-intent-warning-soft: var(--warning-soft);
+    --ui-intent-warning-fg: #1a1a1a;
+    --ui-intent-warning-border: transparent;
+
+    --ui-intent-danger: var(--danger);
+    --ui-intent-danger-hover: color-mix(in srgb, var(--danger) 88%, black);
+    --ui-intent-danger-soft: var(--danger-soft);
+    --ui-intent-danger-fg: #ffffff;
+    --ui-intent-danger-border: transparent;
+
+    /* Density defaults (comfortable) */
+    --ui-density-control-height: var(--control-height);
+    --ui-density-control-padding-block: 0.6rem;
+    --ui-density-control-padding-inline: 0.75rem;
+    --ui-density-button-padding-block: 0.6rem;
+    --ui-density-button-padding-inline: 1rem;
+    --ui-density-gap: var(--spacing-md);
+    --ui-density-card-padding: 16px;
+    --ui-density-card-padding-wide: 22px;
+    --ui-density-table-cell-block: 0.75rem;
+    --ui-density-table-cell-inline: 0.875rem;
+    --ui-density-badge-padding-block: 0.2rem;
+    --ui-density-badge-padding-inline: 0.5rem;
+    --ui-density-modal-padding: 32px;
+    --ui-density-toast-padding-block: 14px;
+    --ui-density-toast-padding-inline: 16px;
+    --ui-density-drawer-padding: 22px;
+
+    /* Shared size scale */
+    --ui-size-sm-control-height: calc(var(--ui-density-control-height) - 8px);
+    --ui-size-md-control-height: var(--ui-density-control-height);
+    --ui-size-lg-control-height: calc(var(--ui-density-control-height) + 8px);
+    --ui-size-sm-padding-block: 0.4rem;
+    --ui-size-md-padding-block: 0.6rem;
+    --ui-size-lg-padding-block: 0.8rem;
+    --ui-size-sm-padding-inline: 0.75rem;
+    --ui-size-md-padding-inline: 1rem;
+    --ui-size-lg-padding-inline: 1.25rem;
+    --ui-size-sm-font-size: 0.85rem;
+    --ui-size-md-font-size: 1rem;
+    --ui-size-lg-font-size: 1.05rem;
+    --ui-size-sm-gap: 0.35rem;
+    --ui-size-md-gap: 0.5rem;
+    --ui-size-lg-gap: 0.75rem;
+    --ui-size-sm-card-padding: 12px;
+    --ui-size-md-card-padding: var(--ui-density-card-padding);
+    --ui-size-lg-card-padding: 28px;
+
+    /* Button tokens */
+    --ui-button-radius: var(--ui-radius-sm);
+    --ui-button-font-family: var(--ui-font-family);
+    --ui-button-font-weight: 600;
+    --ui-button-border-width: 1px;
+    --ui-button-gap: var(--ui-size-md-gap);
+    --ui-button-shadow: none;
+    --ui-button-shadow-hover: none;
+    --ui-button-hover-filter: brightness(1.05) contrast(1.02);
+    --ui-button-active-transform: translateY(1px) scale(0.998);
+    --ui-button-transition: background var(--ui-transition-fast), border-color var(--ui-transition-fast), color var(--ui-transition-fast), transform 0.08s ease, box-shadow var(--ui-transition-fast);
+    --ui-button-primary-bg: var(--ui-intent-primary);
+    --ui-button-primary-bg-hover: var(--ui-intent-primary-hover);
+    --ui-button-primary-fg: var(--ui-intent-primary-fg);
+    --ui-button-primary-border: var(--ui-intent-primary-border);
+    --ui-button-ghost-bg: var(--ui-intent-ghost-bg);
+    --ui-button-ghost-bg-hover: var(--ui-intent-ghost-bg-hover);
+    --ui-button-ghost-fg: var(--ui-intent-ghost-fg);
+    --ui-button-ghost-fg-hover: var(--ui-intent-ghost-fg-hover);
+    --ui-button-ghost-border: var(--ui-intent-ghost-border);
+    --ui-button-success-bg: var(--ui-intent-success);
+    --ui-button-success-bg-hover: var(--ui-intent-success-hover);
+    --ui-button-success-fg: var(--ui-intent-success-fg);
+    --ui-button-success-border: var(--ui-intent-success-border);
+    --ui-button-warning-bg: var(--ui-intent-warning);
+    --ui-button-warning-bg-hover: var(--ui-intent-warning-hover);
+    --ui-button-warning-fg: var(--ui-intent-warning-fg);
+    --ui-button-warning-border: var(--ui-intent-warning-border);
+    --ui-button-danger-bg: var(--ui-intent-danger);
+    --ui-button-danger-bg-hover: var(--ui-intent-danger-hover);
+    --ui-button-danger-fg: var(--ui-intent-danger-fg);
+    --ui-button-danger-border: var(--ui-intent-danger-border);
+    --ui-button-size-sm-min-height: var(--ui-size-sm-control-height);
+    --ui-button-size-md-min-height: var(--ui-size-md-control-height);
+    --ui-button-size-lg-min-height: var(--ui-size-lg-control-height);
+    --ui-button-size-sm-padding-block: var(--ui-size-sm-padding-block);
+    --ui-button-size-md-padding-block: 0.6rem;
+    --ui-button-size-lg-padding-block: var(--ui-size-lg-padding-block);
+    --ui-button-size-sm-padding-inline: 0.75rem;
+    --ui-button-size-md-padding-inline: 1rem;
+    --ui-button-size-lg-padding-inline: 1.25rem;
+    --ui-button-size-sm-font-size: var(--ui-size-sm-font-size);
+    --ui-button-size-md-font-size: 1rem;
+    --ui-button-size-lg-font-size: var(--ui-size-lg-font-size);
+
+    /* Form tokens */
+    --ui-field-gap: 6px;
+    --ui-input-radius: 10px;
+    --ui-input-border-width: 1px;
+    --ui-input-border-color: var(--border-strong);
+    --ui-input-bg: var(--panel);
+    --ui-input-fg: var(--text);
+    --ui-input-placeholder: var(--text-muted);
+    --ui-input-focus-border: color-mix(in srgb, var(--brand) 40%, var(--border));
+    --ui-input-focus-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 18%, transparent);
+    --ui-input-disabled-opacity: 0.7;
+    --ui-label-fg: var(--text-muted);
+    --ui-label-font-size: 0.86rem;
+    --ui-label-font-weight: 600;
+    --ui-help-fg: var(--text-muted);
+    --ui-error-fg: var(--danger);
+    --ui-input-success-border: var(--success);
+    --ui-input-warning-border: var(--warning);
+    --ui-input-danger-border: var(--danger);
+    --ui-form-card-width: 920px;
+
+    /* Card tokens */
+    --ui-card-bg: var(--card);
+    --ui-card-fg: var(--text);
+    --ui-card-border: 1px solid var(--border);
+    --ui-card-radius: var(--ui-radius-lg);
+    --ui-card-shadow: var(--shadow-sm);
+    --ui-card-gap: var(--ui-density-gap);
+    --ui-card-header-gap: var(--spacing-sm);
+    --ui-card-accent: var(--brand);
+    --ui-card-muted: var(--text-muted);
+    --ui-card-size-sm-padding: var(--ui-size-sm-card-padding);
+    --ui-card-size-md-padding: var(--ui-size-md-card-padding);
+    --ui-card-size-lg-padding: var(--ui-size-lg-card-padding);
+
+    /* Badge tokens */
+    --ui-badge-radius: 999px;
+    --ui-badge-border-width: 1px;
+    --ui-badge-neutral-border: var(--border);
+    --ui-badge-neutral-bg: var(--panel-2);
+    --ui-badge-neutral-fg: var(--text-muted);
+    --ui-badge-font-weight: 600;
+    --ui-badge-primary-fg: var(--brand);
+    --ui-badge-primary-border: color-mix(in srgb, var(--brand) 24%, var(--border));
+    --ui-badge-primary-bg: color-mix(in srgb, var(--brand) 8%, transparent);
+    --ui-badge-ghost-fg: var(--text-muted);
+    --ui-badge-ghost-border: var(--border);
+    --ui-badge-ghost-bg: transparent;
+    --ui-badge-success-fg: var(--success);
+    --ui-badge-success-border: color-mix(in srgb, var(--success) 24%, var(--border));
+    --ui-badge-success-bg: color-mix(in srgb, var(--success) 8%, transparent);
+    --ui-badge-warning-fg: var(--warning);
+    --ui-badge-warning-border: color-mix(in srgb, var(--warning) 24%, var(--border));
+    --ui-badge-warning-bg: color-mix(in srgb, var(--warning) 8%, transparent);
+    --ui-badge-danger-fg: var(--danger);
+    --ui-badge-danger-border: color-mix(in srgb, var(--danger) 24%, var(--border));
+    --ui-badge-danger-bg: color-mix(in srgb, var(--danger) 8%, transparent);
+    --ui-badge-size-sm-padding-block: 0.1rem;
+    --ui-badge-size-sm-padding-inline: 0.4rem;
+    --ui-badge-size-sm-font-size: 0.68rem;
+    --ui-badge-size-md-padding-block: var(--ui-density-badge-padding-block);
+    --ui-badge-size-md-padding-inline: var(--ui-density-badge-padding-inline);
+    --ui-badge-size-md-font-size: 0.78rem;
+    --ui-badge-size-lg-padding-block: 0.3rem;
+    --ui-badge-size-lg-padding-inline: 0.65rem;
+    --ui-badge-size-lg-font-size: 0.88rem;
+
+    /* Table tokens */
+    --ui-table-bg: var(--panel);
+    --ui-table-fg: var(--text);
+    --ui-table-border-color: var(--border);
+    --ui-table-radius: var(--ui-radius-md);
+    --ui-table-header-bg: var(--panel-2);
+    --ui-table-header-fg: var(--text-muted);
+    --ui-table-row-hover: var(--panel-2);
+    --ui-table-accent: var(--brand);
+    --ui-table-size-sm-cell-padding-block: 0.45rem;
+    --ui-table-size-sm-cell-padding-inline: 0.6rem;
+    --ui-table-size-sm-font-size: 0.82rem;
+    --ui-table-size-md-cell-padding-block: var(--ui-density-table-cell-block);
+    --ui-table-size-md-cell-padding-inline: var(--ui-density-table-cell-inline);
+    --ui-table-size-md-font-size: 0.9rem;
+    --ui-table-size-lg-cell-padding-block: 1rem;
+    --ui-table-size-lg-cell-padding-inline: 1.25rem;
+    --ui-table-size-lg-font-size: 0.98rem;
+
+    /* Modal tokens */
+    --ui-modal-z-index: var(--ui-z-page-modal);
+    --ui-modal-overlay-bg: rgba(0, 0, 0, 0.45);
+    --ui-modal-bg: var(--panel);
+    --ui-modal-fg: var(--text);
+    --ui-modal-border-color: var(--border);
+    --ui-modal-radius: var(--ui-radius-lg);
+    --ui-modal-shadow: var(--shadow-lg);
+    --ui-modal-width-sm: 360px;
+    --ui-modal-width-md: 480px;
+    --ui-modal-width-lg: 600px;
+    --ui-modal-accent: var(--brand);
+    --ui-modal-icon-bg: color-mix(in srgb, var(--brand) 15%, transparent);
+    --ui-modal-icon-fg: var(--brand);
+    --ui-modal-success-bg: color-mix(in srgb, var(--success) 15%, transparent);
+    --ui-modal-success-fg: var(--success);
+    --ui-modal-warning-bg: color-mix(in srgb, var(--warning) 15%, transparent);
+    --ui-modal-warning-fg: var(--warning);
+    --ui-modal-danger-bg: color-mix(in srgb, var(--danger) 15%, transparent);
+    --ui-modal-danger-fg: var(--danger);
+
+    /* Toast tokens */
+    --ui-toast-container-z-index: var(--ui-z-toast);
+    --ui-toast-container-gap: 10px;
+    --ui-toast-container-max-width: min(420px, calc(100vw - 32px));
+    --ui-toast-bg: var(--panel);
+    --ui-toast-fg: var(--text);
+    --ui-toast-border-color: var(--border);
+    --ui-toast-radius: var(--ui-radius-md);
+    --ui-toast-shadow: var(--shadow-lg);
+    --ui-toast-gap: 12px;
+    --ui-toast-primary-accent: var(--brand);
+    --ui-toast-primary-icon-bg: color-mix(in srgb, var(--brand) 15%, transparent);
+    --ui-toast-primary-icon-fg: var(--brand);
+    --ui-toast-success-accent: var(--success);
+    --ui-toast-success-icon-bg: color-mix(in srgb, var(--success) 15%, transparent);
+    --ui-toast-success-icon-fg: var(--success);
+    --ui-toast-warning-accent: var(--warning);
+    --ui-toast-warning-icon-bg: color-mix(in srgb, var(--warning) 15%, transparent);
+    --ui-toast-warning-icon-fg: var(--warning);
+    --ui-toast-danger-accent: var(--danger);
+    --ui-toast-danger-icon-bg: color-mix(in srgb, var(--danger) 15%, transparent);
+    --ui-toast-danger-icon-fg: var(--danger);
+    --ui-toast-size-sm-padding-block: 10px;
+    --ui-toast-size-sm-padding-inline: 12px;
+    --ui-toast-size-sm-font-size: 0.85rem;
+    --ui-toast-size-md-padding-block: var(--ui-density-toast-padding-block);
+    --ui-toast-size-md-padding-inline: var(--ui-density-toast-padding-inline);
+    --ui-toast-size-md-font-size: 0.95rem;
+    --ui-toast-size-lg-padding-block: 18px;
+    --ui-toast-size-lg-padding-inline: 20px;
+    --ui-toast-size-lg-font-size: 1rem;
+
+    /* Drawer tokens */
+    --ui-drawer-z-index: var(--ui-z-drawer);
+    --ui-drawer-overlay-bg: rgba(0, 0, 0, 0.35);
+    --ui-drawer-overlay-blur: 1.5px;
+    --ui-drawer-bg: var(--panel);
+    --ui-drawer-fg: var(--text);
+    --ui-drawer-border-color: var(--border);
+    --ui-drawer-shadow: var(--shadow-lg);
+    --ui-drawer-width-sm: 400px;
+    --ui-drawer-width-md: 520px;
+    --ui-drawer-width-lg: 680px;
+    --ui-drawer-accent: var(--brand);
+    --ui-drawer-transition: transform 0.22s ease, opacity 0.22s ease;
+  }
+
+  [data-ui-density="compact"] {
+    --ui-density-control-height: 34px;
+    --ui-density-control-padding-block: 0.4rem;
+    --ui-density-control-padding-inline: 0.6rem;
+    --ui-density-button-padding-block: 0.4rem;
+    --ui-density-button-padding-inline: 0.75rem;
+    --ui-density-gap: 8px;
+    --ui-density-card-padding: 12px;
+    --ui-density-card-padding-wide: 16px;
+    --ui-density-table-cell-block: 0.45rem;
+    --ui-density-table-cell-inline: 0.6rem;
+    --ui-density-badge-padding-block: 0.12rem;
+    --ui-density-badge-padding-inline: 0.4rem;
+    --ui-density-modal-padding: 24px;
+    --ui-density-toast-padding-block: 10px;
+    --ui-density-toast-padding-inline: 12px;
+    --ui-density-drawer-padding: 16px;
+  }
+
+  [data-ui-density="comfortable"] {
+    --ui-density-control-height: var(--control-height);
+    --ui-density-control-padding-block: 0.6rem;
+    --ui-density-control-padding-inline: 0.75rem;
+    --ui-density-button-padding-block: 0.6rem;
+    --ui-density-button-padding-inline: 1rem;
+    --ui-density-gap: var(--spacing-md);
+    --ui-density-card-padding: 16px;
+    --ui-density-card-padding-wide: 22px;
+    --ui-density-table-cell-block: 0.75rem;
+    --ui-density-table-cell-inline: 0.875rem;
+    --ui-density-badge-padding-block: 0.2rem;
+    --ui-density-badge-padding-inline: 0.5rem;
+    --ui-density-modal-padding: 32px;
+    --ui-density-toast-padding-block: 14px;
+    --ui-density-toast-padding-inline: 16px;
+    --ui-density-drawer-padding: 22px;
+  }
+
+  [data-ui-density="spacious"] {
+    --ui-density-control-height: 50px;
+    --ui-density-control-padding-block: 0.8rem;
+    --ui-density-control-padding-inline: 1rem;
+    --ui-density-button-padding-block: 0.8rem;
+    --ui-density-button-padding-inline: 1.25rem;
+    --ui-density-gap: 16px;
+    --ui-density-card-padding: 24px;
+    --ui-density-card-padding-wide: 32px;
+    --ui-density-table-cell-block: 1rem;
+    --ui-density-table-cell-inline: 1.25rem;
+    --ui-density-badge-padding-block: 0.28rem;
+    --ui-density-badge-padding-inline: 0.65rem;
+    --ui-density-modal-padding: 40px;
+    --ui-density-toast-padding-block: 18px;
+    --ui-density-toast-padding-inline: 20px;
+    --ui-density-drawer-padding: 32px;
+  }
+}

@@ -1,0 +1,79 @@
+/* ============================================================
+   Stockly UI badge component
+   Layer: components
+   Selectors are namespaced `.ui-*`; legacy `.badge` stays untouched.
+   ============================================================ */
+
+@layer components {
+  .ui-badge {
+    --_ui-badge-bg: var(--ui-badge-neutral-bg);
+    --_ui-badge-fg: var(--ui-badge-neutral-fg);
+    --_ui-badge-border: var(--ui-badge-neutral-border);
+
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--ui-badge-gap, 0.25rem);
+    padding-block: var(--ui-badge-padding-block, var(--ui-badge-size-padding-block, var(--ui-density-badge-padding-block)));
+    padding-inline: var(--ui-badge-padding-inline, var(--ui-badge-size-padding-inline, var(--ui-density-badge-padding-inline)));
+    border: var(--ui-badge-border-width) solid var(--ui-badge-border, var(--_ui-badge-border));
+    border-radius: var(--ui-badge-radius);
+    background: var(--ui-badge-bg, var(--_ui-badge-bg));
+    color: var(--ui-badge-fg, var(--_ui-badge-fg));
+    font-family: var(--ui-font-family);
+    font-size: var(--ui-badge-font-size, var(--ui-badge-size-font-size, 0.78rem));
+    font-weight: var(--ui-badge-font-weight);
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+
+  /* Variants: primary | ghost | success | warning | danger */
+  .ui-badge--primary {
+    --_ui-badge-bg: var(--ui-badge-primary-bg);
+    --_ui-badge-fg: var(--ui-badge-primary-fg);
+    --_ui-badge-border: var(--ui-badge-primary-border);
+  }
+
+  .ui-badge--ghost {
+    --_ui-badge-bg: var(--ui-badge-ghost-bg);
+    --_ui-badge-fg: var(--ui-badge-ghost-fg);
+    --_ui-badge-border: var(--ui-badge-ghost-border);
+  }
+
+  .ui-badge--success {
+    --_ui-badge-bg: var(--ui-badge-success-bg);
+    --_ui-badge-fg: var(--ui-badge-success-fg);
+    --_ui-badge-border: var(--ui-badge-success-border);
+  }
+
+  .ui-badge--warning {
+    --_ui-badge-bg: var(--ui-badge-warning-bg);
+    --_ui-badge-fg: var(--ui-badge-warning-fg);
+    --_ui-badge-border: var(--ui-badge-warning-border);
+  }
+
+  .ui-badge--danger {
+    --_ui-badge-bg: var(--ui-badge-danger-bg);
+    --_ui-badge-fg: var(--ui-badge-danger-fg);
+    --_ui-badge-border: var(--ui-badge-danger-border);
+  }
+
+  /* Sizes: sm | md | lg */
+  .ui-badge--sm {
+    --ui-badge-size-padding-block: var(--ui-badge-size-sm-padding-block);
+    --ui-badge-size-padding-inline: var(--ui-badge-size-sm-padding-inline);
+    --ui-badge-size-font-size: var(--ui-badge-size-sm-font-size);
+  }
+
+  .ui-badge--md {
+    --ui-badge-size-padding-block: var(--ui-density-badge-padding-block);
+    --ui-badge-size-padding-inline: var(--ui-density-badge-padding-inline);
+    --ui-badge-size-font-size: var(--ui-badge-size-md-font-size);
+  }
+
+  .ui-badge--lg {
+    --ui-badge-size-padding-block: var(--ui-badge-size-lg-padding-block);
+    --ui-badge-size-padding-inline: var(--ui-badge-size-lg-padding-inline);
+    --ui-badge-size-font-size: var(--ui-badge-size-lg-font-size);
+  }
+}
