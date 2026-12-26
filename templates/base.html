@@ -214,7 +214,7 @@
   <main id="main" class="{% block main_class %}container sb-main shell-main{% endblock %}">
     {% block content %}{% endblock %}
 
-    {% if show_back is not defined or show_back %}
+    {% if show_back == true %}
     {% block back_button %}
     <div class="back-footer">
       <a href="javascript:history.back()" class="btn btn-ghost btn-lg">
@@ -225,48 +225,6 @@
     {% endblock %}
     {% endif %}
   </main>
-
-  <div class="chat-widget" data-chat-widget>
-    <section
-      id="chat-widget-panel"
-      class="chat-widget__panel"
-      data-chat-panel
-      hidden>
-
-      <header class="chat-widget__header">
-        <strong>StocklyBot</strong>
-
-        <button
-          type="button"
-          data-chat-close
-          aria-label="Cerrar chat">
-          ×
-        </button>
-      </header>
-
-      <div
-        class="chat-widget__messages"
-        data-chat-messages
-        aria-live="polite">
-        <div class="chat-message chat-message--bot">
-          Hola, soy StocklyBot. ¿En qué puedo ayudarte?
-        </div>
-      </div>
-
-      <form class="chat-widget__form" data-chat-form>
-        <input
-          type="text"
-          data-chat-input
-          placeholder="Escribí tu consulta..."
-          autocomplete="off"
-          required>
-
-        <button type="submit" aria-label="Enviar mensaje">
-          ➤
-        </button>
-      </form>
-    </section>
-  </div>
 
   <div id="drawer" class="drawer hidden" aria-hidden="true">
     <div class="overlay" data-close="true"></div>
