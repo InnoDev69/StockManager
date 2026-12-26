@@ -3,12 +3,26 @@ import json
 import ssl
 import urllib.request
 
-import certifi
-
 from core.services import cache_service
 from miscellaneous import logger
 
-SSL_CONTEXT = ssl.create_default_context(cafile=certifi.where())
+
+def _build_ssl_context() -> ssl.SSLContext:
+    """Crea el contexto SSL usando certifi si está disponible.
+
+    En ejecutables empaquetados con PyInstaller el archivo cacert.pem de
+    certifi puede no existir; en ese caso se usan los certificados del
+    sistema para evitar un FileNotFoundError al importar el módulo.
+    """
+    try:
+        import certifi
+
+        return ssl.create_default_context(cafile=certifi.where())
+    except Exception:
+        return ssl.create_default_context()
+
+
+SSL_CONTEXT = _build_ssl_context()
 
 REPO_OWNER = "InnoDev69"
 REPO_REPO = "StockManager"

@@ -64,7 +64,7 @@ a = Analysis(
         ('static', 'static'),
         ('core/licensing/templates', 'core/licensing/templates'),
         ('core/licensing/static', 'core/licensing/static'),
-    ] + webview_datas + gi_datas + collect_data_files('barcode'),
+    ] + webview_datas + gi_datas + collect_data_files('barcode') + collect_data_files('certifi'),
     hiddenimports=[
         'pytz',
         'flask',
@@ -79,6 +79,7 @@ a = Analysis(
         'datetime',
         'decimal',
         'requests',
+        'certifi',
         'dotenv',
         'webview',
         'webview.platforms',
