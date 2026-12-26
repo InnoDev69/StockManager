@@ -8,7 +8,9 @@
    ============================================================ */
 
 :root {
-  --sb-w: 252px;
+  --sb-w-expanded: 252px;
+  --sb-w-rail: 68px;
+  --sb-w: var(--sb-w-expanded);
   --sb-transition: 0.26s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
@@ -415,6 +417,61 @@ body.sb-open .sb__toggle .sb__toggle-bar:nth-child(3) { transform: translateY(-6
     overflow: hidden;
     clip: rect(0, 0, 0, 0);
     white-space: nowrap;
+  }
+}
+
+/* ── Botón de contraer, dentro del menú ─────────────────────── */
+.sb__collapse {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  min-height: 0;
+  margin-left: auto;
+  padding: 0;
+  flex-shrink: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--panel-2);
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.sb__collapse:hover { color: var(--text); }
+.sb__collapse svg { transform: rotate(180deg); }
+
+/* ── Menú contraído: columna de iconos (solo escritorio) ────── */
+@media (min-width: 1101px) {
+  body.sb-rail { --sb-w: var(--sb-w-rail); }
+
+  body.sb-rail #sidebar.sb { overflow: visible; }
+
+  .sb-rail .sb__brand,
+  .sb-rail .sb__user-info,
+  .sb-rail .sb__menu-chevron,
+  .sb-rail .sb__section-label,
+  .sb-rail #sidebar .fh-badge,
+  .sb-rail #sidebar .fh-tooltip { display: none; }
+
+  .sb-rail .sb__head { justify-content: center; padding: 0; }
+  .sb-rail .sb__collapse { margin: 0; }
+  .sb-rail .sb__collapse svg { transform: none; }
+
+  /* font-size 0 oculta el texto pero lo conserva para lectores de pantalla */
+  .sb-rail .sb__item,
+  .sb-rail .sb__action {
+    justify-content: center;
+    gap: 0;
+    padding-inline: 0;
+    font-size: 0;
+  }
+
+  .sb-rail .sb__foot { padding-inline: var(--spacing-sm); }
+  .sb-rail .sb__user-menu { justify-content: center; }
+
+  .sb-rail .sb__menu-dropdown {
+    right: auto;
+    width: calc(var(--sb-w-expanded) - 2 * var(--spacing-md));
   }
 }
 

@@ -20,6 +20,7 @@
   </script>
 </head>
 <body class="shell-body">
+  <script src="{{ url_for('static', filename='js/ui/sidebar-rail.js') }}"></script>
   {% import View.COMPONENTS.value as comp %}
   {% set username = session.get('username') or '' %}
   {% set role_labels = {'root': 'Root', 'admin': 'Administrador', 'vendedor': 'Vendedor'} %}
@@ -32,8 +33,11 @@
         <span class="sb__brand-icon" aria-hidden="true">
           {{ comp.icon('inventory', 18) }}
         </span>
-        Stockly
+        <span class="sb__brand-name">Stockly</span>
       </a>
+      <button type="button" class="sb__collapse" id="sb-collapse" aria-controls="sidebar" aria-expanded="true" aria-label="Contraer menú" title="Contraer menú">
+        {{ comp.icon('chevron-right', 16) }}
+      </button>
     </div>
 
     <div class="sb__scroll">
