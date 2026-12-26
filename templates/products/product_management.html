@@ -3,47 +3,48 @@
 {% block title %}Administrar Productos - Stockly{% endblock %}
 
 {% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/products.css') }}">
 
-<link rel="stylesheet" href="/static/css/modules/calendar-picker.css">
-<script src="/static/js/core/calendar-picker.js"></script>
+{% set flash_messages = get_flashed_messages(with_categories=True) %}
+<div id="flash-messages" hidden data-messages='{{ flash_messages|tojson }}'></div>
 
 <!-- Header -->
-<header style="margin-bottom: 1.5rem; display: flex; align-items: flex-start; justify-content: space-between;">
+<header class="pm-page-header">
   <div>
-    <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.5rem;">
-      <span style="width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; border-radius: 8px; background: color-mix(in srgb, var(--brand) 12%, transparent); color: var(--brand);">
+    <div class="pm-title-row">
+      <span class="pm-title-icon">
         <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
           <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
           <polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/>
         </svg>
       </span>
-      <h1 style="margin: 0; font-size: 1.75rem; font-weight: 700;">Administrar Productos</h1>
+      <h1 class="pm-page-title">Administrar Productos</h1>
     </div>
-    <p class="text-muted" style="margin: 0; margin-left: 3rem;">Edita, elimina o gestiona el inventario completo</p>
+    <p class="text-muted pm-page-subtitle">Edita, elimina o gestiona el inventario completo</p>
   </div>
 </header>
 
 <!-- Barra de búsqueda y filtros -->
-<section class="card" style="margin-bottom: 1.5rem; padding: 1.25rem;">
-  <div style="display: flex; flex-wrap: wrap; gap: 1rem; align-items: flex-end;">
-    <div style="flex: 1; min-width: 250px;">
-      <label for="search" class="text-muted" style="display: block; margin-bottom: 0.5rem; font-size: 0.875rem; font-weight: 500;">Buscar producto</label>
-      <div style="position: relative;">
-        <input 
-          id="search" 
-          type="search" 
+<section class="card pm-panel">
+  <div class="pm-filters">
+    <div class="pm-filter-search">
+      <label for="search" class="text-muted pm-field-label">Buscar producto</label>
+      <div class="pm-relative">
+        <input
+          id="search"
+          type="search"
           max="{{Limits.ITEM_NAME_MAX}}"
-          placeholder="Nombre, código de barras o descripción..." 
-          style="width: 100%; padding: 0.75rem 0.75rem 0.75rem 2.5rem;">
-        <svg style="position: absolute; left: 0.75rem; top: 50%; transform: translateY(-50%); width: 18px; height: 18px; opacity: 0.5; pointer-events: none;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          placeholder="Nombre, código de barras o descripción..."
+          class="pm-input-search">
+        <svg class="pm-search-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
         </svg>
       </div>
     </div>
 
-    <div style="min-width: 180px;">
-      <label for="filter-stock" class="text-muted" style="display: block; margin-bottom: 0.5rem; font-size: 0.875rem; font-weight: 500;">Estado de stock</label>
-      <select id="filter-stock" style="width: 100%;">
+    <div class="pm-filter-stock">
+      <label for="filter-stock" class="text-muted pm-field-label">Estado de stock</label>
+      <select id="filter-stock">
         <option value="all">Todos</option>
         <option value="in_stock">En stock</option>
         <option value="low_stock">Stock bajo</option>
@@ -51,9 +52,9 @@
       </select>
     </div>
 
-    <div style="min-width: 160px;">
-      <label for="sort-by" class="text-muted" style="display: block; margin-bottom: 0.5rem; font-size: 0.875rem; font-weight: 500;">Ordenar por</label>
-      <select id="sort-by" style="width: 100%;">
+    <div class="pm-filter-sort">
+      <label for="sort-by" class="text-muted pm-field-label">Ordenar por</label>
+      <select id="sort-by">
         <option value="name_asc">Nombre A-Z</option>
         <option value="name_desc">Nombre Z-A</option>
         <option value="stock_asc">Stock (menor)</option>
@@ -63,9 +64,9 @@
       </select>
     </div>
 
-    <div style="display: flex; gap: 0.5rem;">
+    <div class="pm-filter-actions">
       <a href="{{ url_for('products.product_new') }}" class="btn">
-        <svg style="width: 16px; height: 16px; margin-right: 0.25rem;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <svg class="pm-icon-16 pm-icon-mr" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
         </svg>
         Nuevo producto
@@ -75,47 +76,47 @@
 </section>
 
 <!-- Stats rápidos -->
-<section class="card" style="margin-bottom: 1.5rem; padding: 1.25rem;">
-  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1rem;">
-    <div style="text-align: center; padding: 0.75rem;">
-      <div class="text-muted" style="font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em;">Total Productos</div>
-      <div id="stat-total" class="mono" style="font-size: 1.5rem; font-weight: 700; color: var(--brand);">0</div>
+<section class="card pm-panel">
+  <div class="pm-stats">
+    <div class="pm-stat">
+      <div class="text-muted pm-stat-label">Total Productos</div>
+      <div id="stat-total" class="mono pm-stat-value pm-tone--brand">0</div>
     </div>
-    <div style="text-align: center; padding: 0.75rem;">
-      <div class="text-muted" style="font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em;">En Stock</div>
-      <div id="stat-in-stock" class="mono" style="font-size: 1.5rem; font-weight: 700; color: var(--success);">0</div>
+    <div class="pm-stat">
+      <div class="text-muted pm-stat-label">En Stock</div>
+      <div id="stat-in-stock" class="mono pm-stat-value pm-tone--success">0</div>
     </div>
-    <div style="text-align: center; padding: 0.75rem;">
-      <div class="text-muted" style="font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em;">Stock Bajo</div>
-      <div id="stat-low-stock" class="mono" style="font-size: 1.5rem; font-weight: 700; color: var(--warning);">0</div>
+    <div class="pm-stat">
+      <div class="text-muted pm-stat-label">Stock Bajo</div>
+      <div id="stat-low-stock" class="mono pm-stat-value pm-tone--warning">0</div>
     </div>
-    <div style="text-align: center; padding: 0.75rem;">
-      <div class="text-muted" style="font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em;">Sin Stock</div>
-      <div id="stat-out-stock" class="mono" style="font-size: 1.5rem; font-weight: 700; color: var(--danger);">0</div>
+    <div class="pm-stat">
+      <div class="text-muted pm-stat-label">Sin Stock</div>
+      <div id="stat-out-stock" class="mono pm-stat-value pm-tone--danger">0</div>
     </div>
   </div>
 </section>
 
 <!-- Tabla de productos -->
-<section data-feature-id="price-new-feature" 
+<section data-feature-id="price-new-feature"
 data-feature-text="Selecciona varios productos y ajusta sus precios en lote"
-class="card" style="padding: 0; overflow: visible;">
-  <div class="card-header" style="display: flex; justify-content: space-between; align-items: center; padding: 1rem 1.25rem; border-bottom: 1px solid var(--border);">
-    <h3 style="margin: 0; font-size: 1rem; font-weight: 600;">Lista de Productos</h3>
-    <span id="products-count" class="text-muted" style="font-size: 0.875rem;">0 productos</span>
+class="card pm-table-card">
+  <div class="pm-card-header">
+    <h3 class="pm-card-title">Lista de Productos</h3>
+    <span id="products-count" class="text-muted pm-count">0 productos</span>
   </div>
 
   <!-- Barra de acciones masivas (visible al seleccionar productos) -->
-  <div id="bulk-actions-bar" style="display: none; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; padding: 0.75rem 1.25rem; background: color-mix(in srgb, var(--brand) 8%, transparent); border-bottom: 1px solid var(--border);">
-    <div style="display: flex; align-items: center; gap: 0.75rem;">
-      <span style="min-width: 28px; height: 28px; padding: 0 0.4rem; display: flex; align-items: center; justify-content: center; border-radius: 6px; background: var(--brand); color: #fff; font-size: 0.75rem; font-weight: 700;" id="bulk-selected-count">0</span>
-      <span style="font-weight: 600; font-size: 0.9rem;" id="bulk-selected-label">productos seleccionados</span>
-      <span class="text-muted" style="font-size: 0.8rem;">(puedes seguir seleccionando en otras páginas)</span>
+  <div id="bulk-actions-bar" class="pm-bulk-bar" hidden>
+    <div class="pm-bulk-info">
+      <span class="pm-bulk-count" id="bulk-selected-count">0</span>
+      <span class="pm-bulk-label" id="bulk-selected-label">productos seleccionados</span>
+      <span class="text-muted pm-bulk-hint">(puedes seguir seleccionando en otras páginas)</span>
     </div>
-    <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
-      <button type="button" class="btn btn-ghost" id="bulk-clear-btn" style="padding: 0.5rem 0.875rem; font-size: 0.85rem;">Deseleccionar todo</button>
-      <button type="button" class="btn" id="bulk-price-btn" style="padding: 0.5rem 0.875rem; font-size: 0.85rem;">
-        <svg style="width: 14px; height: 14px; margin-right: 0.25rem; vertical-align: -2px;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+    <div class="pm-bulk-actions">
+      <button type="button" class="btn btn-ghost pm-btn-sm" id="bulk-clear-btn">Deseleccionar todo</button>
+      <button type="button" class="btn pm-btn-sm" id="bulk-price-btn">
+        <svg class="pm-icon-14 pm-icon-mr pm-icon-va" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V6m0 10v2m9-8a9 9 0 11-18 0 9 9 0 0118 0z"></path>
         </svg>
         Ajustar precios en lote
@@ -124,25 +125,25 @@ class="card" style="padding: 0; overflow: visible;">
   </div>
 
   <!-- Info de paginación superior -->
-  <div id="pagination-info-top" style="display: none; padding: 0.625rem 1.25rem; background: var(--panel-2); border-bottom: 1px solid var(--border); font-size: 0.8rem; color: var(--text-muted);">
+  <div id="pagination-info-top" class="pm-pagination-top" hidden>
     Mostrando <span id="page-from">0</span>–<span id="page-to">0</span> de <span id="page-total">0</span> productos
   </div>
-  
-  <div class="table-responsive" style="overflow-x: auto;">
-    <table class="table products-table" style="width: 100%; border-collapse: collapse;">
+
+  <div class="table-responsive pm-table-scroll">
+    <table class="table products-table pm-table">
       <thead>
-        <tr style="background: var(--panel-2); border-bottom: 1px solid var(--border);">
-          <th style="padding: 0.875rem 0.75rem; text-align: center; width: 2.5rem;">
-            <input type="checkbox" id="select-all-checkbox" title="Seleccionar todos los productos de esta página" aria-label="Seleccionar todos los productos de esta página" style="width: 16px; height: 16px; cursor: pointer;">
+        <tr class="pm-thead-row">
+          <th class="pm-th pm-th--select">
+            <input type="checkbox" id="select-all-checkbox" class="pm-checkbox" title="Seleccionar todos los productos de esta página" aria-label="Seleccionar todos los productos de esta página">
           </th>
-          <th style="padding: 0.875rem 1rem; text-align: left; font-weight: 600; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted);">Código</th>
-          <th style="padding: 0.875rem 1rem; text-align: left; font-weight: 600; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted);">Producto</th>
-          <th style="padding: 0.875rem 1rem; text-align: center; font-weight: 600; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted);">Stock</th>
-          <th style="padding: 0.875rem 1rem; text-align: center; font-weight: 600; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted);">Mín.</th>
-          <th style="padding: 0.875rem 1rem; text-align: right; font-weight: 600; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted);">Precio</th>
-          <th style="padding: 0.875rem 1rem; text-align: center; font-weight: 600; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted);">Estado</th>
-          <th style="padding: 0.875rem 1rem; text-align: center; font-weight: 600; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted);">Fecha de expiración</th>
-          <th style="padding: 0.875rem 1rem; text-align: center; font-weight: 600; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted);">Acciones</th>
+          <th class="pm-th pm-th--left">Código</th>
+          <th class="pm-th pm-th--left">Producto</th>
+          <th class="pm-th pm-th--center">Stock</th>
+          <th class="pm-th pm-th--center">Mín.</th>
+          <th class="pm-th pm-th--right">Precio</th>
+          <th class="pm-th pm-th--center">Estado</th>
+          <th class="pm-th pm-th--center">Fecha de expiración</th>
+          <th class="pm-th pm-th--center">Acciones</th>
         </tr>
       </thead>
       <tbody id="products-table-body">
@@ -152,82 +153,82 @@ class="card" style="padding: 0; overflow: visible;">
   </div>
 
   <!-- Estado vacío -->
-  <div id="empty-state" style="display: none; padding: 4rem 2rem; text-align: center;">
-    <svg style="width: 64px; height: 64px; margin: 0 auto 1rem; opacity: 0.3;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+  <div id="empty-state" class="pm-empty-state" hidden>
+    <svg class="pm-icon-64 pm-empty-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"></path>
     </svg>
-    <h3 style="margin: 0 0 0.5rem 0; font-weight: 600;">No se encontraron productos</h3>
-    <p class="text-muted" style="margin: 0 0 1.5rem 0;">Intenta ajustar los filtros o agrega un nuevo producto.</p>
+    <h3 class="pm-empty-title">No se encontraron productos</h3>
+    <p class="text-muted pm-empty-text">Intenta ajustar los filtros o agrega un nuevo producto.</p>
     <a href="{{ url_for('products.product_new') }}" class="btn">Agregar producto</a>
   </div>
 
   <!-- Estado de carga -->
-  <div id="loading-state" style="padding: 3rem 2rem; text-align: center;">
-    <div style="display: inline-block; width: 40px; height: 40px; border: 3px solid var(--border); border-top-color: var(--brand); border-radius: 50%; animation: spin 1s linear infinite;"></div>
-    <p class="text-muted" style="margin-top: 1rem;">Cargando productos...</p>
+  <div id="loading-state" class="pm-loading-state">
+    <div class="pm-spinner"></div>
+    <p class="text-muted pm-loading-text">Cargando productos...</p>
   </div>
 
   <!-- Estado de error -->
-  <div id="error-state" style="display: none; padding: 4rem 2rem; text-align: center;">
-    <svg style="width: 64px; height: 64px; margin: 0 auto 1rem; color: var(--danger); opacity: 0.5;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+  <div id="error-state" class="pm-empty-state" hidden>
+    <svg class="pm-icon-64 pm-error-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
     </svg>
-    <h3 style="margin: 0 0 0.5rem 0; font-weight: 600; color: var(--danger);">Error al cargar</h3>
-    <p id="error-message" class="text-muted" style="margin: 0 0 1.5rem 0;">No se pudieron cargar los productos.</p>
-    <button onclick="loadProducts()" class="btn">Reintentar</button>
+    <h3 class="pm-empty-title pm-tone--danger">Error al cargar</h3>
+    <p id="error-message" class="text-muted pm-empty-text">No se pudieron cargar los productos.</p>
+    <button class="btn" data-pm-action="reload">Reintentar</button>
   </div>
 
   <!-- Controles de paginación inferior -->
-  <div id="pagination-controls" style="display: none; padding: 1rem 1.25rem; border-top: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem;">
-    <div style="display: flex; align-items: center; gap: 0.5rem;">
-      <label class="text-muted" style="font-size: 0.875rem;">Por página:</label>
-      <select id="page-size" style="padding: 0.375rem 0.625rem; font-size: 0.875rem; width: auto;">
+  <div id="pagination-controls" class="pm-pagination" hidden>
+    <div class="pm-page-size">
+      <label class="text-muted pm-page-size-label">Por página:</label>
+      <select id="page-size" class="pm-page-size-select">
         <option value="25">25</option>
         <option value="50" selected>50</option>
         <option value="100">100</option>
         <option value="250">250</option>
       </select>
     </div>
-    <div style="display: flex; align-items: center; gap: 0.375rem;" id="page-buttons">
+    <div id="page-buttons" class="pm-page-buttons">
       <!-- Botones generados dinámicamente -->
     </div>
   </div>
 </section>
 
 <!-- Modal de edición -->
-<div id="edit-modal" class="modal" style="display: none;" aria-hidden="true">
-  <div class="overlay" onclick="closeEditModal()"></div>
-  <div class="dialog card" style="width: min(650px, 90vw); max-height: 90vh; overflow-y: auto;">
-    <header class="header" style="display: flex; justify-content: space-between; align-items: center; padding: 1.25rem; border-bottom: 1px solid var(--border); position: sticky; top: 0; background: var(--panel); z-index: 10;">
-      <div style="display: flex; align-items: center; gap: 0.75rem;">
-        <span style="width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; border-radius: 6px; background: color-mix(in srgb, var(--brand) 12%, transparent); color: var(--brand);">
+<div id="edit-modal" class="modal" hidden aria-hidden="true">
+  <div class="overlay" data-pm-action="close-edit"></div>
+  <div class="dialog card pm-dialog--edit">
+    <header class="header pm-modal-header pm-modal-header--sticky">
+      <div class="pm-modal-title-group">
+        <span class="pm-modal-icon pm-modal-icon--brand">
           <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
             <path d="M11 5H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-5m-1.414-9.414a2 2 0 1 1 2.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
           </svg>
         </span>
-        <h3 style="margin: 0; font-size: 1.125rem; font-weight: 600;">Editar Producto</h3>
+        <h3 class="pm-modal-title">Editar Producto</h3>
       </div>
-      <button class="btn-ghost close-btn" onclick="closeEditModal()" style="padding: 0.5rem;">✕</button>
+      <button class="btn-ghost close-btn pm-close-btn" data-pm-action="close-edit">✕</button>
     </header>
-    <form id="edit-form" style="padding: 1.25rem; display: grid; gap: 1rem;">
+    <form id="edit-form" class="pm-form">
       <input type="hidden" id="edit-id">
-      
+
       <div class="field">
         <label class="label" for="edit-barcode">Código de barras</label>
-        <input type="text" id="edit-barcode" name="barcode" max="{{Limits.ITEM_BARCODE_MAX}}" readonly style="opacity: 0.7; cursor: not-allowed;">
+        <input type="text" id="edit-barcode" name="barcode" max="{{Limits.ITEM_BARCODE_MAX}}" readonly class="pm-readonly">
       </div>
-      
+
       <div class="field">
         <label class="label" for="edit-name">Nombre *</label>
         <input type="text" id="edit-name" name="name" required maxlength="{{Limits.ITEM_NAME_MAX}}">
       </div>
-      
+
       <div class="field">
         <label class="label" for="edit-description">Descripción</label>
-        <textarea id="edit-description" name="description" rows="3" maxlength="{{Limits.ITEM_DESCRIPTION_MAX}}" style="resize: vertical;"></textarea>
+        <textarea id="edit-description" name="description" rows="3" maxlength="{{Limits.ITEM_DESCRIPTION_MAX}}" class="pm-textarea-resize"></textarea>
       </div>
-      
-      <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem;">
+
+      <div class="pm-grid-3">
         <div class="field">
           <label class="label" for="edit-quantity">Stock *</label>
           <input type="number" id="edit-quantity" name="quantity" min="0" max="{{Limits.ITEM_QUANTITY_MAX}}" required>
@@ -245,41 +246,41 @@ class="card" style="padding: 0; overflow: visible;">
           <input type="number" id="edit-price" name="price" min="0" step="0.01" max="{{Limits.ITEM_PRICE_MAX}}" required>
         </div>
       </div>
-      
-      <div class="field" style="display: flex; align-items: center; gap: 0.75rem;">
-        <label class="switch">
+
+      <div class="field pm-field-inline">
+        <label class="pm-switch">
           <input type="checkbox" id="edit-status" name="status">
-          <span class="slider"></span>
+          <span class="pm-switch-slider"></span>
         </label>
-        <label for="edit-status" style="cursor: pointer; font-weight: 500;">Producto habilitado</label>
+        <label for="edit-status" class="pm-label-toggle pm-label-toggle--strong">Producto habilitado</label>
       </div>
 
       <!-- SECCIÓN DE ATRIBUTOS DINÁMICOS -->
-      <div id="attributes-section" style="margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px solid var(--border);">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
-          <h4 style="margin: 0; color: var(--text); font-size: 0.95rem; font-weight: 600; display: flex; align-items: center; gap: 0.5rem;">
-            <svg style="width: 18px; height: 18px;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <div id="attributes-section" class="pm-attr-section">
+        <div class="pm-attr-head">
+          <h4 class="pm-attr-title">
+            <svg class="pm-icon-18" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01"/>
             </svg>
             Atributos adicionales
           </h4>
-          <button type="button" id="add-attribute-btn" class="btn" style="padding: 0.5rem 1rem; font-size: 0.8rem; display: none;">
-            <svg style="width: 14px; height: 14px; margin-right: 0.25rem;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <button type="button" id="add-attribute-btn" class="btn pm-btn-xs" hidden>
+            <svg class="pm-icon-14 pm-icon-mr" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
             </svg>
             Agregar atributo
           </button>
         </div>
-        <div id="attributes-loading" style="text-align: center; padding: 1rem; color: var(--text-muted);">
-          <div style="display: inline-block; width: 24px; height: 24px; border: 2px solid var(--border); border-top-color: var(--brand); border-radius: 50%; animation: spin 0.8s linear infinite;"></div>
+        <div id="attributes-loading" class="pm-attr-loading">
+          <div class="pm-spinner pm-spinner--sm"></div>
         </div>
-        <div id="attributes-container" style="display: grid; gap: 1.25rem;"></div>
+        <div id="attributes-container" class="pm-attr-list"></div>
       </div>
 
-      <div id="edit-error" class="alert-error" style="display: none; margin-top: 0.5rem;"></div>
-      
-      <div class="form-actions" style="margin-top: 1rem; display: flex; gap: 0.75rem; justify-content: flex-end; padding-top: 1rem; border-top: 1px solid var(--border); position: sticky; bottom: 0; background: var(--panel); z-index: 10;">
-        <button type="button" class="btn btn-ghost" onclick="closeEditModal()">Cancelar</button>
+      <div id="edit-error" class="alert-error pm-alert pm-alert--spaced" hidden></div>
+
+      <div class="form-actions pm-form-actions">
+        <button type="button" class="btn btn-ghost" data-pm-action="close-edit">Cancelar</button>
         <button type="submit" class="btn">Guardar cambios</button>
       </div>
     </form>
@@ -287,23 +288,23 @@ class="card" style="padding: 0; overflow: visible;">
 </div>
 
 <!-- Modal para agregar nuevo atributo -->
-<div id="new-attribute-modal" class="modal" style="display: none;" aria-hidden="true">
-  <div class="overlay" onclick="closeNewAttributeModal()"></div>
-  <div class="dialog card" style="width: min(450px, 90vw);">
-    <header class="header" style="display: flex; justify-content: space-between; align-items: center; padding: 1.25rem; border-bottom: 1px solid var(--border);">
-      <div style="display: flex; align-items: center; gap: 0.75rem;">
-        <span style="width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; border-radius: 6px; background: color-mix(in srgb, var(--success) 12%, transparent); color: var(--success);">
+<div id="new-attribute-modal" class="modal" hidden aria-hidden="true">
+  <div class="overlay" data-pm-action="close-new-attribute"></div>
+  <div class="dialog card pm-dialog--attr">
+    <header class="header pm-modal-header">
+      <div class="pm-modal-title-group">
+        <span class="pm-modal-icon pm-modal-icon--success">
           <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
             <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
           </svg>
         </span>
-        <h3 style="margin: 0; font-size: 1.125rem; font-weight: 600;">Nuevo Atributo</h3>
+        <h3 class="pm-modal-title">Nuevo Atributo</h3>
       </div>
-      <button class="btn-ghost close-btn" onclick="closeNewAttributeModal()" style="padding: 0.5rem;">✕</button>
+      <button class="btn-ghost close-btn pm-close-btn" data-pm-action="close-new-attribute">✕</button>
     </header>
-    <form id="new-attribute-form" style="padding: 1.25rem; display: grid; gap: 1rem;">
+    <form id="new-attribute-form" class="pm-form">
       <input type="hidden" id="new-attr-product-id">
-      
+
       <div class="field">
         <label class="label" for="new-attr-name">Nombre del atributo *</label>
         <input type="text" id="new-attr-name" required maxlength="{{Limits.ITEM_ATRIBUTE_NAME_MAX}}" max="{{Limits.ITEM_ATRIBUTE_NAME_MAX}}" placeholder="Ej: Color, Talla, Material">
@@ -318,18 +319,18 @@ class="card" style="padding: 0; overflow: visible;">
         </select>
       </div>
 
-      <div class="field" style="display: flex; align-items: center; gap: 0.75rem;">
-        <label class="switch">
+      <div class="field pm-field-inline">
+        <label class="pm-switch">
           <input type="checkbox" id="new-attr-required">
-          <span class="slider"></span>
+          <span class="pm-switch-slider"></span>
         </label>
-        <label for="new-attr-required" style="cursor: pointer; font-weight: 500;">Requerido</label>
+        <label for="new-attr-required" class="pm-label-toggle pm-label-toggle--strong">Requerido</label>
       </div>
 
-      <div id="new-attr-error" class="alert-error" style="display: none;"></div>
+      <div id="new-attr-error" class="alert-error pm-alert" hidden></div>
 
-      <div style="display: flex; gap: 0.75rem; justify-content: flex-end;">
-        <button type="button" class="btn btn-ghost" onclick="closeNewAttributeModal()">Cancelar</button>
+      <div class="pm-actions-row">
+        <button type="button" class="btn btn-ghost" data-pm-action="close-new-attribute">Cancelar</button>
         <button type="submit" class="btn">Crear atributo</button>
       </div>
     </form>
@@ -337,135 +338,135 @@ class="card" style="padding: 0; overflow: visible;">
 </div>
 
 <!-- Modal de confirmación de reactivación -->
-<div id="reactivate-modal" class="modal" style="display: none;" aria-hidden="true">
-  <div class="overlay" onclick="closeReactivateModal()"></div>
-  <div class="dialog card" style="width: min(420px, 90vw); text-align: center;">
-    <div style="padding: 2rem;">
-      <div style="width: 64px; height: 64px; margin: 0 auto 1rem; border-radius: 50%; background: color-mix(in srgb, var(--success) 12%, transparent); display: flex; align-items: center; justify-content: center;">
-        <svg style="width: 32px; height: 32px; color: var(--success);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<div id="reactivate-modal" class="modal" hidden aria-hidden="true">
+  <div class="overlay" data-pm-action="close-reactivate"></div>
+  <div class="dialog card pm-dialog--confirm">
+    <div class="pm-confirm-body">
+      <div class="pm-confirm-icon pm-confirm-icon--success">
+        <svg class="pm-icon-32 pm-tone--success" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
         </svg>
       </div>
-      <h3 style="margin: 0 0 0.5rem 0; font-size: 1.25rem; font-weight: 600;">Reactivar producto</h3>
-      <p class="text-muted" style="margin: 0 0 1.5rem 0;">¿Estás seguro de reactivar <strong id="reactivate-product-name"></strong>? Volverá a estar disponible en ventas.</p>
+      <h3 class="pm-confirm-title">Reactivar producto</h3>
+      <p class="text-muted pm-confirm-text">¿Estás seguro de reactivar <strong id="reactivate-product-name"></strong>? Volverá a estar disponible en ventas.</p>
       <input type="hidden" id="reactivate-product-id">
-      <div style="display: flex; gap: 0.75rem; justify-content: center;">
-        <button class="btn btn-ghost" onclick="closeReactivateModal()">Cancelar</button>
-        <button class="btn" onclick="confirmReactivate()" style="--btn-bg: var(--success); --btn-bg-2: #16a34a;">Reactivar</button>
+      <div class="pm-actions-row pm-actions-row--center">
+        <button class="btn btn-ghost" data-pm-action="close-reactivate">Cancelar</button>
+        <button class="btn pm-btn--success" data-pm-action="confirm-reactivate">Reactivar</button>
       </div>
     </div>
   </div>
 </div>
 
 <!-- Modal de confirmación de eliminación -->
-<div id="delete-modal" class="modal" style="display: none;" aria-hidden="true">
-  <div class="overlay" onclick="closeDeleteModal()"></div>
-  <div class="dialog card" style="width: min(420px, 90vw); text-align: center;">
-    <div style="padding: 2rem;">
-      <div style="width: 64px; height: 64px; margin: 0 auto 1rem; border-radius: 50%; background: color-mix(in srgb, var(--danger) 12%, transparent); display: flex; align-items: center; justify-content: center;">
-        <svg style="width: 32px; height: 32px; color: var(--danger);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<div id="delete-modal" class="modal" hidden aria-hidden="true">
+  <div class="overlay" data-pm-action="close-delete"></div>
+  <div class="dialog card pm-dialog--confirm">
+    <div class="pm-confirm-body">
+      <div class="pm-confirm-icon pm-confirm-icon--danger">
+        <svg class="pm-icon-32 pm-tone--danger" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
         </svg>
       </div>
-      <h3 style="margin: 0 0 0.5rem 0; font-size: 1.25rem; font-weight: 600;">Deshabilitar producto</h3>
-      <p class="text-muted" style="margin: 0 0 1.5rem 0;">¿Estás seguro de deshabilitar <strong id="delete-product-name"></strong>? El producto se deshabilitará.</p>
+      <h3 class="pm-confirm-title">Deshabilitar producto</h3>
+      <p class="text-muted pm-confirm-text">¿Estás seguro de deshabilitar <strong id="delete-product-name"></strong>? El producto se deshabilitará.</p>
       <input type="hidden" id="delete-product-id">
-      <div style="display: flex; gap: 0.75rem; justify-content: center;">
-        <button class="btn btn-ghost" onclick="closeDeleteModal()">Cancelar</button>
-        <button class="btn" onclick="confirmDelete()" style="--btn-bg: var(--danger); --btn-bg-2: #dc2626;">Deshabilitar</button>
+      <div class="pm-actions-row pm-actions-row--center">
+        <button class="btn btn-ghost" data-pm-action="close-delete">Cancelar</button>
+        <button class="btn pm-btn--danger" data-pm-action="confirm-delete">Deshabilitar</button>
       </div>
     </div>
   </div>
 </div>
 
 <!-- Modal para confirmar eliminación de atributo -->
-<div id="delete-attribute-modal" class="modal" style="display: none;" aria-hidden="true">
-  <div class="overlay" onclick="closeDeleteAttributeModal()"></div>
-  <div class="dialog card" style="width: min(380px, 90vw); text-align: center;">
-    <div style="padding: 2rem;">
-      <div style="width: 64px; height: 64px; margin: 0 auto 1rem; border-radius: 50%; background: rgba(245, 158, 11, 0.1); display: flex; align-items: center; justify-content: center;">
-        <svg style="width: 32px; height: 32px; color: var(--warning);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<div id="delete-attribute-modal" class="modal" hidden aria-hidden="true">
+  <div class="overlay" data-pm-action="close-delete-attribute"></div>
+  <div class="dialog card pm-dialog--attr-delete">
+    <div class="pm-confirm-body">
+      <div class="pm-confirm-icon pm-confirm-icon--warning">
+        <svg class="pm-icon-32 pm-tone--warning" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
         </svg>
       </div>
-      <h3 style="margin: 0 0 0.5rem 0; font-size: 1.125rem; font-weight: 600;">Eliminar atributo</h3>
-      <p class="text-muted" style="margin: 0 0 1.5rem 0;">¿Eliminar <strong id="delete-attr-name"></strong>? Sus valores se eliminarán también.</p>
+      <h3 class="pm-confirm-title pm-confirm-title--sm">Eliminar atributo</h3>
+      <p class="text-muted pm-confirm-text">¿Eliminar <strong id="delete-attr-name"></strong>? Sus valores se eliminarán también.</p>
       <input type="hidden" id="delete-attr-id">
-      <div style="display: flex; gap: 0.75rem; justify-content: center;">
-        <button class="btn btn-ghost" onclick="closeDeleteAttributeModal()">Cancelar</button>
-        <button class="btn" onclick="confirmDeleteAttribute()" style="--btn-bg: var(--warning); --btn-bg-2: #f59e0b;">Eliminar</button>
+      <div class="pm-actions-row pm-actions-row--center">
+        <button class="btn btn-ghost" data-pm-action="close-delete-attribute">Cancelar</button>
+        <button class="btn pm-btn--warning" data-pm-action="confirm-delete-attribute">Eliminar</button>
       </div>
     </div>
   </div>
 </div>
 
 <!-- Modal de ajuste rápido de stock -->
-<div id="stock-modal" class="modal" style="display: none;" aria-hidden="true">
-  <div class="overlay" onclick="closeStockModal()"></div>
-  <div class="dialog card" style="width: min(380px, 90vw);">
-    <header class="header" style="display: flex; justify-content: space-between; align-items: center; padding: 1rem 1.25rem; border-bottom: 1px solid var(--border);">
-      <div style="display: flex; align-items: center; gap: 0.75rem;">
-        <span style="width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; border-radius: 6px; background: color-mix(in srgb, var(--warning) 12%, transparent); color: var(--warning);">
+<div id="stock-modal" class="modal" hidden aria-hidden="true">
+  <div class="overlay" data-pm-action="close-stock"></div>
+  <div class="dialog card pm-dialog--stock">
+    <header class="header pm-modal-header pm-modal-header--compact">
+      <div class="pm-modal-title-group">
+        <span class="pm-modal-icon pm-modal-icon--warning">
           <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
             <path d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 0 1 0 2.828l-7 7a2 2 0 0 1-2.828 0l-7-7A1.994 1.994 0 0 1 3 12V7a4 4 0 0 1 4-4z"/><circle cx="7" cy="7" r=".5"/>
           </svg>
         </span>
-        <h3 style="margin: 0; font-size: 1rem; font-weight: 600;">Ajustar Stock</h3>
+        <h3 class="pm-modal-title pm-modal-title--sm">Ajustar Stock</h3>
       </div>
-      <button class="btn-ghost close-btn" onclick="closeStockModal()" style="padding: 0.5rem;">✕</button>
+      <button class="btn-ghost close-btn pm-close-btn" data-pm-action="close-stock">✕</button>
     </header>
-    <div style="padding: 1.25rem;">
-      <p class="text-muted" style="margin: 0 0 1rem 0;">Producto: <strong id="stock-product-name"></strong></p>
-      <p style="margin: 0 0 1rem 0;">Stock actual: <span class="mono" id="stock-current">0</span></p>
+    <div class="pm-body">
+      <p class="text-muted pm-p-mb">Producto: <strong id="stock-product-name"></strong></p>
+      <p class="pm-p-mb">Stock actual: <span class="mono" id="stock-current">0</span></p>
       <input type="hidden" id="stock-product-id">
-      
-      <div class="field" style="margin-bottom: 1rem;">
+
+      <div class="field pm-mb-1">
         <label class="label" for="stock-adjustment">Nuevo stock</label>
         <input type="number" id="stock-adjustment" min="0" max="{{Limits.ITEM_QUANTITY_MAX}}" value="0">
       </div>
-      
+
       <div class="form-actions">
-        <button class="btn btn-ghost" onclick="closeStockModal()">Cancelar</button>
-        <button class="btn" onclick="saveStockAdjustment()">Actualizar</button>
+        <button class="btn btn-ghost" data-pm-action="close-stock">Cancelar</button>
+        <button class="btn" data-pm-action="save-stock">Actualizar</button>
       </div>
     </div>
   </div>
 </div>
 
 <!-- Modal de ajuste masivo de precios -->
-<div id="bulk-price-modal" class="modal" style="display: none;" aria-hidden="true" data-price-max="{{ Limits.ITEM_PRICE_MAX }}">
+<div id="bulk-price-modal" class="modal" hidden aria-hidden="true" data-price-max="{{ Limits.ITEM_PRICE_MAX }}">
   <div class="overlay" id="bulk-price-overlay"></div>
-  <div class="dialog card" style="width: min(720px, 95vw); max-height: 90vh; overflow-y: auto;">
-    <header class="header" style="display: flex; justify-content: space-between; align-items: center; padding: 1.25rem; border-bottom: 1px solid var(--border); position: sticky; top: 0; background: var(--panel); z-index: 10;">
-      <div style="display: flex; align-items: center; gap: 0.75rem;">
-        <span style="width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; border-radius: 6px; background: color-mix(in srgb, var(--brand) 12%, transparent); color: var(--brand);">
+  <div class="dialog card pm-dialog--bulk">
+    <header class="header pm-modal-header pm-modal-header--sticky">
+      <div class="pm-modal-title-group">
+        <span class="pm-modal-icon pm-modal-icon--brand">
           <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
             <path d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V6m0 10v2m9-8a9 9 0 11-18 0 9 9 0 0118 0z"/>
           </svg>
         </span>
         <div>
-          <h3 style="margin: 0; font-size: 1.125rem; font-weight: 600;">Ajuste masivo de precios</h3>
-          <p class="text-muted" style="margin: 0.15rem 0 0 0; font-size: 0.8rem;"><span id="bulk-modal-count">0</span> producto(s) seleccionado(s)</p>
+          <h3 class="pm-modal-title">Ajuste masivo de precios</h3>
+          <p class="text-muted pm-modal-sub"><span id="bulk-modal-count">0</span> producto(s) seleccionado(s)</p>
         </div>
       </div>
-      <button type="button" class="btn-ghost close-btn" id="bulk-price-close-btn" style="padding: 0.5rem;">✕</button>
+      <button type="button" class="btn-ghost close-btn pm-close-btn" id="bulk-price-close-btn">✕</button>
     </header>
 
-    <div style="padding: 1.25rem; display: grid; gap: 1.25rem;">
+    <div class="pm-body pm-body--grid">
 
       <!-- Paso 1: modo de ajuste -->
       <div>
-        <label class="label" style="display: block; margin-bottom: 0.5rem;">Tipo de ajuste</label>
-        <div id="bulk-mode-group" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.5rem;">
-          <label class="bulk-mode-option">
+        <label class="label pm-label-block">Tipo de ajuste</label>
+        <div id="bulk-mode-group" class="pm-mode-group">
+          <label class="pm-mode-option">
             <input type="radio" name="bulk-mode" value="percent" checked>
             <span>Porcentaje (%)</span>
           </label>
-          <label class="bulk-mode-option">
+          <label class="pm-mode-option">
             <input type="radio" name="bulk-mode" value="fixed">
             <span>Monto fijo ($)</span>
           </label>
-          <label class="bulk-mode-option">
+          <label class="pm-mode-option">
             <input type="radio" name="bulk-mode" value="exact">
             <span>Precio exacto</span>
           </label>
@@ -473,56 +474,56 @@ class="card" style="padding: 0; overflow: visible;">
       </div>
 
       <!-- Paso 2: dirección + valor -->
-      <div style="display: grid; grid-template-columns: auto 1fr; gap: 1rem; align-items: end;">
+      <div class="pm-bulk-grid">
         <div class="field" id="bulk-sign-field">
           <label class="label" for="bulk-sign">Dirección</label>
-          <select id="bulk-sign" style="min-width: 140px;">
+          <select id="bulk-sign" class="pm-select-min">
             <option value="increase">Aumentar</option>
             <option value="decrease">Disminuir</option>
           </select>
         </div>
         <div class="field">
           <label class="label" for="bulk-value" id="bulk-value-label">Porcentaje a aplicar</label>
-          <div style="position: relative;">
-            <input type="number" id="bulk-value" min="0" step="0.01" placeholder="Ej: 10" style="width: 100%; padding-right: 2.25rem;">
-            <span id="bulk-value-suffix" style="position: absolute; right: 0.75rem; top: 50%; transform: translateY(-50%); color: var(--text-muted); font-size: 0.9rem; pointer-events: none;">%</span>
+          <div class="pm-relative">
+            <input type="number" id="bulk-value" min="0" step="0.01" placeholder="Ej: 10" class="pm-input-suffixed">
+            <span id="bulk-value-suffix" class="pm-input-suffix">%</span>
           </div>
         </div>
       </div>
 
-      <div class="field" style="display: flex; align-items: center; gap: 0.75rem;">
-        <label class="switch">
+      <div class="field pm-field-inline">
+        <label class="pm-switch">
           <input type="checkbox" id="bulk-include-disabled">
-          <span class="slider"></span>
+          <span class="pm-switch-slider"></span>
         </label>
-        <label for="bulk-include-disabled" style="cursor: pointer; font-size: 0.875rem;">
+        <label for="bulk-include-disabled" class="pm-label-toggle pm-label-toggle--sm">
           Incluir productos deshabilitados de la selección en este ajuste
-          <span class="text-muted" style="display: block; font-size: 0.75rem; font-weight: 400;">Si está desactivado, los productos deshabilitados seleccionados se omiten del ajuste.</span>
+          <span class="text-muted pm-label-hint">Si está desactivado, los productos deshabilitados seleccionados se omiten del ajuste.</span>
         </label>
       </div>
-      <div id="bulk-excluded-note" class="text-muted" style="display: none; font-size: 0.8rem; margin-top: -0.5rem;"></div>
+      <div id="bulk-excluded-note" class="text-muted pm-note" hidden></div>
 
-      <div id="bulk-form-error" class="alert-error" style="display: none;"></div>
+      <div id="bulk-form-error" class="alert-error pm-alert" hidden></div>
 
       <!-- Vista previa -->
-      <div style="border-top: 1px solid var(--border); padding-top: 1rem;">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
-          <h4 style="margin: 0; font-size: 0.9rem; font-weight: 600;">Vista previa</h4>
-          <span class="text-muted" style="font-size: 0.8rem;"><span id="bulk-preview-affected-count">0</span> producto(s) serán afectados</span>
+      <div class="pm-preview-section">
+        <div class="pm-preview-head">
+          <h4 class="pm-preview-title">Vista previa</h4>
+          <span class="text-muted pm-preview-count"><span id="bulk-preview-affected-count">0</span> producto(s) serán afectados</span>
         </div>
 
-        <div id="bulk-preview-empty" style="display: none; padding: 1.5rem; text-align: center; color: var(--text-muted); font-size: 0.875rem; background: var(--panel-2); border-radius: 6px;">
+        <div id="bulk-preview-empty" class="pm-preview-empty" hidden>
           Ingresa un valor válido para ver la vista previa de los cambios.
         </div>
 
-        <div id="bulk-preview-wrapper" style="display: none; max-height: 260px; overflow-y: auto; border: 1px solid var(--border); border-radius: 6px;">
-          <table class="table" style="width: 100%; border-collapse: collapse;">
-            <thead style="position: sticky; top: 0;">
-              <tr style="background: var(--panel-2);">
-                <th style="padding: 0.5rem 0.75rem; text-align: left; font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted);">Producto</th>
-                <th style="padding: 0.5rem 0.75rem; text-align: right; font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted);">Precio actual</th>
-                <th style="padding: 0.5rem 0.75rem; text-align: center; font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted);">Ajuste</th>
-                <th style="padding: 0.5rem 0.75rem; text-align: right; font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted);">Nuevo precio</th>
+        <div id="bulk-preview-wrapper" class="pm-preview-wrap" hidden>
+          <table class="table pm-table pm-preview-table">
+            <thead class="pm-thead-sticky">
+              <tr class="pm-preview-head-row">
+                <th class="pm-preview-th pm-th--left">Producto</th>
+                <th class="pm-preview-th pm-th--right">Precio actual</th>
+                <th class="pm-preview-th pm-th--center">Ajuste</th>
+                <th class="pm-preview-th pm-th--right">Nuevo precio</th>
               </tr>
             </thead>
             <tbody id="bulk-preview-body"></tbody>
@@ -531,408 +532,26 @@ class="card" style="padding: 0; overflow: visible;">
       </div>
 
       <!-- Confirmación final -->
-      <div id="bulk-confirm-banner" style="display: none; padding: 1rem; border-radius: 6px; background: color-mix(in srgb, var(--warning) 10%, transparent); border: 1px solid color-mix(in srgb, var(--warning) 30%, transparent);">
-        <p style="margin: 0 0 0.75rem 0; font-size: 0.875rem;">
+      <div id="bulk-confirm-banner" class="pm-confirm-banner" hidden>
+        <p class="pm-confirm-banner__text">
           ¿Confirmas aplicar este ajuste a <strong id="bulk-confirm-count">0</strong> producto(s)? Esta acción actualizará los precios inmediatamente.
         </p>
-        <div style="display: flex; gap: 0.5rem; justify-content: flex-end;">
-          <button type="button" class="btn btn-ghost" id="bulk-confirm-cancel-btn" style="padding: 0.5rem 0.875rem; font-size: 0.85rem;">Volver</button>
-          <button type="button" class="btn" id="bulk-confirm-apply-btn" style="padding: 0.5rem 0.875rem; font-size: 0.85rem; --btn-bg: var(--warning); --btn-bg-2: #f59e0b;">Sí, aplicar cambios</button>
+        <div class="pm-actions-row pm-actions-row--tight">
+          <button type="button" class="btn btn-ghost pm-btn-sm" id="bulk-confirm-cancel-btn">Volver</button>
+          <button type="button" class="btn pm-btn-sm pm-btn--warning" id="bulk-confirm-apply-btn">Sí, aplicar cambios</button>
         </div>
       </div>
 
-      <div class="form-actions" id="bulk-main-actions" style="margin-top: 0.25rem; display: flex; gap: 0.75rem; justify-content: flex-end; padding-top: 1rem; border-top: 1px solid var(--border); position: sticky; bottom: 0; background: var(--panel); z-index: 10;">
+      <div class="form-actions pm-form-actions pm-form-actions--bulk" id="bulk-main-actions">
         <button type="button" class="btn btn-ghost" id="bulk-cancel-btn">Cancelar</button>
         <button type="button" class="btn" id="bulk-review-btn" disabled>Revisar y aplicar</button>
       </div>
     </div>
   </div>
 </div>
+{% endblock %}
 
-<style>
-  @keyframes spin {
-    to { transform: rotate(360deg); }
-  }
-
-  .table tbody tr {
-    border-bottom: 1px solid var(--border);
-    transition: background-color 0.15s ease;
-  }
-
-  .table tbody tr:hover {
-    background-color: rgba(255, 255, 255, 0.03);
-  }
-
-  .table tbody tr:last-child {
-    border-bottom: none;
-  }
-
-  .status-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.375rem;
-    padding: 0.35rem 0.75rem;
-    border-radius: 6px;
-    font-size: 0.75rem;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.03em;
-  }
-
-  .status-badge.in-stock {
-    background: color-mix(in srgb, var(--success) 12%, transparent);
-    color: var(--success);
-    border: 1px solid color-mix(in srgb, var(--success) 25%, transparent);
-  }
-
-  .status-badge.low-stock {
-    background: color-mix(in srgb, var(--warning) 12%, transparent);
-    color: var(--warning);
-    border: 1px solid color-mix(in srgb, var(--warning) 25%, transparent);
-  }
-
-  .status-badge.out-of-stock {
-    background: color-mix(in srgb, var(--danger) 12%, transparent);
-    color: var(--danger);
-    border: 1px solid color-mix(in srgb, var(--danger) 25%, transparent);
-  }
-
-  .action-btn {
-    padding: 0.5rem;
-    border-radius: 6px;
-    border: 1px solid transparent;
-    background: transparent;
-    cursor: pointer;
-    transition: all 0.15s ease;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-  }
-
-  .action-btn:hover { background: rgba(255, 255, 255, 0.08); }
-  .action-btn.edit  { color: var(--brand); }
-  .action-btn.stock { color: var(--success); }
-  .action-btn.delete { color: var(--danger); }
-  .action-btn:hover.edit   { background: color-mix(in srgb, var(--brand) 12%, transparent); border-color: color-mix(in srgb, var(--brand) 25%, transparent); }
-  .action-btn:hover.stock  { background: color-mix(in srgb, var(--success) 12%, transparent); border-color: color-mix(in srgb, var(--success) 25%, transparent); }
-  .action-btn:hover.delete { background: color-mix(in srgb, var(--danger) 12%, transparent); border-color: color-mix(in srgb, var(--danger) 25%, transparent); }
-
-  .modal .dialog {
-    animation: modalSlideIn 0.2s ease;
-  }
-
-  @keyframes modalSlideIn {
-    from { opacity: 0; transform: translateY(-10px); }
-    to   { opacity: 1; transform: translateY(0); }
-  }
-
-  /* Atributos contenedor */
-  #attributes-container .attribute-field {
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
-    padding: 1rem;
-    background: var(--panel-2);
-    border-radius: 6px;
-    border: 1px solid var(--border);
-    position: relative;
-  }
-
-  #attributes-container .attribute-field-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    margin-bottom: 0.75rem;
-  }
-
-  #attributes-container .attribute-delete-btn {
-    padding: 0.375rem 0.5rem;
-    background: rgba(239, 68, 68, 0.1);
-    border: 1px solid rgba(239, 68, 68, 0.3);
-    color: var(--danger);
-    border-radius: 4px;
-    cursor: pointer;
-    font-size: 0.75rem;
-    transition: all 0.15s ease;
-  }
-
-  #attributes-container .attribute-delete-btn:hover {
-    background: rgba(239, 68, 68, 0.2);
-    border-color: rgba(239, 68, 68, 0.5);
-  }
-
-  #attributes-container .attribute-field label {
-    font-size: 0.875rem;
-    font-weight: 500;
-    color: var(--text);
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-  }
-
-  #attributes-container .attribute-field label .required {
-    color: var(--danger);
-    font-weight: bold;
-  }
-
-  #attributes-container .attribute-field input,
-  #attributes-container .attribute-field textarea {
-    padding: 0.625rem 0.75rem;
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    font-size: 0.9rem;
-    background: var(--panel);
-    color: var(--text);
-    transition: border-color 0.15s ease;
-  }
-
-  #attributes-container .attribute-field input:focus,
-  #attributes-container .attribute-field textarea:focus {
-    outline: none;
-    border-color: var(--brand);
-    box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
-  }
-
-  #attributes-container .attribute-empty {
-    text-align: center;
-    padding: 2rem 1rem;
-    color: var(--text-muted);
-    font-size: 0.875rem;
-  }
-
-  /* La columna Producto no debe comprimirse: el wrapper mantiene scroll horizontal */
-  .products-table { min-width: 900px; }
-  .products-table th:nth-child(3),
-  .products-table td:nth-child(3) { min-width: 200px; }
-  .products-table td:nth-child(3) > div:first-child { min-width: 200px; }
-
-  /* Columna "Acciones" siempre visible: queda fija a la derecha del scroll
-     horizontal en vez de perderse detrás de las demás columnas. */
-  .products-table th:last-child,
-  .products-table td:last-child {
-    position: sticky;
-    right: 0;
-    z-index: 2;
-    background: var(--panel);
-    box-shadow: -8px 0 8px -8px rgba(0, 0, 0, 0.35);
-  }
-  .products-table thead th:last-child {
-    background: var(--panel-2);
-    z-index: 3;
-  }
-
-  .products-table tbody tr:hover td:last-child {
-    background-color: color-mix(in srgb, var(--panel) 100%, white 3%);
-  }
-
-  .products-table tbody tr.row-selected td:last-child {
-    background-color: color-mix(in srgb, var(--panel) 93%, var(--brand) 7%);
-  }
-
-  @media (max-width: 1100px) {
-    .table th:nth-child(8), .table td:nth-child(8) { display: none; } /* Fecha de expiración */
-  }
-
-  @media (max-width: 900px) {
-    .products-table th,
-    .products-table td { padding: 0.75rem 0.6rem !important; }
-  }
-
-  @media (max-width: 768px) {
-    .table th:nth-child(5), .table td:nth-child(5) { display: none; }
-  }
-
-  @media (max-width: 640px) {
-    .table th:nth-child(2), .table td:nth-child(2) { display: none; }
-  }
-
-  /* Toggle Switch */
-  .switch {
-    position: relative;
-    display: inline-block;
-    width: 44px;
-    height: 24px;
-    flex-shrink: 0;
-  }
-
-  .switch input { opacity: 0; width: 0; height: 0; }
-
-  .switch .slider {
-    position: absolute;
-    cursor: pointer;
-    top: 0; left: 0; right: 0; bottom: 0;
-    background-color: var(--border);
-    transition: 0.2s;
-    border-radius: 24px;
-  }
-
-  .switch .slider:before {
-    position: absolute;
-    content: "";
-    height: 18px;
-    width: 18px;
-    left: 3px;
-    bottom: 3px;
-    background-color: white;
-    transition: 0.2s;
-    border-radius: 50%;
-  }
-
-  .switch input:checked + .slider { background-color: var(--success); }
-  .switch input:checked + .slider:before { transform: translateX(20px); }
-
-  /* Botones de paginación */
-  #page-buttons button {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 34px;
-    height: 34px;
-    padding: 0 0.5rem;
-    border-radius: 6px;
-    border: 1px solid var(--border);
-    background: transparent;
-    cursor: pointer;
-    font-size: 0.875rem;
-    color: inherit;
-    transition: background 0.15s, border-color 0.15s;
-  }
-
-  #page-buttons button:hover:not(:disabled) {
-    background: rgba(255, 255, 255, 0.07);
-    border-color: var(--brand);
-  }
-
-  #page-buttons button.active {
-    background: var(--brand);
-    color: #fff;
-    border-color: var(--brand);
-    font-weight: 600;
-  }
-
-  #page-buttons button:disabled {
-    opacity: 0.4;
-    cursor: not-allowed;
-  }
-
-  #page-buttons .page-ellipsis {
-    display: inline-flex;
-    align-items: center;
-    padding: 0 0.25rem;
-    color: var(--text-muted);
-    user-select: none;
-  }
-
-  .alert-error {
-    padding: 0.75rem 1rem;
-    background: color-mix(in srgb, var(--danger) 12%, transparent);
-    border: 1px solid color-mix(in srgb, var(--danger) 25%, transparent);
-    border-radius: 6px;
-    color: var(--danger);
-    font-size: 0.875rem;
-    font-weight: 500;
-  }
-
-  /* Selección masiva */
-  .row-select-checkbox, #select-all-checkbox {
-    width: 16px;
-    height: 16px;
-    cursor: pointer;
-    accent-color: var(--brand);
-  }
-
-  tr[data-id].row-selected {
-    background-color: color-mix(in srgb, var(--brand) 7%, transparent);
-  }
-
-  #bulk-actions-bar {
-    animation: modalSlideIn 0.15s ease;
-  }
-
-  /* Tarjetas de radio para el modo de ajuste */
-  .bulk-mode-option {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    padding: 0.625rem 0.75rem;
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    cursor: pointer;
-    font-size: 0.875rem;
-    transition: border-color 0.15s ease, background 0.15s ease;
-  }
-
-  .bulk-mode-option:has(input:checked) {
-    border-color: var(--brand);
-    background: color-mix(in srgb, var(--brand) 8%, transparent);
-    font-weight: 600;
-  }
-
-  .bulk-mode-option input[type="radio"] {
-    width: 16px;
-    height: 16px;
-    flex-shrink: 0;
-    margin: 0;
-    accent-color: var(--brand);
-    cursor: pointer;
-  }
-
-  #bulk-preview-body tr.preview-row-disabled { opacity: 0.55; }
-  #bulk-preview-body tr.preview-row-excluded { opacity: 0.4; text-decoration: line-through; }
-  #bulk-preview-body tr.preview-row-invalid td { color: var(--danger); }
-
-  #bulk-preview-body td {
-    padding: 0.5rem 0.75rem;
-    border-bottom: 1px solid var(--border);
-    font-size: 0.85rem;
-  }
-
-  #bulk-preview-body tr:last-child td { border-bottom: none; }
-
-  .preview-tag {
-    display: inline-block;
-    font-size: 0.65rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.03em;
-    padding: 0.1rem 0.4rem;
-    border-radius: 4px;
-    margin-left: 0.4rem;
-    vertical-align: middle;
-  }
-
-  .preview-tag.disabled-tag {
-    background: color-mix(in srgb, var(--text-muted) 20%, transparent);
-    color: var(--text-muted);
-  }
-
-  .preview-tag.negative-tag {
-    background: color-mix(in srgb, var(--danger) 15%, transparent);
-    color: var(--danger);
-  }
-
-  #bulk-price-btn:disabled, #bulk-review-btn:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-  }
-</style>
-
-
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/core/calendar-picker.js') }}"></script>
 <script src="{{ url_for('static', filename='js/products/product-management.js') }}"></script>
-<script>
-  document.addEventListener('DOMContentLoaded', function() {
-    {% with messages = get_flashed_messages(with_categories=True) %}
-      {% if messages %}
-        {% for category, message in messages %}
-          if (typeof NotificationManager !== 'undefined') {
-            NotificationManager.toast('{{ message }}', { 
-              type: '{{ category }}',
-              duration: 3000 
-            });
-          }
-        {% endfor %}
-      {% endif %}
-    {% endwith %}
-  });
-</script>
 {% endblock %}

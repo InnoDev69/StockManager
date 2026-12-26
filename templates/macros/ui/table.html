@@ -1,0 +1,26 @@
+{# Tablas y paginación. #}
+{% import "macros/ui/_helpers.html" as ui_helpers %}
+{% import "macros/ui/button.html" as ui_buttons %}
+
+{% macro table_pagination(current_page, total_pages, base_url, size='md', variant='primary', class_name='', style_vars={}) %}
+  {%- set ui_variant = ui_helpers.ui_variant(variant)|trim -%}
+  {%- set ui_size = ui_helpers.ui_size(size)|trim -%}
+  {%- set classes = 'table-pagination ui-table-pagination ui-table-pagination--' ~ ui_variant ~ ' ui-table-pagination--' ~ ui_size -%}
+  {%- if class_name -%}{% set classes = classes ~ ' ' ~ class_name %}{%- endif -%}
+  <div class="{{ classes }}"{{ ui_helpers.style_attr(style_vars) }}>
+    {% if current_page > 1 %}{{ ui_buttons.btn('Anterior', href=base_url ~ '?page=' ~ (current_page - 1), variant='ghost', size=ui_size, class_name='ui-table-pagination__prev') }}{% endif %}
+    <span class="ui-table-pagination__status">Página {{ current_page }} de {{ total_pages }}</span>
+    {% if current_page < total_pages %}{{ ui_buttons.btn('Siguiente', href=base_url ~ '?page=' ~ (current_page + 1), variant='ghost', size=ui_size, class_name='ui-table-pagination__next') }}{% endif %}
+  </div>
+{% endmacro %}
+
+{% macro table_shell(title='', subtitle='', size='md', variant='primary', class_name='', style_vars={}) %}
+  {%- set ui_variant = ui_helpers.ui_variant(variant)|trim -%}
+  {%- set ui_size = ui_helpers.ui_size(size)|trim -%}
+  {%- set classes = 'table-shell ui-table-shell ui-table-shell--' ~ ui_variant ~ ' ui-table-shell--' ~ ui_size ~ ' ui-table--' ~ ui_variant ~ ' ui-table--' ~ ui_size -%}
+  {%- if class_name -%}{% set classes = classes ~ ' ' ~ class_name %}{%- endif -%}
+  <section class="{{ classes }}"{{ ui_helpers.style_attr(style_vars) }}>
+    {% if title %}<header class="table-shell__header ui-table-shell__header"><div><h2 class="section-title ui-table-shell__title">{{ title }}</h2>{% if subtitle %}<p class="section-subtitle">{{ subtitle }}</p>{% endif %}</div></header>{% endif %}
+    <div class="table-shell__scroll ui-table-shell__scroll">{{ caller() }}</div>
+  </section>
+{% endmacro %}

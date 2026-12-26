@@ -164,3 +164,16 @@
     margin-top: var(--ui-density-gap);
   }
 }
+
+/* Native checkboxes/radios must not inherit the generic text-input sizing
+   (width/min-height) from the unlayered legacy `input` rules in style.css and
+   _components.css. Unlayered on purpose: layered rules lose to those. */
+input[type="checkbox"],
+input[type="radio"] {
+  width: 18px;
+  height: 18px;
+  min-height: 0;
+  flex: 0 0 auto;
+  margin: 0;
+  padding: 0;
+}

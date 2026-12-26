@@ -1,5 +1,7 @@
 """Casos de uso relacionados con inventario."""
 
+from datetime import datetime
+
 from miscellaneous.quantities import parse_stock_quantity, to_db
 from miscellaneous import logger
 
@@ -67,3 +69,104 @@ class InventoryService:
                 pass
 
         return {"updated": len(products)}
+
+    def get_inventory_forecast(
+        self,
+        start_date,
+        end_date,
+        *,
+        order="days",
+        only_needs_restock=False,
+        limit=20,
+    ):
+        """Calcula días restantes estimados según las ventas del período.
+
+        Incluye productos sin ventas en el período con daysRemaining=None:
+        solo los que tuvieron ventas reciben una estimación de días.
+        `order="priority"` ordena agotados primero y luego menor stock, para
+        la reposición prioritaria del dashboard; `order="days"` conserva el
+        orden histórico de métricas (0 días primero, sin ventas al final).
+        """
+        with self.uow.start() as cur:
+            items = self.inventory_repository.find_inventory_forecast_rows(
+                cur, start_date, end_date
+            )
+
+        period_days = (
+            datetime.strptime(end_date, "%Y-%m-%d")
+            - datetime.strptime(start_date, "%Y-%m-%d")
+        ).days + 1
+
+        forecast = []
+        for (item_id, name, sku, stock, min_qty, sale_unit, units_sold) in items:
+            if only_needs_restock and stock > min_qty:
+                continue
+
+            daily_avg = units_sold / period_days if units_sold else 0
+
+            days_left = (
+                int(stock / daily_avg)
+                if daily_avg
+                else None
+            )
+
+            rotation = (
+                round(units_sold / stock, 2)
+                if stock
+                else 0
+            )
+
+            if days_left is None:
+                status = "normal"
+            elif days_left <= 3:
+                status = "danger"
+            elif days_left <= 7:
+                status = "warning"
+            else:
+                status = "normal"
+
+            unit = sale_unit or "unit"
+            forecast.append({
+                "id": item_id,
+                "name": name,
+                "sku": sku or "Sin SKU",
+                "currentStock": stock,
+                "minStock": min_qty,
+                "unitsSold": units_sold,
+                "dailyAverage": round(daily_avg, 2),
+                "daysRemaining": days_left,
+                "rotation": rotation,
+                "status": status,
+                "saleUnit": unit,
+                "sale_unit": unit,
+                "inventoryState": (
+                    "out_of_stock" if stock == 0
+                    else "low_stock" if stock <= min_qty
+                    else "in_stock"
+                ),
+            })
+
+        if order == "priority":
+            # Agotados primero; dentro de cada grupo, menor stock primero.
+            forecast.sort(
+                key=lambda item: (
+                    item["currentStock"] > 0,
+                    item["currentStock"],
+                    item["name"],
+                )
+            )
+        else:
+            # Primero los que se agotan antes (0 días incluido), luego los que
+            # no tienen ventas en el período (daysRemaining=None).
+            forecast.sort(
+                key=lambda item: (
+                    item["daysRemaining"] is None,
+                    item["daysRemaining"] if item["daysRemaining"] is not None else 0,
+                    item["currentStock"],
+                    item["name"],
+                )
+            )
+
+        if limit is not None:
+            return forecast[:limit]
+        return forecast

@@ -1,0 +1,456 @@
+/* ============================================================
+   Dashboard (Resumen). Unlayered and scoped under .dash-page:
+   style.css is unlayered and styles bare `section`, `.card` and
+   `main.container`, so these selectors must sit in the same
+   cascade layer and be more specific than those rules.
+   ============================================================ */
+
+main.shell-main.shell-main--dashboard {
+  width: min(100% - 2rem, 1400px);
+  max-width: none;
+  margin-inline: auto;
+  padding-top: var(--spacing-xl);
+  padding-bottom: var(--spacing-2xl);
+}
+
+.dash-page [hidden] {
+  display: none !important;
+}
+
+.dash-page {
+  display: grid;
+  gap: var(--spacing-xl);
+}
+
+/* ── KPIs ───────────────────────────────────────────────────── */
+.dash-page .dash-kpis {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--spacing-md);
+}
+
+.dash-page .dash-kpi {
+  display: grid;
+  gap: var(--spacing-xs);
+  min-height: 0;
+  margin: 0;
+  padding: var(--spacing-lg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--panel);
+  box-shadow: var(--shadow-sm);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  transition: border-color var(--ui-transition-fast), background var(--ui-transition-fast);
+}
+
+.dash-page .dash-kpi:hover {
+  border-color: var(--border-strong);
+  background: var(--panel-2);
+}
+
+.dash-page .dash-kpi[aria-pressed="true"] {
+  border-color: var(--brand);
+  box-shadow: inset 0 0 0 1px var(--brand);
+}
+
+.dash-page .dash-kpi.is-disabled {
+  cursor: default;
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+.dash-kpi__label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+}
+
+.dash-kpi__value {
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+.dash-kpi__value--warning { color: var(--warning); }
+.dash-kpi__value--danger { color: var(--danger); }
+.dash-kpi__value--success { color: var(--success); }
+
+/* ── Layout ─────────────────────────────────────────────────── */
+.dash-page .dash-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 65fr) minmax(0, 35fr);
+  gap: var(--spacing-2xl);
+  align-items: start;
+}
+
+.dash-page .dash-panel {
+  display: grid;
+  align-content: start;
+  gap: var(--spacing-md);
+  min-width: 0;
+  padding: var(--spacing-xl);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--panel);
+  box-shadow: var(--shadow-sm);
+}
+
+.dash-page .dash-restock {
+  background: var(--panel-2);
+}
+
+.dash-page .dash-panel__header {
+  display: grid;
+  gap: var(--spacing-xs);
+}
+
+.dash-page .dash-panel__title {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.dash-page .dash-panel__subtitle {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+/* ── Inventory toolbar and list ─────────────────────────────── */
+.dash-page .dash-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-md);
+}
+
+.dash-page .dash-search {
+  position: relative;
+  display: flex;
+  flex: 1 1 220px;
+  align-items: center;
+  min-width: 0;
+}
+
+.dash-page .dash-search__icon {
+  position: absolute;
+  left: var(--spacing-md);
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.dash-page .dash-search input {
+  width: 100%;
+  padding-left: 2.5rem;
+}
+
+.dash-page .dash-filter {
+  flex: 0 1 220px;
+  min-width: 0;
+}
+
+.dash-page .dash-filter select {
+  width: 100%;
+}
+
+.dash-page .dash-count {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.dash-page .dash-list {
+  display: grid;
+  min-width: 0;
+}
+
+.dash-page .dash-row {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1.1fr) minmax(0, 1.3fr) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--spacing-md);
+  padding: var(--spacing-md) var(--spacing-sm);
+  border-bottom: 1px solid var(--border);
+}
+
+.dash-page .dash-row__main {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.dash-page .dash-row__main:hover .dash-row__name {
+  color: var(--brand);
+}
+
+.dash-page .dash-row__name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.dash-page .dash-row__sku {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.dash-page .dash-row__cell {
+  min-width: 0;
+  white-space: nowrap;
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+.dash-page .dash-state-badge {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.5rem;
+  padding: 0.15rem 0.55rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.dash-page .dash-state-badge--expired,
+.dash-page .dash-state-badge--out_of_stock {
+  color: var(--danger);
+  background: var(--danger-soft);
+}
+
+.dash-page .dash-state-badge--low_stock {
+  color: var(--warning);
+  background: var(--warning-soft);
+}
+
+.dash-page .dash-state-badge--in_stock {
+  color: var(--success);
+  background: var(--success-soft);
+}
+
+/* ── Loading, error and empty states ────────────────────────── */
+.dash-page .dash-state {
+  display: grid;
+  justify-items: center;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-2xl) var(--spacing-lg);
+  text-align: center;
+  color: var(--text-muted);
+}
+
+.dash-page .dash-state h3,
+.dash-page .dash-state p {
+  margin: 0;
+}
+
+.dash-page .dash-state h3 {
+  font-size: 1rem;
+  color: var(--text);
+}
+
+.dash-page .dash-state--error {
+  color: var(--danger);
+}
+
+.dash-page .dash-state__spinner {
+  width: 32px;
+  height: 32px;
+  border: 3px solid var(--border);
+  border-top-color: var(--brand);
+  border-radius: 50%;
+  animation: dash-spin 1s linear infinite;
+}
+
+@keyframes dash-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* ── Pagination ─────────────────────────────────────────────── */
+.dash-page .dash-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-md);
+  padding-top: var(--spacing-md);
+  border-top: 1px solid var(--border);
+}
+
+.dash-page .dash-pagination__size {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  font-size: 0.875rem;
+  color: var(--text-muted);
+}
+
+.dash-page .dash-pagination__size select {
+  width: auto;
+  min-height: 0;
+  padding: var(--spacing-xs) var(--spacing-sm);
+}
+
+.dash-page .dash-pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-xs);
+}
+
+.dash-page .dash-pager button {
+  min-width: 2.25rem;
+  min-height: 2.25rem;
+  padding: 0 var(--spacing-sm);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.dash-page .dash-pager button:hover:not(:disabled) {
+  border-color: var(--brand);
+  color: var(--brand);
+}
+
+.dash-page .dash-pager button[aria-current="page"] {
+  border-color: var(--brand);
+  background: var(--brand);
+  color: var(--ui-intent-primary-fg);
+}
+
+.dash-page .dash-pager button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.dash-page .dash-pager__gap {
+  padding: 0 var(--spacing-xs);
+  color: var(--text-muted);
+}
+
+/* ── Restock panel ──────────────────────────────────────────── */
+.dash-page .dash-restock__list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dash-page .dash-restock__item {
+  border-bottom: 1px solid var(--border);
+}
+
+.dash-page .dash-restock__link {
+  display: grid;
+  gap: var(--spacing-xs);
+  padding: var(--spacing-md) var(--spacing-xs);
+  color: var(--text);
+  text-decoration: none;
+}
+
+.dash-page .dash-restock__link:hover .dash-restock__name {
+  color: var(--brand);
+}
+
+.dash-page .dash-restock__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--spacing-sm);
+}
+
+.dash-page .dash-restock__name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.dash-page .dash-restock__days {
+  flex-shrink: 0;
+  font-size: 0.9rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.dash-page .dash-restock__meta {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.dash-page .dash-restock__empty {
+  padding: var(--spacing-lg) 0;
+  color: var(--text-muted);
+}
+
+.dash-page .dash-restock__footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--spacing-sm);
+  padding-top: var(--spacing-md);
+  border-top: 1px solid var(--border);
+}
+
+.dash-page .dash-tone--danger { color: var(--danger); }
+.dash-page .dash-tone--warning { color: var(--warning); }
+.dash-page .dash-tone--normal { color: var(--text); }
+.dash-page .dash-tone--muted { color: var(--text-muted); }
+
+/* ── Responsive ─────────────────────────────────────────────── */
+@media (max-width: 870px) {
+  .dash-page .dash-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 600px) {
+  .dash-page .dash-kpis {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .dash-page .dash-kpi__value {
+    font-size: 1.4rem;
+  }
+
+  .dash-page .dash-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-bottom: var(--spacing-sm);
+    padding: var(--spacing-md);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+  }
+
+  .dash-page .dash-row__main {
+    grid-column: 1 / -1;
+  }
+
+  .dash-page .dash-row__state {
+    display: grid;
+    justify-items: start;
+    gap: 4px;
+  }
+
+  .dash-page .dash-row__cell::before {
+    content: attr(data-label);
+    display: block;
+    font-size: 0.68rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-muted);
+  }
+}

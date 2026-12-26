@@ -1,0 +1,159 @@
+{# Componentes estructurales y de navegación. #}
+{% import "macros/ui/_helpers.html" as ui_helpers %}
+{% import "macros/ui/icons.html" as ui_icons %}
+{% import "macros/ui/button.html" as ui_buttons %}
+
+{% macro page_header(title, subtitle='', size='md', variant='primary', class_name='', style_vars={}) %}
+  {%- set ui_variant = ui_helpers.ui_variant(variant)|trim -%}
+  {%- set ui_size = ui_helpers.ui_size(size)|trim -%}
+  {%- set classes = 'page-header ui-page-header ui-page-header--' ~ ui_variant ~ ' ui-page-header--' ~ ui_size -%}
+  {%- if class_name -%}{% set classes = classes ~ ' ' ~ class_name %}{%- endif -%}
+  <header class="{{ classes }}"{{ ui_helpers.style_attr(style_vars) }}>
+    <h1 class="page-title ui-page-header__title">{{ title }}</h1>
+    {% if subtitle %}
+      <p class="page-subtitle ui-page-header__subtitle">{{ subtitle }}</p>
+    {% endif %}
+  </header>
+{% endmacro %}
+
+{% macro card(content, class='', size='md', variant='primary', class_name='', style_vars={}) %}
+  {%- set ui_variant = ui_helpers.ui_variant(variant)|trim -%}
+  {%- set ui_size = ui_helpers.ui_size(size)|trim -%}
+  {%- set classes = 'card ui-card ui-card--' ~ ui_variant ~ ' ui-card--' ~ ui_size -%}
+  {%- if class -%}{% set classes = classes ~ ' ' ~ class %}{%- endif -%}
+  {%- if class_name -%}{% set classes = classes ~ ' ' ~ class_name %}{%- endif -%}
+  <div class="{{ classes }}"{{ ui_helpers.style_attr(style_vars) }}>
+    {{ content }}
+  </div>
+{% endmacro %}
+
+{% macro stats_grid(stats, size='md', variant='primary', class_name='', style_vars={}) %}
+  {%- set ui_variant = ui_helpers.ui_variant(variant)|trim -%}
+  {%- set ui_size = ui_helpers.ui_size(size)|trim -%}
+  {%- set classes = 'stats-grid ui-stats-grid ui-stats-grid--' ~ ui_variant ~ ' ui-stats-grid--' ~ ui_size -%}
+  {%- if class_name -%}{% set classes = classes ~ ' ' ~ class_name %}{%- endif -%}
+  <div class="{{ classes }}"{{ ui_helpers.style_attr(style_vars) }}>
+    {% for stat in stats %}
+      <div class="stat-item ui-stat ui-stat--{{ ui_variant }} ui-stat--{{ ui_size }}">
+        <div class="stat-label ui-stat__label">{{ stat.label }}</div>
+        <div class="stat-value ui-stat__value">{{ stat.value }}</div>
+        {% if stat.subtitle %}
+          <div class="stat-subtitle ui-stat__subtitle">{{ stat.subtitle }}</div>
+        {% endif %}
+      </div>
+    {% endfor %}
+  </div>
+{% endmacro %}
+
+{% macro quick_access_item(title, subtitle, href, icon_name='', accent_color='', size='md', variant='primary', class_name='', style_vars={}) %}
+  {%- set ui_variant = ui_helpers.ui_variant(variant)|trim -%}
+  {%- set ui_size = ui_helpers.ui_size(size)|trim -%}
+  {%- set classes = 'quick-access-item ui-quick-access-item ui-quick-access-item--' ~ ui_variant ~ ' ui-quick-access-item--' ~ ui_size -%}
+  {%- if class_name -%}{% set classes = classes ~ ' ' ~ class_name %}{%- endif -%}
+  {%- set accent_styles = {'--ui-quick-access-accent': accent_color} if accent_color else {} -%}
+  <a href="{{ href }}" class="{{ classes }}"{{ ui_helpers.style_attr(style_vars, accent_styles) }}>
+    <div class="quick-access-icon ui-quick-access-icon">
+      {{ ui_icons.icon(icon_name or 'plus', 24, variant=ui_variant, class_name='ui-quick-access-icon__svg') }}
+    </div>
+    <div class="quick-access-content ui-quick-access-content">
+      <div class="quick-access-title ui-quick-access-title">{{ title }}</div>
+      <div class="quick-access-subtitle ui-quick-access-subtitle">{{ subtitle }}</div>
+    </div>
+  </a>
+{% endmacro %}
+
+{% macro section_header(title, subtitle='', action_href='', action_label='', size='md', variant='primary', class_name='', style_vars={}) %}
+  {%- set ui_variant = ui_helpers.ui_variant(variant)|trim -%}
+  {%- set ui_size = ui_helpers.ui_size(size)|trim -%}
+  {%- set classes = 'section-header ui-section-header ui-section-header--' ~ ui_variant ~ ' ui-section-header--' ~ ui_size -%}
+  {%- if class_name -%}{% set classes = classes ~ ' ' ~ class_name %}{%- endif -%}
+  <div class="{{ classes }}"{{ ui_helpers.style_attr(style_vars) }}>
+    <div class="ui-section-header__content">
+      <h2 class="section-title ui-section-header__title">{{ title }}</h2>
+      {% if subtitle %}<p class="section-subtitle ui-section-header__subtitle">{{ subtitle }}</p>{% endif %}
+    </div>
+    {% if action_href and action_label %}
+      {{ ui_buttons.btn(action_label, href=action_href, variant='ghost', size=ui_size, class_name='ui-section-header__action') }}
+    {% endif %}
+  </div>
+{% endmacro %}
+
+{% macro toolbar(search_id='', search_placeholder='Buscar...', filters=[], size='md', variant='primary', class_name='', style_vars={}) %}
+  {%- set ui_variant = ui_helpers.ui_variant(variant)|trim -%}
+  {%- set ui_size = ui_helpers.ui_size(size)|trim -%}
+  {%- set classes = 'toolbar ui-toolbar ui-toolbar--' ~ ui_variant ~ ' ui-toolbar--' ~ ui_size -%}
+  {%- if class_name -%}{% set classes = classes ~ ' ' ~ class_name %}{%- endif -%}
+  <div class="{{ classes }}" role="search"{{ ui_helpers.style_attr(style_vars) }}>
+    {% if search_id %}
+      <label class="toolbar-search ui-toolbar__search">
+        <span class="sr-only">{{ search_placeholder }}</span>
+        {{ ui_icons.icon('search', 18, variant=ui_variant, class_name='ui-toolbar__search-icon') }}
+        <input class="ui-input ui-input--{{ ui_variant }} ui-input--{{ ui_size }}" id="{{ search_id }}" type="search" placeholder="{{ search_placeholder }}" autocomplete="off">
+      </label>
+    {% endif %}
+    {% for filter in filters %}
+      <label class="toolbar-filter ui-toolbar__filter">
+        <span class="sr-only">{{ filter.label }}</span>
+        <select class="ui-select ui-select--{{ ui_variant }} ui-select--{{ ui_size }}" id="{{ filter.id }}" aria-label="{{ filter.label }}">
+          {% for option in filter.options %}
+            <option value="{{ option.value }}">{{ option.label }}</option>
+          {% endfor %}
+        </select>
+      </label>
+    {% endfor %}
+  </div>
+{% endmacro %}
+
+{% macro nav_link(href, label, icon_name='', active_match='', badge='', size='md', variant='primary', class_name='', style_vars={}) %}
+  {%- set ui_variant = ui_helpers.ui_variant(variant)|trim -%}
+  {%- set ui_size = ui_helpers.ui_size(size)|trim -%}
+  {%- set classes = 'sb__item' ~ (' js-nav-link' if active_match else '') ~ ' ui-nav-link ui-nav-link--' ~ ui_variant ~ ' ui-nav-link--' ~ ui_size -%}
+  {%- if class_name -%}{% set classes = classes ~ ' ' ~ class_name %}{%- endif -%}
+  <a href="{{ href }}" class="{{ classes }}"{% if active_match %} data-match="{{ active_match }}"{% endif %}{{ ui_helpers.style_attr(style_vars) }}>
+    {% if icon_name %}<span class="sb__item-icon ui-nav-link__icon">{{ ui_icons.icon(icon_name, 16, variant=ui_variant, class_name='ui-nav-link__icon-svg') }}</span>{% endif %}
+    <span class="ui-nav-link__label">{{ label }}</span>
+    {% if badge %}<span class="sb__item-badge ui-nav-link__badge">{{ badge }}</span>{% endif %}
+  </a>
+{% endmacro %}
+
+{% macro kpi_card(label, value, note='', status='neutral', id='', size='md', variant='', class_name='', style_vars={}) %}
+  {%- set effective_status = status -%}
+  {%- if variant and status == 'neutral' -%}{% set effective_status = variant %}{%- endif -%}
+  {%- set ui_source = variant if variant else effective_status -%}
+  {%- set ui_variant = ui_helpers.ui_variant(ui_source)|trim -%}
+  {%- set ui_size = ui_helpers.ui_size(size)|trim -%}
+  {%- set classes = 'kpi-card kpi-card--' ~ effective_status ~ ' ui-kpi-card ui-kpi-card--' ~ ui_variant ~ ' ui-kpi-card--' ~ ui_size -%}
+  {%- if class_name -%}{% set classes = classes ~ ' ' ~ class_name %}{%- endif -%}
+  <article class="{{ classes }}"{% if id %} id="{{ id }}"{% endif %}{{ ui_helpers.style_attr(style_vars) }}>
+    <span class="kpi-card__label ui-kpi-card__label">{{ label }}</span>
+    <strong class="kpi-card__value ui-kpi-card__value">{{ value }}</strong>
+    {% if note %}<span class="kpi-card__note ui-kpi-card__note">{{ note }}</span>{% endif %}
+  </article>
+{% endmacro %}
+
+{% macro quick_action(title, subtitle, href, icon_name='plus', tone='brand', badge='', size='md', variant='', class_name='', style_vars={}) %}
+  {%- set ui_source = variant if variant else tone -%}
+  {%- set ui_variant = ui_helpers.ui_variant(ui_source)|trim -%}
+  {%- set ui_size = ui_helpers.ui_size(size)|trim -%}
+  {%- set classes = 'quick-access-item quick-access-item--' ~ tone ~ ' ui-quick-action ui-quick-action--' ~ ui_variant ~ ' ui-quick-action--' ~ ui_size -%}
+  {%- if class_name -%}{% set classes = classes ~ ' ' ~ class_name %}{%- endif -%}
+  <a href="{{ href }}" class="{{ classes }}"{{ ui_helpers.style_attr(style_vars) }}>
+    <span class="quick-access-icon ui-quick-action__icon">{{ ui_icons.icon(icon_name, 20, variant=ui_variant, class_name='ui-quick-action__icon-svg') }}</span>
+    <span class="quick-access-content ui-quick-action__content"><strong class="quick-access-title ui-quick-action__title">{{ title }}</strong><span class="quick-access-subtitle ui-quick-action__subtitle">{{ subtitle }}</span></span>
+    {% if badge %}<span class="quick-access-badge ui-quick-action__badge">{{ badge }}</span>{% endif %}
+  </a>
+{% endmacro %}
+
+{% macro meta_label(label, value, mono=false, size='md', variant='primary', class_name='', style_vars={}) %}
+  {%- set ui_variant = ui_helpers.ui_variant(variant)|trim -%}
+  {%- set ui_size = ui_helpers.ui_size(size)|trim -%}
+  {%- if class_name -%}
+    {%- set row_classes = 'row ui-meta-label ui-meta-label--' ~ ui_variant ~ ' ui-meta-label--' ~ ui_size ~ ' ' ~ class_name -%}
+  {%- else -%}
+    {%- set row_classes = 'row' -%}
+  {%- endif -%}
+  <div class="{{ row_classes }}"{{ ui_helpers.style_attr(style_vars) }}>
+    <span class="meta-label ui-meta-label__label">{{ label }}</span>
+    <span class="ui-meta-label__value{% if mono %} mono{% endif %}">{{ value }}</span>
+  </div>
+{% endmacro %}

@@ -361,3 +361,47 @@ def test_dashboard_low_stock_incluye_unidad_de_venta(db):
 
     assert item["stock"] == 0.5
     assert item["sale_unit"] == "kg"
+
+# ===================== Dashboard: contadores y listas alineados =====================
+from datetime import datetime as _dt, timedelta as _td
+
+
+def _fecha_rel(db, dias):
+    hoy = db.get_single_row("SELECT DATE('now')")[0]
+    return (_dt.strptime(hoy, "%Y-%m-%d") + _td(days=dias)).strftime("%Y-%m-%d")
+
+
+def test_dashboard_stats_alineados(db):
+    bajos = []
+    for i in range(12):
+        db.add_item(f"DL{i:02d}", "", f"Bajo {i:02d}", 1, 2, None, 10.0)
+        bajos.append(db.get_single_row("SELECT id FROM items WHERE barrs_code = ?", (f"DL{i:02d}",))[0])
+
+    db.add_item("DOUT", "", "Agotado", 0, 2, None, 10.0)
+    agotado = db.get_single_row("SELECT id FROM items WHERE barrs_code = 'DOUT'")[0]
+    db.add_item("DUNTR", "", "Sin control", 0, 2, None, 10.0, track_stock=0)
+    sin_control = db.get_single_row("SELECT id FROM items WHERE barrs_code = 'DUNTR'")[0]
+    db.add_item("DOFF", "", "Deshabilitado", 1, 2, None, 10.0)
+    deshabilitado = db.get_single_row("SELECT id FROM items WHERE barrs_code = 'DOFF'")[0]
+    db.disable_item(deshabilitado)
+
+    db.add_item("DEXP", "", "Vencido", 5, 1, _fecha_rel(db, -1), 10.0)
+    db.add_item("DHOY", "", "Vence hoy", 5, 1, _fecha_rel(db, 0), 10.0)
+    db.add_item("DBORDE", "", "Borde 7", 5, 1, _fecha_rel(db, 7), 10.0)
+    db.add_item("DDESP", "", "Vence 8", 5, 1, _fecha_rel(db, 8), 10.0)
+    db.add_item("DOFFV", "", "Deshabilitado vence", 5, 1, _fecha_rel(db, 2), 10.0)
+    off_vence = db.get_single_row("SELECT id FROM items WHERE barrs_code = 'DOFFV'")[0]
+    db.disable_item(off_vence)
+
+    stats = db.get_dashboard_stats()
+
+    assert stats["low_stock"] == 12
+    assert len(stats["low_stock_list"]) == 10
+    listados = {p["id"] for p in stats["low_stock_list"]}
+    assert listados <= set(bajos)
+    assert agotado not in listados
+    assert sin_control not in listados
+    assert deshabilitado not in listados
+
+    assert stats["out_of_stock"] == 1
+    assert stats["expires_soon"] == 2

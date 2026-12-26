@@ -146,12 +146,9 @@ class CalendarPicker {
     }
     if (left < 8) left = 8;
 
-    this.container.style.position = 'fixed';
-    this.container.style.top      = top  + 'px';
-    this.container.style.left     = left + 'px';
-    this.container.style.right    = 'auto';
-    this.container.style.bottom   = 'auto';
-    this.container.style.zIndex   = '99999';
+    this.container.style.setProperty('--cal-top', top + 'px');
+    this.container.style.setProperty('--cal-left', left + 'px');
+    this.container.dataset.positioned = 'true';
   }
 
   showPicker() {

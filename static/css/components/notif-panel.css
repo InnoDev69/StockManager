@@ -1,0 +1,192 @@
+/* ============================================================
+   Stockly header notifications panel
+   Layer: components
+   ============================================================ */
+
+@layer components {
+  .notif-panel {
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+
+  .notif-panel__trigger {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: background var(--ui-transition-fast), color var(--ui-transition-fast), border-color var(--ui-transition-fast);
+  }
+
+  .notif-panel__trigger:hover,
+  .notif-panel__trigger[aria-expanded="true"] {
+    background: var(--panel-2);
+    border-color: var(--border);
+    color: var(--text);
+  }
+
+  .notif-panel__badge {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 17px;
+    height: 17px;
+    padding: 0 4px;
+    border: 2px solid var(--card);
+    border-radius: 999px;
+    background: var(--danger);
+    color: #fff;
+    font-size: 0.625rem;
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  .notif-panel__badge[hidden] {
+    display: none;
+  }
+
+  .notif-panel__panel {
+    position: absolute;
+    top: calc(100% + 10px);
+    right: 0;
+    z-index: var(--z-sidebar-dropdown, 100);
+    width: min(320px, calc(100vw - 2rem));
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--card);
+    color: var(--text);
+    box-shadow: var(--shadow-lg);
+  }
+
+  .notif-panel__panel[hidden] {
+    display: none;
+  }
+
+  .notif-panel__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--spacing-md);
+    padding: var(--spacing-md) var(--spacing-lg);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .notif-panel__title {
+    color: var(--text);
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+
+  .notif-panel__mark-all {
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--brand);
+    font: inherit;
+    font-size: 0.75rem;
+    font-weight: 500;
+    cursor: pointer;
+  }
+
+  .notif-panel__mark-all:hover {
+    text-decoration: underline;
+  }
+
+  .notif-panel__list {
+    max-height: 300px;
+    overflow-y: auto;
+  }
+
+  .notif-panel__empty {
+    padding: 2rem 1rem;
+    color: var(--text-muted);
+    font-size: 0.875rem;
+    text-align: center;
+  }
+
+  .notif-panel__item {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    width: 100%;
+    padding: 1rem;
+    border: 0;
+    border-bottom: 1px solid var(--border);
+    border-radius: 0;
+    background: color-mix(in srgb, var(--brand) 5%, transparent);
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: background var(--ui-transition-fast);
+  }
+
+  .notif-panel__item:hover {
+    background: color-mix(in srgb, var(--brand) 10%, transparent);
+  }
+
+  .notif-panel__item-dot {
+    flex-shrink: 0;
+    width: 10px;
+    height: 10px;
+    margin-top: 0.375rem;
+    border-radius: 50%;
+    background: var(--brand);
+  }
+
+  .notif-panel__item-body {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .notif-panel__item-title {
+    display: block;
+    margin-bottom: 0.25rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+
+  .notif-panel__item-message {
+    display: block;
+    margin-bottom: 0.5rem;
+    color: var(--text-muted);
+    font-size: 0.875rem;
+    overflow-wrap: anywhere;
+  }
+
+  .notif-panel__item-date {
+    display: block;
+    color: var(--text-muted);
+    font-size: 0.75rem;
+  }
+
+  .notif-panel__footer {
+    padding: 0.625rem 1rem;
+    border-top: 1px solid var(--border);
+    text-align: center;
+  }
+
+  .notif-panel__all {
+    color: var(--text);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    text-decoration: none;
+  }
+
+  .notif-panel__all:hover {
+    color: var(--brand);
+  }
+}

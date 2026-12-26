@@ -437,11 +437,15 @@ The file includes endpoints for:
 - Most list endpoints return normalized dictionaries rather than raw tuples
 - Product creation and updates are wrapped with validation and audit events
 - The code supports stock and visibility states separately
+- `view_mode` filters are computed on the server. Products with `track_stock = 0` never count as out of stock or low stock.
+- `view_mode` values: `all`, `in_stock`, `low_stock` (stock > 0 and <= minimum), `out_of_stock` (`track_stock = 1` and stock = 0), `needs_restock` (`track_stock = 1` and stock <= minimum, includes out of stock), `expired` (expiration before today), `expiring_soon` (today through the next 7 days), `discontinued` (requires `PRODUCTS_MANAGE`, returns 403 otherwise).
+- Every row includes `inventory_state` (`expired`, `out_of_stock`, `low_stock`, `in_stock`) and `inventory_state_label` (`Vencido`, `Agotado`, `Stock bajo`, `En stock`). Clients display these values and do not infer state from stock numbers. Priority is expired, then out of stock, then low stock, then in stock.
 
 ### Example list request
 
 ```bash
 GET /products?search=cafe&view_mode=in_stock&sort=name&order=asc&page=1&limit=24
+GET /products?view_mode=needs_restock&limit=20
 ```
 
 ### Example product response

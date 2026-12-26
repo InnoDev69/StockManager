@@ -9,7 +9,7 @@
     <p class="page-subtitle">Elegí qué productos incluir y descargá el CSV.</p>
   </div>
 
-  <div class="card" style="display: grid; gap: var(--spacing-xl);">
+  <div class="card export-card">
 
     <div class="export-filters">
       <div class="field">
@@ -100,6 +100,6 @@
   </div>
 </div>
 
-<link rel="stylesheet" href="{{ url_for('static', filename='css/modules/product-export.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/product-export.css') }}">
 <script src="{{ url_for('static', filename='js/products/product-export.js') }}" defer></script>
 {% endblock %}

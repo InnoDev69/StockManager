@@ -6,6 +6,17 @@
 (function() {
   'use strict';
 
+  const http = Stockly.core.http;
+  const formatQuantity = Stockly.core.format.formatQuantity;
+
+  const FLASH_VARIANTS = {
+    success: 'success',
+    error: 'error',
+    danger: 'error',
+    warning: 'warning',
+    info: 'info'
+  };
+
   let pageProducts = [];
   let currentPage  = 1;
   let totalPages   = 1;
@@ -19,8 +30,16 @@
   let lastRenderPages  = 1;
 
   function $(id) { return document.getElementById(id); }
-  function show(el) { if (el) el.style.display = ''; }
-  function hide(el) { if (el) el.style.display = 'none'; }
+  function show(el) { if (el) el.hidden = false; }
+  function hide(el) { if (el) el.hidden = true; }
+
+  // Mensaje de error de una petición: el texto del servidor si existe, si no el fallback.
+  function requestErrorMessage(error, fallback) {
+    if (error && error.status) {
+      return (error.data && error.data.error) || fallback;
+    }
+    return (error && error.message) || fallback;
+  }
 
   // ===== CANTIDADES POR UNIDAD DE VENTA (unit / kg) =====
   // 'unit': cantidad entera. 'kg': decimal, hasta 3 decimales.
@@ -46,12 +65,10 @@
     hide(addBtn);
 
     try {
-      const res = await fetch(`/api/products/${productId}/attributes`, {
-        credentials: 'same-origin'
-      });
+      const res = await http.raw(`/api/products/${productId}/attributes`);
 
       if (!res.ok) {
-        container.innerHTML = '<div class="attribute-empty">No hay atributos configurados</div>';
+        container.innerHTML = '<div class="pm-attr-empty">No hay atributos configurados</div>';
         show(addBtn);
         hide(loading);
         return;
@@ -63,7 +80,7 @@
       hide(loading);
 
       if (data.length === 0) {
-        container.innerHTML = '<div class="attribute-empty">No hay atributos disponibles</div>';
+        container.innerHTML = '<div class="pm-attr-empty">No hay atributos disponibles</div>';
         show(addBtn);
         return;
       }
@@ -74,7 +91,7 @@
     } catch (error) {
       console.error('Error cargando atributos:', error);
       hide(loading);
-      container.innerHTML = '<div class="attribute-empty">Error cargando atributos</div>';
+      container.innerHTML = '<div class="pm-attr-empty">Error cargando atributos</div>';
       show(addBtn);
     }
   }
@@ -82,23 +99,23 @@
   function renderAttributeField(attr) {
     const container = $('attributes-container');
     const fieldDiv = document.createElement('div');
-    fieldDiv.className = 'attribute-field';
+    fieldDiv.className = 'pm-attr-field';
     fieldDiv.dataset.attributeId = attr.attribute_id;
 
     const header = document.createElement('div');
-    header.className = 'attribute-field-header';
+    header.className = 'pm-attr-field-head';
 
     const label = document.createElement('label');
-    label.innerHTML = escapeHtml(attr.name) + (attr.required ? '<span class="required">*</span>' : '');
+    label.innerHTML = escapeHtml(attr.name) + (attr.required ? '<span class="pm-required-mark">*</span>' : '');
 
     const deleteBtn = document.createElement('button');
-    deleteBtn.className = 'attribute-delete-btn';
+    deleteBtn.className = 'pm-attr-delete';
     deleteBtn.type = 'button';
     deleteBtn.textContent = 'Eliminar';
-    deleteBtn.onclick = (e) => {
+    deleteBtn.addEventListener('click', (e) => {
       e.preventDefault();
       openDeleteAttributeModal(attr.attribute_id, attr.name);
-    };
+    });
 
     header.appendChild(label);
     header.appendChild(deleteBtn);
@@ -128,10 +145,10 @@
       const value = (rawValue && typeof rawValue === 'string') ? rawValue.trim() : '';
 
       if (input.required && !value) {
-        input.style.borderColor = 'var(--danger)';
+        input.classList.add('pm-is-invalid');
         isValid = false;
       } else {
-        input.style.borderColor = '';
+        input.classList.remove('pm-is-invalid');
       }
 
       attributes.push({
@@ -147,30 +164,15 @@
     }
 
     try {
-      const res = await fetch(`/api/products/${productId}/attributes`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'same-origin',
-        body: JSON.stringify({ attributes })
-      });
-
-      const text = await res.text();
-      let json = {};
-      try {
-        json = text ? JSON.parse(text) : {};
-      } catch (e) {
-        console.error('JSON inválido:', text);
-        throw new Error('Respuesta inválida del servidor');
-      }
-
-      if (!res.ok) {
-        $('edit-error').textContent = 'Error: ' + (json.error || json.message || res.statusText);
+      await http.put(`/api/products/${productId}/attributes`, { attributes });
+      return true;
+    } catch (error) {
+      if (error.status) {
+        const data = error.data || {};
+        $('edit-error').textContent = 'Error: ' + (data.error || data.message || error.statusText);
         show($('edit-error'));
         return false;
       }
-
-      return true;
-    } catch (error) {
       console.error('Error guardando atributos:', error);
       $('edit-error').textContent = error.message || 'Error guardando atributos';
       show($('edit-error'));
@@ -208,26 +210,16 @@
     }
 
     try {
-      const res = await fetch(`/api/products/${productId}/attributes`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'same-origin',
-        body: JSON.stringify({ name, data_type: dataType, required })
-      });
-
-      const json = await res.json();
-      if (!res.ok) {
-        $('new-attr-error').textContent = 'Error: ' + json.error;
-        show($('new-attr-error'));
-        return;
-      }
+      await http.post(`/api/products/${productId}/attributes`, { name, data_type: dataType, required });
 
       closeNewAttributeModal();
-      if (typeof Notify !== 'undefined') Notify.success('Atributo creado correctamente');
+      Stockly.ui.toast.success('Atributo creado correctamente');
       loadProductAttributes(productId);
     } catch (error) {
       console.error('Error:', error);
-      $('new-attr-error').textContent = error.message;
+      $('new-attr-error').textContent = error.status
+        ? 'Error: ' + requestErrorMessage(error, error.message)
+        : error.message;
       show($('new-attr-error'));
     }
   }
@@ -249,21 +241,13 @@
     const productId = currentProductId;
 
     try {
-      const res = await fetch(`/api/attributes/${attrId}`, {
-        method: 'DELETE',
-        credentials: 'same-origin'
-      });
-
-      if (!res.ok) {
-        const json = await res.json();
-        throw new Error(json.error || 'Error al eliminar');
-      }
+      await http.del(`/api/attributes/${attrId}`);
 
       closeDeleteAttributeModal();
-      if (typeof Notify !== 'undefined') Notify.success('Atributo eliminado correctamente');
+      Stockly.ui.toast.success('Atributo eliminado correctamente');
       loadProductAttributes(productId);
     } catch (error) {
-      if (typeof Notify !== 'undefined') Notify.error(error.message || 'Error al eliminar atributo');
+      Stockly.ui.toast.error(requestErrorMessage(error, 'Error al eliminar'));
     }
   }
 
@@ -296,8 +280,7 @@
     tableBody.innerHTML = '';
 
     try {
-      const res = await fetch('/api/products_all?' + buildParams(page), {
-        credentials: 'same-origin',
+      const res = await http.raw('/api/products_all?' + buildParams(page), {
         headers: { 'Accept': 'application/json' }
       });
 
@@ -315,7 +298,7 @@
 
     } catch (err) {
       console.error('Error cargando productos:', err);
-      if (typeof Notify !== 'undefined') Notify.error('Error al cargar los productos.');
+      Stockly.ui.toast.error('Error al cargar los productos.');
       hide(loadingState);
       $('error-message').textContent = err.message || 'No se pudieron cargar los productos.';
       show(errorState);
@@ -366,20 +349,20 @@
 
       html +=
         '<tr data-id="' + p.id + '" class="' + (isSelected ? 'row-selected' : '') + '">' +
-          '<td style="padding:0.875rem 0.75rem;text-align:center;vertical-align:middle;width:2.5rem;"><input type="checkbox" class="row-select-checkbox" data-select-id="' + p.id + '"' + (isSelected ? ' checked' : '') + ' aria-label="Seleccionar ' + name + '"></td>' +
-          '<td style="padding:0.875rem 1rem;"><span class="mono" style="font-size:0.85rem;color:var(--text-muted);">' + (p.barcode || '—') + '</span></td>' +
-          '<td style="padding:0.875rem 1rem;"><div style="font-weight:600;">' + name + '</div>' +
-            (desc ? '<div class="text-muted" style="font-size:0.8rem;margin-top:0.25rem;">' + desc + '</div>' : '') + '</td>' +
-          '<td style="padding:0.875rem 1rem;text-align:center;"><span class="mono" style="font-size:1rem;font-weight:600;color:' + status.color + ';">' + (p.track_stock === false ? '—' : formatQuantity(p.stock || 0, p.sale_unit)) + '</span></td>' +
-          '<td style="padding:0.875rem 1rem;text-align:center;"><span class="mono text-muted">' + (p.track_stock === false ? '—' : formatQuantity(p.min_stock || 0, p.sale_unit)) + '</span></td>' +
-          '<td style="padding:0.875rem 1rem;text-align:right;"><span class="mono" style="font-weight:600;">' + (p.allow_custom_price === true ? 'Libre' : '$' + price) + '</span></td>' +
-          '<td style="padding:0.875rem 1rem;text-align:center;"><span class="status-badge ' + status.cssClass + '">' + status.text + '</span></td>' +
-          '<td style="padding:0.875rem 1rem;text-align:center;"><span class="mono text-muted">' + (p.expiration_date || '—') + '</span></td>' +
-          '<td style="padding:0.875rem 1rem;text-align:center;">' +
-            '<div style="display:flex;gap:0.25rem;justify-content:center;">' +
-              (p.track_stock === false ? '' : '<button class="action-btn stock" data-action="stock" data-id="' + p.id + '" title="Ajustar stock"><svg style="width:18px;height:18px;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"/></svg></button>') +
-              '<button class="action-btn edit"  data-action="edit"  data-id="' + p.id + '" title="Editar"><svg style="width:18px;height:18px;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg></button>' +
-              (p.status === 0 ? '<button class="action-btn reactivate" data-action="reactivate" data-id="' + p.id + '" title="Reactivar"><svg style="width:18px;height:18px;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg></button>' : '<button class="action-btn delete" data-action="delete" data-id="' + p.id + '" title="Eliminar"><svg style="width:18px;height:18px;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg></button>') +
+          '<td class="pm-cell pm-cell--select"><input type="checkbox" class="row-select-checkbox pm-checkbox" data-select-id="' + p.id + '"' + (isSelected ? ' checked' : '') + ' aria-label="Seleccionar ' + name + '"></td>' +
+          '<td class="pm-cell"><span class="mono pm-barcode">' + (p.barcode || '—') + '</span></td>' +
+          '<td class="pm-cell"><div class="pm-cell-name">' + name + '</div>' +
+            (desc ? '<div class="text-muted pm-cell-desc">' + desc + '</div>' : '') + '</td>' +
+          '<td class="pm-cell pm-cell--center"><span class="mono pm-qty pm-tone--' + status.tone + '">' + (p.track_stock === false ? '—' : formatQuantity(p.stock || 0, p.sale_unit)) + '</span></td>' +
+          '<td class="pm-cell pm-cell--center"><span class="mono text-muted">' + (p.track_stock === false ? '—' : formatQuantity(p.min_stock || 0, p.sale_unit)) + '</span></td>' +
+          '<td class="pm-cell pm-cell--right"><span class="mono pm-price">' + (p.allow_custom_price === true ? 'Libre' : '$' + price) + '</span></td>' +
+          '<td class="pm-cell pm-cell--center"><span class="pm-status-badge ' + status.cssClass + '">' + status.text + '</span></td>' +
+          '<td class="pm-cell pm-cell--center"><span class="mono text-muted">' + (p.expiration_date || '—') + '</span></td>' +
+          '<td class="pm-cell pm-cell--center">' +
+            '<div class="pm-row-actions">' +
+              (p.track_stock === false ? '' : '<button class="pm-action-btn pm-action-btn--stock" data-action="stock" data-id="' + p.id + '" title="Ajustar stock"><svg class="pm-icon-18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"/></svg></button>') +
+              '<button class="pm-action-btn pm-action-btn--edit" data-action="edit" data-id="' + p.id + '" title="Editar"><svg class="pm-icon-18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg></button>' +
+              (p.status === 0 ? '<button class="pm-action-btn" data-action="reactivate" data-id="' + p.id + '" title="Reactivar"><svg class="pm-icon-18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg></button>' : '<button class="pm-action-btn pm-action-btn--delete" data-action="delete" data-id="' + p.id + '" title="Eliminar"><svg class="pm-icon-18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg></button>') +
             '</div>' +
           '</td>' +
         '</tr>';
@@ -411,24 +394,30 @@
     }
 
     let html = '';
-    html += '<button ' + (currentPage === 1 ? 'disabled' : 'onclick="goToPage(' + (currentPage - 1) + ')"') + ' title="Anterior">' +
-      '<svg style="width:14px;height:14px;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>' +
+    html += '<button class="pm-page-btn" ' + (currentPage === 1 ? 'disabled' : 'data-page="' + (currentPage - 1) + '"') + ' title="Anterior">' +
+      '<svg class="pm-icon-14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>' +
     '</button>';
 
     for (let i = 0; i < pages.length; i++) {
       const p = pages[i];
       if (p === '...') {
-        html += '<span class="page-ellipsis">…</span>';
+        html += '<span class="pm-page-ellipsis">…</span>';
       } else {
-        html += '<button class="' + (p === currentPage ? 'active' : '') + '" onclick="goToPage(' + p + ')">' + p + '</button>';
+        html += '<button class="pm-page-btn' + (p === currentPage ? ' is-active' : '') + '" data-page="' + p + '">' + p + '</button>';
       }
     }
 
-    html += '<button ' + (currentPage === totalPages ? 'disabled' : 'onclick="goToPage(' + (currentPage + 1) + ')"') + ' title="Siguiente">' +
-      '<svg style="width:14px;height:14px;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>' +
+    html += '<button class="pm-page-btn" ' + (currentPage === totalPages ? 'disabled' : 'data-page="' + (currentPage + 1) + '"') + ' title="Siguiente">' +
+      '<svg class="pm-icon-14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>' +
     '</button>';
 
     container.innerHTML = html;
+  }
+
+  function handlePageButtonsClick(e) {
+    const btn = e.target.closest('[data-page]');
+    if (!btn) return;
+    goToPage(parseInt(btn.getAttribute('data-page')));
   }
 
   function goToPage(page) {
@@ -438,29 +427,27 @@
 
   async function loadStats() {
     try {
-      const res = await fetch('/api/stats', { credentials: 'same-origin' });
-      if (!res.ok) return;
-      const d = await res.json();
+      const d = await http.get('/api/stats');
       $('stat-total').textContent     = d.products  || 0;
       $('stat-low-stock').textContent = d.low_stock || 0;
 
-      const [rIn, rOut] = await Promise.all([
-        fetch('/api/products_all?view_mode=in_stock&limit=1',     { credentials: 'same-origin' }),
-        fetch('/api/products_all?view_mode=out_of_stock&limit=1', { credentials: 'same-origin' }),
+      const [rIn, rOut] = await Promise.allSettled([
+        http.get('/api/products_all?view_mode=in_stock&limit=1'),
+        http.get('/api/products_all?view_mode=out_of_stock&limit=1'),
       ]);
-      if (rIn.ok)  { const j = await rIn.json();  $('stat-in-stock').textContent  = j.total || 0; }
-      if (rOut.ok) { const j = await rOut.json(); $('stat-out-stock').textContent = j.total || 0; }
+      if (rIn.status === 'fulfilled')  $('stat-in-stock').textContent  = rIn.value.total || 0;
+      if (rOut.status === 'fulfilled') $('stat-out-stock').textContent = rOut.value.total || 0;
     } catch (_) { /* stats no son críticos */ }
   }
 
   function getStockStatus(product) {
     const stock    = product.stock || 0;
     const minStock = product.min_stock || 0;
-    if (product.status === 0) return { cssClass: 'out-of-stock', text: 'Deshabilitado', color: 'var(--danger)' };
-    if (product.track_stock === false) return { cssClass: 'in-stock', text: 'Sin control', color: 'var(--text-muted)' };
-    if (stock === 0)          return { cssClass: 'out-of-stock', text: 'Sin stock',     color: 'var(--danger)' };
-    if (stock <= minStock)    return { cssClass: 'low-stock',    text: 'Stock bajo',    color: 'var(--warning)' };
-    return                           { cssClass: 'in-stock',     text: 'En stock',      color: 'var(--success)' };
+    if (product.status === 0) return { cssClass: 'pm-status-badge--out', text: 'Deshabilitado', tone: 'danger' };
+    if (product.track_stock === false) return { cssClass: 'pm-status-badge--in', text: 'Sin control', tone: 'muted' };
+    if (stock === 0)          return { cssClass: 'pm-status-badge--out', text: 'Sin stock',     tone: 'danger' };
+    if (stock <= minStock)    return { cssClass: 'pm-status-badge--low', text: 'Stock bajo',    tone: 'warning' };
+    return                           { cssClass: 'pm-status-badge--in',  text: 'En stock',      tone: 'success' };
   }
 
   function openEditModal(productId) {
@@ -523,27 +510,18 @@
     };
 
     try {
-      const response = await fetch('/api/products/' + productId, {
-        method: 'PUT',
-        credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(data)
-      });
-
-      if (!response.ok) {
-        const err = await response.json();
-        throw new Error(err.error || 'Error al actualizar');
-      }
+      await http.put('/api/products/' + productId, data);
 
       const attrsSaved = await saveProductAttributes(productId);
       if (!attrsSaved) return;
 
       closeEditModal();
-      if (typeof Notify !== 'undefined') Notify.success('Producto actualizado correctamente');
+      Stockly.ui.toast.success('Producto actualizado correctamente');
       loadProducts();
     } catch (error) {
-      Notify.error(error.message || 'Error al actualizar producto');
-      $('edit-error').textContent = error.message;
+      const message = requestErrorMessage(error, 'Error al actualizar');
+      Stockly.ui.toast.error(message || 'Error al actualizar producto');
+      $('edit-error').textContent = message;
       show($('edit-error'));
     }
   }
@@ -565,16 +543,12 @@
   async function confirmDelete() {
     const productId = $('delete-product-id').value;
     try {
-      const response = await fetch('/api/products/' + productId, {
-        method: 'DELETE',
-        credentials: 'same-origin'
-      });
-      if (!response.ok) { const err = await response.json(); throw new Error(err.error || 'Error al deshabilitar'); }
+      await http.del('/api/products/' + productId);
       closeDeleteModal();
-      if (typeof Notify !== 'undefined') Notify.success('Producto deshabilitado correctamente');
+      Stockly.ui.toast.success('Producto deshabilitado correctamente');
       loadProducts();
     } catch (error) {
-      if (typeof Notify !== 'undefined') Notify.error(error.message || 'Error al deshabilitar producto');
+      Stockly.ui.toast.error(requestErrorMessage(error, 'Error al deshabilitar'));
     }
   }
 
@@ -600,18 +574,12 @@
     const product   = pageProducts.find(p => p.id === parseInt(productId));
     const newStock  = parseQuantityByUnit($('stock-adjustment').value, product ? product.sale_unit : 'unit');
     try {
-      const response = await fetch('/api/products/' + productId, {
-        method: 'PUT',
-        credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ quantity: newStock })
-      });
-      if (!response.ok) { const err = await response.json(); throw new Error(err.error || 'Error al actualizar stock'); }
+      await http.put('/api/products/' + productId, { quantity: newStock });
       closeStockModal();
-      if (typeof Notify !== 'undefined') Notify.success('Stock actualizado correctamente');
+      Stockly.ui.toast.success('Stock actualizado correctamente');
       loadProducts();
     } catch (error) {
-      if (typeof Notify !== 'undefined') Notify.error(error.message || 'Error al actualizar stock');
+      Stockly.ui.toast.error(requestErrorMessage(error, 'Error al actualizar stock'));
     }
   }
 
@@ -636,16 +604,12 @@
   async function confirmReactivate() {
     const productId = $('reactivate-product-id').value;
     try {
-      const response = await fetch('/api/products/' + productId + '/activate', {
-        method: 'POST',
-        credentials: 'same-origin'
-      });
-      if (!response.ok) { const err = await response.json(); throw new Error(err.error || 'Error al reactivar'); }
+      await http.post('/api/products/' + productId + '/activate');
       closeReactivateModal();
-      if (typeof Notify !== 'undefined') Notify.success('Producto reactivado correctamente');
+      Stockly.ui.toast.success('Producto reactivado correctamente');
       loadProducts();
     } catch (error) {
-      if (typeof Notify !== 'undefined') Notify.error(error.message || 'Error al reactivar producto');
+      Stockly.ui.toast.error(requestErrorMessage(error, 'Error al reactivar'));
     }
   }
 
@@ -730,7 +694,7 @@
     const labelEl = $('bulk-selected-label');
     if (countEl) countEl.textContent = count;
     if (labelEl) labelEl.textContent = count === 1 ? 'producto seleccionado' : 'productos seleccionados';
-    bar.style.display = 'flex';
+    show(bar);
   }
 
   // ======================================================================
@@ -830,32 +794,30 @@
     body.replaceChildren();
     rows.forEach(r => {
       const row = document.createElement('tr');
-      if (r.negative) row.className = 'preview-row-invalid';
+      if (r.negative) row.className = 'pm-preview-row--invalid';
 
       const nameCell = document.createElement('td');
       nameCell.append(document.createTextNode(r.name));
       if (r.disabled) {
         const disabledTag = document.createElement('span');
-        disabledTag.className = 'preview-tag disabled-tag';
+        disabledTag.className = 'pm-preview-tag pm-preview-tag--disabled';
         disabledTag.textContent = 'Deshabilitado';
         nameCell.appendChild(disabledTag);
       }
 
       const currentPriceCell = document.createElement('td');
-      currentPriceCell.style.textAlign = 'right';
-      currentPriceCell.className = 'mono';
+      currentPriceCell.className = 'mono pm-cell--right';
       currentPriceCell.textContent = '$' + r.currentPrice.toFixed(2);
 
       const adjustmentCell = document.createElement('td');
-      adjustmentCell.style.textAlign = 'center';
+      adjustmentCell.className = 'pm-cell--center';
       adjustmentCell.textContent = r.adjustmentLabel;
 
       const newPriceCell = document.createElement('td');
-      newPriceCell.style.textAlign = 'right';
-      newPriceCell.className = 'mono';
+      newPriceCell.className = 'mono pm-cell--right';
       if (r.negative) {
         const invalidTag = document.createElement('span');
-        invalidTag.className = 'preview-tag negative-tag';
+        invalidTag.className = 'pm-preview-tag pm-preview-tag--negative';
         invalidTag.textContent = 'Inválido';
         newPriceCell.appendChild(invalidTag);
       } else {
@@ -949,7 +911,8 @@
   }
 
   function setBulkMainActionsVisible(visible) {
-    $('bulk-main-actions').style.display = visible ? 'flex' : 'none';
+    if (visible) show($('bulk-main-actions'));
+    else hide($('bulk-main-actions'));
   }
 
   function resetBulkForm() {
@@ -1026,27 +989,12 @@
    * ======================================================================
    */
   async function applyBulkPriceUpdate(items) {
-    const response = await fetch('/api/products/update_price_bulk', {
-      method: 'POST',
-      credentials: 'same-origin',
-      headers: {
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({
-        products: items.map(p => ({
-          id: p.id,
-          new_price: p.newPrice
-        }))
-      })
+    return http.post('/api/products/update_price_bulk', {
+      products: items.map(p => ({
+        id: p.id,
+        new_price: p.newPrice
+      }))
     });
-
-    const result = await response.json();
-
-    if (!response.ok) {
-      throw new Error(result.error || 'Error al actualizar precios');
-    }
-
-    return result;
   }
 
   async function handleBulkApply() {
@@ -1075,14 +1023,14 @@
     });
 
     if (computedItems.length === 0) {
-      if (typeof Notify !== 'undefined') Notify.error('No hay productos válidos para actualizar.');
+      Stockly.ui.toast.error('No hay productos válidos para actualizar.');
       return;
     }
 
     applyBtn.disabled = true;
     cancelBtn.disabled = true;
     const originalLabel = applyBtn.textContent;
-    applyBtn.innerHTML = '<span style="display:inline-block;width:12px;height:12px;border:2px solid rgba(255,255,255,0.4);border-top-color:#fff;border-radius:50%;vertical-align:-1px;margin-right:0.4rem;animation:spin 0.7s linear infinite;"></span>Aplicando...';
+    applyBtn.innerHTML = '<span class="pm-spinner pm-spinner--btn"></span>Aplicando...';
 
     try {
       await applyBulkPriceUpdate(computedItems);
@@ -1099,15 +1047,13 @@
       clearSelection();
       renderTable(pageProducts, lastRenderTotal, lastRenderPages);
 
-      if (typeof Notify !== 'undefined') {
-        Notify.success(computedItems.length + ' producto(s) actualizados correctamente.');
-        if (skippedNegative.length > 0) {
-          Notify.error(skippedNegative.length + ' producto(s) se omitieron por quedar con precio negativo.');
-        }
+      Stockly.ui.toast.success(computedItems.length + ' producto(s) actualizados correctamente.');
+      if (skippedNegative.length > 0) {
+        Stockly.ui.toast.error(skippedNegative.length + ' producto(s) se omitieron por quedar con precio negativo.');
       }
     } catch (error) {
       console.error('Error aplicando ajuste masivo de precios:', error);
-      if (typeof Notify !== 'undefined') Notify.error(error.message || 'Error al aplicar el ajuste masivo de precios.');
+      Stockly.ui.toast.error(requestErrorMessage(error, 'Error al actualizar precios'));
       applyBtn.disabled = false;
       cancelBtn.disabled = false;
       applyBtn.textContent = originalLabel;
@@ -1123,6 +1069,44 @@
     else if (action === 'delete')     openDeleteModal(id);
     else if (action === 'stock')      openStockModal(id);
     else if (action === 'reactivate') openReactivateModal(id);
+  }
+
+  const PM_ACTIONS = {
+    'reload': () => loadProducts(),
+    'close-edit': () => closeEditModal(),
+    'close-delete': () => closeDeleteModal(),
+    'close-stock': () => closeStockModal(),
+    'close-new-attribute': () => closeNewAttributeModal(),
+    'close-delete-attribute': () => closeDeleteAttributeModal(),
+    'close-reactivate': () => closeReactivateModal(),
+    'confirm-delete': () => confirmDelete(),
+    'confirm-delete-attribute': () => confirmDeleteAttribute(),
+    'confirm-reactivate': () => confirmReactivate(),
+    'save-stock': () => saveStockAdjustment()
+  };
+
+  function handlePmActionClick(e) {
+    const el = e.target.closest('[data-pm-action]');
+    if (!el) return;
+    const action = PM_ACTIONS[el.getAttribute('data-pm-action')];
+    if (action) action();
+  }
+
+  function showFlashMessages() {
+    const holder = $('flash-messages');
+    if (!holder) return;
+    let messages = [];
+    try {
+      messages = JSON.parse(holder.getAttribute('data-messages') || '[]');
+    } catch (_) {
+      messages = [];
+    }
+    messages.forEach(([category, message]) => {
+      Stockly.ui.toast(message, {
+        variant: FLASH_VARIANTS[category] || 'info',
+        duration: 3000
+      });
+    });
   }
 
   function init() {
@@ -1172,6 +1156,13 @@
       tableBody.addEventListener('click', handleTableClick);
       tableBody.addEventListener('change', handleTableChange);
     }
+
+    const pageButtons = $('page-buttons');
+    if (pageButtons) {
+      pageButtons.addEventListener('click', handlePageButtonsClick);
+    }
+
+    document.addEventListener('click', handlePmActionClick);
 
     const selectAllCb = $('select-all-checkbox');
     if (selectAllCb) {
@@ -1257,6 +1248,7 @@
       maxYear: 2030
     });
 
+    showFlashMessages();
     fetchPage(1);
   }
 

@@ -1,0 +1,97 @@
+{# Utilidades internas para los macros UI de Fase 4. #}
+
+{% macro ui_size(size) -%}
+  {%- set value = size|default('md', true)|string|lower|trim -%}
+  {%- if value in ['sm', 'md', 'lg'] -%}
+    {{- value -}}
+  {%- else -%}
+    {{- 'md' -}}
+  {%- endif -%}
+{%- endmacro %}
+
+{% macro ui_variant(variant, default='primary') -%}
+  {%- set fallback = default|default('primary', true)|string|lower|trim -%}
+  {%- if fallback not in ['primary', 'ghost', 'success', 'warning', 'danger'] -%}
+    {%- set fallback = 'primary' -%}
+  {%- endif -%}
+  {%- set value = variant|default(fallback, true)|string|lower|trim -%}
+  {%- if value in ['primary', 'ghost', 'success', 'warning', 'danger'] -%}
+    {{- value -}}
+  {%- elif value in ['info', 'brand', 'secondary'] -%}
+    {{- 'primary' -}}
+  {%- elif value in ['default', 'neutral'] -%}
+    {{- 'ghost' -}}
+  {%- elif value in ['error', 'critical'] -%}
+    {{- 'danger' -}}
+  {%- else -%}
+    {{- fallback -}}
+  {%- endif -%}
+{%- endmacro %}
+
+{% macro _safe_style_decl(prop, value) -%}
+  {%- set key = prop|default('', true)|string|trim -%}
+  {%- if value is not none and value is not boolean -%}
+    {%- set val = value|string|trim -%}
+    {%- set ns = namespace(ok=true) -%}
+    {%- if not key.startswith('--ui-') or key|length <= 5 -%}
+      {%- set ns.ok = false -%}
+    {%- endif -%}
+    {%- if ns.ok -%}
+      {%- for ch in key -%}
+        {%- if ch not in 'abcdefghijklmnopqrstuvwxyz0123456789-_' -%}
+          {%- set ns.ok = false -%}
+        {%- endif -%}
+      {%- endfor -%}
+    {%- endif -%}
+    {%- if not val -%}
+      {%- set ns.ok = false -%}
+    {%- endif -%}
+    {%- if ns.ok -%}
+      {%- for ch in val -%}
+        {%- if ch not in 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#%.,()+-*/ _' -%}
+          {%- set ns.ok = false -%}
+        {%- endif -%}
+      {%- endfor -%}
+      {%- set lower = val|lower -%}
+      {%- for forbidden in ['url(', 'expression(', 'javascript:', '@import', '/*', '*/'] -%}
+        {%- if forbidden in lower -%}
+          {%- set ns.ok = false -%}
+        {%- endif -%}
+      {%- endfor -%}
+    {%- endif -%}
+    {%- if ns.ok -%}
+      {{- key }}: {{ val -}}
+    {%- endif -%}
+  {%- endif -%}
+{%- endmacro %}
+
+{% macro style_attr(style_vars={}, extra={}) -%}
+  {%- set ns = namespace(parts=[]) -%}
+  {%- if style_vars is mapping -%}
+    {%- for key, value in style_vars.items() -%}
+      {%- set decl = _safe_style_decl(key, value)|string|trim -%}
+      {%- if decl -%}
+        {%- set ns.parts = ns.parts + [decl] -%}
+      {%- endif -%}
+    {%- endfor -%}
+  {%- elif style_vars is string -%}
+    {%- for item in style_vars.split(';') -%}
+      {%- if ':' in item -%}
+        {%- set pair = item.split(':', 1) -%}
+        {%- set decl = _safe_style_decl(pair[0], pair[1])|string|trim -%}
+        {%- if decl -%}
+          {%- set ns.parts = ns.parts + [decl] -%}
+        {%- endif -%}
+      {%- endif -%}
+    {%- endfor -%}
+  {%- endif -%}
+  {%- if extra is mapping -%}
+    {%- for key, value in extra.items() -%}
+      {%- set decl = _safe_style_decl(key, value)|string|trim -%}
+      {%- if decl -%}
+        {%- set ns.parts = ns.parts + [decl] -%}
+      {%- endif -%}
+    {%- endfor -%}
+  {%- endif -%}
+  {%- if ns.parts %} style="{{ ns.parts|join('; ') }}"{% endif -%}
+{%- endmacro %}

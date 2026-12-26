@@ -12,7 +12,7 @@ from core.bd.bdErrors import DatabaseError, ItemNotFoundError
 from core.api.error_handlers import handle_db_error
 from sqlite3 import IntegrityError, OperationalError
 from miscellaneous import PERMS
-from core.services import cache_service
+from core.services import cache_service, permissions_service
 from miscellaneous import Limits
 from miscellaneous.quantities import SALE_UNITS, parse_quantity, parse_stock_quantity, to_db
 import requests
@@ -21,6 +21,56 @@ from core.services.factory import build_inventory_service
 from datetime import datetime
 
 ALLOWED_ATTRIBUTE_TYPES = {"text", "number", "date", "bool"}
+
+# Filtros de inventario compartidos por GET /api/products.
+# - Los productos sin control de stock (track_stock = 0) nunca figuran como
+#   agotados ni con stock bajo.
+# - Vencido es estrictamente anterior a hoy; "expira pronto" cubre hoy y los
+#   próximos 7 días (sin incluir ya vencidos).
+INVENTORY_VIEW_FILTERS = {
+    "in_stock": "(track_stock = 0 OR quantity > 0)",
+    "low_stock": "track_stock = 1 AND quantity > 0 AND quantity <= min_quantity",
+    "out_of_stock": "track_stock = 1 AND quantity = 0",
+    "needs_restock": "track_stock = 1 AND quantity <= min_quantity",
+    "expired": (
+        "expiration_date IS NOT NULL AND TRIM(expiration_date) <> '' "
+        "AND DATE(expiration_date) < DATE('now')"
+    ),
+    "expiring_soon": (
+        "expiration_date IS NOT NULL AND TRIM(expiration_date) <> '' "
+        "AND DATE(expiration_date) BETWEEN DATE('now') AND DATE('now', '+7 days')"
+    ),
+}
+
+# Estado visual del inventario calculado en el servidor, alineado con los
+# filtros de arriba. Orden: Vencido, Agotado, Stock bajo, En stock.
+# Los productos sin control de stock (track_stock = 0) nunca son Agotado ni
+# Stock bajo.
+INVENTORY_STATE_SQL = """
+    CASE
+        WHEN expiration_date IS NOT NULL
+             AND TRIM(expiration_date) <> ''
+             AND DATE(expiration_date) < DATE('now') THEN 'expired'
+        WHEN track_stock = 1 AND quantity = 0 THEN 'out_of_stock'
+        WHEN track_stock = 1 AND quantity > 0 AND quantity <= min_quantity THEN 'low_stock'
+        ELSE 'in_stock'
+    END
+""".strip()
+
+INVENTORY_STATE_LABELS = {
+    "expired": "Vencido",
+    "out_of_stock": "Agotado",
+    "low_stock": "Stock bajo",
+    "in_stock": "En stock",
+}
+
+
+def _inventory_state_fields(state):
+    code = state or "in_stock"
+    return {
+        "inventory_state": code,
+        "inventory_state_label": INVENTORY_STATE_LABELS.get(code, "En stock"),
+    }
 
 products_api = Blueprint("products_api", __name__)
 
@@ -115,7 +165,8 @@ def get_all_products():
         # ── Pagina actual ─────────────────────────────────────────
         data_query = f"""
             SELECT id, barrs_code, name, description, quantity, min_quantity, price, status, expiration_date, created_at, updated_at,
-                   track_stock, allow_custom_price, sale_unit
+                   track_stock, allow_custom_price, sale_unit,
+                   {INVENTORY_STATE_SQL} AS inventory_state
             FROM items
             WHERE {where_clause}
             ORDER BY {sort_column} {order}
@@ -139,6 +190,7 @@ def get_all_products():
                 "track_stock": bool(row[11]),
                 "allow_custom_price": bool(row[12]),
                 "sale_unit": row[13],
+                **_inventory_state_fields(row[14]),
             }
             for row in rows
         ]
@@ -161,7 +213,9 @@ def get_products():
 
     Query Parameters:
         search      (str, optional) : Busqueda por nombre o codigo de barras
-        view_mode   (str, optional) : "all" | "in_stock" | "out_of_stock"
+        view_mode   (str, optional) : "all" | "in_stock" | "low_stock" |
+                                      "out_of_stock" | "needs_restock" | "expired" |
+                                      "expiring_soon" | "discontinued" (requiere PRODUCTS_MANAGE)
         sort        (str, optional) : "name" | "stock" | "price"  (default: "name")
         order       (str, optional) : "asc" | "desc"  (default: "asc")
         page        (int, optional) : Pagina, 1-based  (default: 1)
@@ -178,6 +232,7 @@ def get_products():
     Status Codes:
         200: Exito
         401: No autorizado
+        403: view_mode=discontinued sin PRODUCTS_MANAGE
     """
 
     search    = request.args.get("search", "").strip()
@@ -194,30 +249,32 @@ def get_products():
     order = order if order in allowed_order else "asc"
     sort_column = {"name": "name", "stock": "quantity", "price": "price"}[sort]
 
-    where  = ["status = 1"]
+    if view_mode == "discontinued":
+        if not permissions_service.has_permission(session.get("role"), PERMS.PRODUCTS_MANAGE):
+            return jsonify({"error": "Permiso denegado"}), 403
+        where = ["status = 0"]
+    else:
+        where = ["status = 1"]
+        if view_mode in INVENTORY_VIEW_FILTERS:
+            where.append(INVENTORY_VIEW_FILTERS[view_mode])
     params = []
 
     if search:
         where.append("(name LIKE ? OR barrs_code LIKE ?)")
         params.extend([f"%{search}%", f"%{search}%"])
 
-    # Sin control de stock = siempre disponible; nunca figura como agotado
-    if view_mode == "in_stock":
-        where.append("(track_stock = 0 OR quantity > 0)")
-    elif view_mode == "out_of_stock":
-        where.append("track_stock = 1 AND quantity = 0")
-
     where_clause = " AND ".join(where)
 
-    total = total = db.get_count(
-    f"SELECT COUNT(*) FROM items WHERE {where_clause}", tuple(params)
+    total = db.get_count(
+        f"SELECT COUNT(*) FROM items WHERE {where_clause}", tuple(params)
     )
     pages = max(1, -(-total // limit))
 
     rows = db.get_all_rows(
         f"""
         SELECT id, barrs_code, name, description, quantity, min_quantity, price, status, expiration_date, created_at, updated_at,
-               track_stock, allow_custom_price, sale_unit
+               track_stock, allow_custom_price, sale_unit,
+               {INVENTORY_STATE_SQL} AS inventory_state
         FROM items
         WHERE {where_clause}
         ORDER BY {sort_column} {order}
@@ -242,6 +299,7 @@ def get_products():
             "track_stock": bool(row[11]),
             "allow_custom_price": bool(row[12]),
             "sale_unit": row[13],
+            **_inventory_state_fields(row[14]),
         }
         for row in rows
     ]
@@ -283,7 +341,10 @@ def get_product(product_id):
     """
     
     rows = db.execute_query(
-        "SELECT id, barrs_code, name, description, quantity, min_quantity, price, expiration_date, created_at, updated_at, track_stock, allow_custom_price, sale_unit FROM items WHERE id = ?",
+        f"""SELECT id, barrs_code, name, description, quantity, min_quantity, price, expiration_date, created_at, updated_at,
+                   track_stock, allow_custom_price, sale_unit,
+                   {INVENTORY_STATE_SQL} AS inventory_state
+            FROM items WHERE id = ?""",
         (product_id,)
     )
     
@@ -305,6 +366,7 @@ def get_product(product_id):
         "track_stock": bool(row[10]),
         "allow_custom_price": bool(row[11]),
         "sale_unit": row[12],
+        **_inventory_state_fields(row[13]),
     }
     
     return jsonify(product), 200

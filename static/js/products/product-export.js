@@ -22,6 +22,7 @@
   const EXPORT_ENDPOINT = "/api/products/export";
   const PREVIEW_DEBOUNCE_MS = 350;
   const PREVIEW_ROWS = 8;
+  const escapeHtml = Stockly.core.format.escapeHtml;
 
   // key: como viene en GET /api/products (data[i][key])
   // csvKey: como se llama esa misma columna en el CSV real
@@ -109,7 +110,7 @@
   function formatPrice(value) {
     const num = Number(value);
     if (!Number.isFinite(num)) return "—";
-    return num.toLocaleString("es-AR", { style: "currency", currency: "ARS" });
+    return Stockly.core.format.formatCurrency(num, "ARS");
   }
 
   function formatCellValue(field, product) {
@@ -214,9 +215,7 @@
 
     try {
       const query = buildQuery(filters, { limit: String(PREVIEW_ROWS), page: "1" });
-      const res = await fetch(`${SEARCH_ENDPOINT}?${query}`);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = await res.json();
+      const data = await Stockly.core.http.get(`${SEARCH_ENDPOINT}?${query}`);
 
       if (requestId !== previewRequestId) return; // ya quedó vieja
 
@@ -260,15 +259,7 @@
     hideMessages();
 
     try {
-      const res = await fetch(EXPORT_ENDPOINT, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(currentFilters()),
-      });
-      if (!res.ok) {
-        const payload = await res.json().catch(() => ({}));
-        throw new Error(payload.error || `HTTP ${res.status}`);
-      }
+      await Stockly.core.http.post(EXPORT_ENDPOINT, currentFilters());
 
       window.location.href = EXPORT_ENDPOINT;
       showSuccess("Descarga iniciada. Revisá el diálogo de tu navegador para elegir dónde guardar el archivo.");

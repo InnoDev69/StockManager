@@ -1,0 +1,16 @@
+{# Encabezados y piezas de modal. #}
+{% import "macros/ui/_helpers.html" as ui_helpers %}
+{% import "macros/ui/icons.html" as ui_icons %}
+
+{% macro modal_header(title, close_id='', size='md', variant='primary', class_name='', style_vars={}) %}
+  {%- set ui_variant = ui_helpers.ui_variant(variant)|trim -%}
+  {%- set ui_size = ui_helpers.ui_size(size)|trim -%}
+  {%- set classes = 'header ui-modal__header ui-modal__header--' ~ ui_variant ~ ' ui-modal__header--' ~ ui_size -%}
+  {%- if class_name -%}{% set classes = classes ~ ' ' ~ class_name %}{%- endif -%}
+  <header class="{{ classes }}"{{ ui_helpers.style_attr(style_vars) }}>
+    <h3 class="ui-modal__title">{{ title }}</h3>
+    {% if close_id %}
+      <button type="button" class="btn-ghost close-btn ui-modal__close" id="{{ close_id }}" aria-label="Cerrar">{{ ui_icons.icon('close', variant=ui_variant, class_name='ui-modal__close-icon') }}</button>
+    {% endif %}
+  </header>
+{% endmacro %}

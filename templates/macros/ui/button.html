@@ -1,0 +1,21 @@
+{# Botones reutilizables. #}
+{% import "macros/ui/_helpers.html" as ui_helpers %}
+{% import "macros/ui/icons.html" as ui_icons %}
+
+{% macro btn(label, href='', type='button', variant='primary', disabled=false, icon='', icon_size='16', size='md', class_name='', style_vars={}) %}
+  {%- set ui_variant = ui_helpers.ui_variant(variant)|trim -%}
+  {%- set ui_size = ui_helpers.ui_size(size)|trim -%}
+  {%- set classes = 'btn btn-' ~ variant ~ ' ui-button ui-button--' ~ ui_variant ~ ' ui-button--' ~ ui_size -%}
+  {%- if class_name -%}{% set classes = classes ~ ' ' ~ class_name %}{%- endif -%}
+  {%- if href -%}
+    <a href="{{ href }}" class="{{ classes }}"{% if disabled %} disabled aria-disabled="true"{% endif %}{{ ui_helpers.style_attr(style_vars) }}>
+      {%- if icon %}{{ ui_icons.icon(icon, icon_size, variant=ui_variant, class_name='ui-button__icon') }}{% endif -%}
+      <span class="ui-button__label">{{ label }}</span>
+    </a>
+  {%- else -%}
+    <button type="{{ type }}" class="{{ classes }}"{% if disabled %} disabled aria-disabled="true"{% endif %}{{ ui_helpers.style_attr(style_vars) }}>
+      {%- if icon %}{{ ui_icons.icon(icon, icon_size, variant=ui_variant, class_name='ui-button__icon') }}{% endif -%}
+      <span class="ui-button__label">{{ label }}</span>
+    </button>
+  {%- endif -%}
+{% endmacro %}

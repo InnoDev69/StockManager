@@ -1,0 +1,48 @@
+{# Componentes de feedback y estado. #}
+{% import "macros/ui/_helpers.html" as ui_helpers %}
+{% import "macros/ui/icons.html" as ui_icons %}
+{% import "macros/ui/button.html" as ui_buttons %}
+
+{% macro alert(message, variant='info', size='md', class_name='', style_vars={}) %}
+  {%- set ui_variant = ui_helpers.ui_variant(variant)|trim -%}
+  {%- set ui_size = ui_helpers.ui_size(size)|trim -%}
+  {%- set classes = 'alert alert-' ~ variant ~ ' ui-alert ui-alert--' ~ ui_variant ~ ' ui-alert--' ~ ui_size -%}
+  {%- if class_name -%}{% set classes = classes ~ ' ' ~ class_name %}{%- endif -%}
+  <div class="{{ classes }}" role="alert"{{ ui_helpers.style_attr(style_vars) }}>
+    {{ message }}
+  </div>
+{% endmacro %}
+
+{% macro badge(label, variant='default', size='md', class_name='', style_vars={}) %}
+  {%- set ui_variant = ui_helpers.ui_variant(variant)|trim -%}
+  {%- set ui_size = ui_helpers.ui_size(size)|trim -%}
+  {%- set classes = 'badge badge-' ~ variant ~ ' ui-badge ui-badge--' ~ ui_variant ~ ' ui-badge--' ~ ui_size -%}
+  {%- if class_name -%}{% set classes = classes ~ ' ' ~ class_name %}{%- endif -%}
+  <span class="{{ classes }}"{{ ui_helpers.style_attr(style_vars) }}>{{ label }}</span>
+{% endmacro %}
+
+{% macro status_badge(label, status='neutral', size='md', variant='', class_name='', style_vars={}) %}
+  {%- set effective_status = status -%}
+  {%- if variant and status == 'neutral' -%}{% set effective_status = variant %}{%- endif -%}
+  {%- set ui_source = variant if variant else effective_status -%}
+  {%- set ui_variant = ui_helpers.ui_variant(ui_source)|trim -%}
+  {%- set ui_size = ui_helpers.ui_size(size)|trim -%}
+  {%- set classes = 'status-badge status-badge--' ~ effective_status ~ ' ui-badge ui-badge--' ~ ui_variant ~ ' ui-badge--' ~ ui_size -%}
+  {%- if class_name -%}{% set classes = classes ~ ' ' ~ class_name %}{%- endif -%}
+  <span class="{{ classes }}"{{ ui_helpers.style_attr(style_vars) }}>{{ label }}</span>
+{% endmacro %}
+
+{% macro empty_state(title='No hay resultados', message='Prueba a cambiar los filtros o crea un nuevo registro.', action_href='', action_label='', icon_name='file', size='md', variant='primary', class_name='', style_vars={}) %}
+  {%- set ui_variant = ui_helpers.ui_variant(variant)|trim -%}
+  {%- set ui_size = ui_helpers.ui_size(size)|trim -%}
+  {%- set classes = 'empty-state ui-empty-state ui-empty-state--' ~ ui_variant ~ ' ui-empty-state--' ~ ui_size -%}
+  {%- if class_name -%}{% set classes = classes ~ ' ' ~ class_name %}{%- endif -%}
+  <div class="{{ classes }}" role="status"{{ ui_helpers.style_attr(style_vars) }}>
+    <div class="empty-state-icon ui-empty-state__icon">{{ ui_icons.icon(icon_name, 28, variant=ui_variant, class_name='ui-empty-state__icon-svg') }}</div>
+    <h3 class="ui-empty-state__title">{{ title }}</h3>
+    <p class="ui-empty-state__message">{{ message }}</p>
+    {% if action_href and action_label %}
+      {{ ui_buttons.btn(action_label, href=action_href, variant=ui_variant, size=ui_size, class_name='ui-empty-state__action') }}
+    {% endif %}
+  </div>
+{% endmacro %}

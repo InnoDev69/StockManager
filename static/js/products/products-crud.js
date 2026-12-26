@@ -3,6 +3,10 @@
  * Maneja formularios de creación, edición y eliminación de productos
  */
 
+const productsHttp = Stockly.core.http;
+const productsToast = Stockly.ui.toast;
+const productsModal = Stockly.ui.modal;
+
 // ===== INICIALIZACION =====
 function initProductsForm() {
   initProductFormSubmit();
@@ -28,9 +32,8 @@ function syncProductTypeFields(form) {
   const customPrice = form.allow_custom_price.checked;
   const stockFields = document.getElementById('stock-fields');
   const priceField = document.getElementById('price-field');
-  // El bloque de stock usa display:grid en línea, por eso se restituye explícitamente
-  if (stockFields) stockFields.style.display = noStock ? 'none' : 'grid';
-  if (priceField) priceField.style.display = customPrice ? 'none' : '';
+  if (stockFields) stockFields.hidden = noStock;
+  if (priceField) priceField.hidden = customPrice;
   // Los campos ocultos quedan en 0 para no arrastrar valores escritos antes
   if (noStock) { form.quantity.value = 0; form.min_quantity.value = 0; }
   if (customPrice) form.price.value = 0;
@@ -107,12 +110,12 @@ function initProductFormSubmit() {
     document.querySelectorAll('.field-error').forEach(el => el.textContent = '');
     document.querySelectorAll('input').forEach(el => el.classList.remove('input-error'));
     const globalError = document.getElementById('form-validation-error');
-    if (globalError) globalError.style.display = 'none';
+    if (globalError) globalError.hidden = true;
     const successMessage = document.getElementById('product-form-success');
-    if (successMessage) successMessage.style.display = 'none';
+    if (successMessage) successMessage.hidden = true;
 
     const warning = document.getElementById('form-validation-warning');
-    if (warning) warning.style.display = Number(form.price.value) === 0 && !(form.allow_custom_price && form.allow_custom_price.checked) ? 'block' : 'none';
+    if (warning) warning.hidden = !(Number(form.price.value) === 0 && !(form.allow_custom_price && form.allow_custom_price.checked));
 
     // Validar en cliente
     const errors = validateProductForm(form);
@@ -122,7 +125,7 @@ function initProductFormSubmit() {
         message.textContent = 'Por favor, corrige los siguientes errores:';
 
         const list = document.createElement('ul');
-        list.style.cssText = 'margin: 0.5rem 0 0; padding-left: 1.5rem;';
+        list.className = 'pf-error-list';
         errors.forEach(errorText => {
           const item = document.createElement('li');
           item.textContent = errorText;
@@ -130,7 +133,7 @@ function initProductFormSubmit() {
         });
 
         globalError.replaceChildren(message, list);
-        globalError.style.display = 'block';
+        globalError.hidden = false;
       }
       return;
     }
@@ -144,24 +147,18 @@ function initProductFormSubmit() {
         submitBtn.textContent = 'Guardando...';
       }
 
-      const response = await fetch('/api/products', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(data)
-      });
+      await productsHttp.post('/api/products', data);
 
-      const result = await response.json();
-
-      if (response.ok) {
-        if (successMessage) successMessage.style.display = 'block';
-        NotificationManager.success('Producto agregado exitosamente', { duration: 3000 });
-        clearProductForm(form);
-      } else {
-        handleProductFormError(result);
-      }
+      if (successMessage) successMessage.hidden = false;
+      productsToast.success('Producto agregado exitosamente', { duration: 3000 });
+      clearProductForm(form);
     } catch (error) {
-      console.error('Error:', error);
-      NotificationManager.error('Error de conexión al servidor');
+      if (error && error.status) {
+        handleProductFormError(error.data || {});
+      } else {
+        console.error('Error:', error);
+        productsToast.error('Error de conexión al servidor');
+      }
     } finally {
       const submitBtn = form.querySelector('button[type="submit"]');
       if (submitBtn) {
@@ -201,11 +198,11 @@ function handleProductFormError(result) {
     const globalError = document.getElementById('form-validation-error');
     if (globalError) {
       globalError.textContent = result.error;
-      globalError.style.display = 'block';
+      globalError.hidden = false;
     }
-    NotificationManager.error(result.error);
+    productsToast.error(result.error);
   } else {
-    NotificationManager.error('Error al agregar producto');
+    productsToast.error('Error al agregar producto');
   }
 }
 
@@ -217,7 +214,7 @@ function clearProductForm(form) {
     form.sale_unit.dispatchEvent(new Event('change', { bubbles: true }));
   }
   const warning = document.getElementById('form-validation-warning');
-  if (warning) warning.style.display = 'none';
+  if (warning) warning.hidden = true;
   if (form.no_track_stock) {
     form.no_track_stock.checked = false;
     form.allow_custom_price.checked = false;
@@ -270,48 +267,47 @@ function getBarcodeStatusEl() {
   if (!el) {
     el = document.createElement('small');
     el.id = 'barcode-info-status';
-    el.style.cssText = 'display:block; font-size:0.8rem; margin-top:0.35rem; transition:opacity .4s ease;';
+    el.className = 'pf-barcode-status';
     const barcodeInput = document.getElementById('barrs_code');
     if (barcodeInput && barcodeInput.parentElement) {
       barcodeInput.parentElement.appendChild(el);
     }
   }
-  el.style.opacity = '1';
+  el.classList.remove('is-faded');
   return el;
 }
 
-function setBarcodeStatus(text, color, autoFade) {
+function setBarcodeStatus(text, autoFade) {
   const el = getBarcodeStatusEl();
   el.textContent = text;
-  el.style.color = color || 'var(--text-muted)';
   if (autoFade) {
-    setTimeout(() => { el.style.opacity = '0'; }, 2500);
+    setTimeout(() => { el.classList.add('is-faded'); }, 2500);
   }
 }
 
 async function fetchProductInfo(barcode) {
   const requestToken = ++autofillRequestToken;
-  setBarcodeStatus('Buscando información del producto...', 'var(--text-muted)', false);
+  setBarcodeStatus('Buscando información del producto...', false);
 
   try {
-    const res = await fetch(`/api/products/info/${encodeURIComponent(barcode)}`, {
+    const res = await productsHttp.raw(`/api/products/info/${encodeURIComponent(barcode)}`, {
       credentials: 'same-origin'
     });
 
     if (requestToken !== autofillRequestToken) return;
 
     if (res.status === 404) {
-      setBarcodeStatus('No se encontró información externa para este código.', 'var(--text-muted)', true);
+      setBarcodeStatus('No se encontró información externa para este código.', true);
       return;
     }
 
     if (!res.ok) {
-      setBarcodeStatus('', null, false);
+      setBarcodeStatus('', false);
       return;
     }
 
     const data = await res.json();
-    setBarcodeStatus('', null, false);
+    setBarcodeStatus('', false);
 
     if (!data.name && !data.description) return;
 
@@ -320,7 +316,7 @@ async function fetchProductInfo(barcode) {
   } catch (error) {
     if (requestToken !== autofillRequestToken) return;
     console.error('Error consultando información del producto:', error);
-    setBarcodeStatus('', null, false);
+    setBarcodeStatus('', false);
   }
 }
 
@@ -339,18 +335,11 @@ function showAutofillConfirmModal(data) {
   const extraInfo = [data.brands, data.categories].filter(Boolean).join(' · ');
   const someFieldsSkipped = (!!data.name && !canFillName) || (!!data.description && !canFillDescription);
 
-  const modalEl = document.createElement('div');
-  modalEl.id = 'autofillModal';
-  modalEl.dataset.featureId = 'product-autofill';
-  modalEl.dataset.featureText = 'Caracteristica de autocompletado';
-  modalEl.setAttribute('data-feature-glow', '');
-  modalEl.style.cssText = 'position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,0.5); display:flex; align-items:center; justify-content:center; z-index:1001; animation:fadeIn .2s ease; padding: 1rem;';
-
-  const dialog = document.createElement('div');
-  dialog.style.cssText = 'background:var(--card); border-radius:12px; box-shadow:var(--shadow-lg); width:100%; max-width:440px; animation:slideDown .3s ease; border:1px solid var(--border);';
+  const content = document.createElement('div');
+  content.className = 'pc-autofill';
 
   const header = document.createElement('div');
-  header.style.cssText = 'display:flex; align-items:center; gap:1rem; padding:1.5rem; background:color-mix(in srgb, var(--brand) 10%, transparent); border-bottom:2px solid color-mix(in srgb, var(--brand) 30%, transparent); border-radius:12px 12px 0 0;';
+  header.className = 'pc-autofill__header';
 
   if (data.image_url) {
     const image = document.createElement('img');
@@ -358,14 +347,14 @@ function showAutofillConfirmModal(data) {
     image.alt = '';
     image.width = 48;
     image.height = 48;
-    image.style.cssText = 'border-radius:8px; object-fit:cover; flex-shrink:0; border:1px solid var(--border);';
+    image.className = 'pc-autofill__image';
     image.addEventListener('error', () => {
-      image.style.display = 'none';
+      image.hidden = true;
     });
     header.appendChild(image);
   } else {
     const placeholder = document.createElement('div');
-    placeholder.style.cssText = 'width:48px; height:48px; border-radius:50%; flex-shrink:0; background:color-mix(in srgb, var(--brand) 12%, transparent); border:2px solid var(--brand); display:flex; align-items:center; justify-content:center; color:var(--brand);';
+    placeholder.className = 'pc-autofill__placeholder';
     const svgNs = 'http://www.w3.org/2000/svg';
     const icon = document.createElementNS(svgNs, 'svg');
     icon.setAttribute('width', '22');
@@ -393,27 +382,19 @@ function showAutofillConfirmModal(data) {
   }
 
   const titleWrap = document.createElement('div');
-  titleWrap.style.cssText = 'flex:1; min-width:0;';
-  const title = document.createElement('h3');
-  title.style.cssText = 'margin:0; font-size:1rem; font-weight:700; color:var(--text);';
-  title.textContent = 'Información encontrada';
+  titleWrap.className = 'pc-autofill__title-wrap';
   const subtitle = document.createElement('p');
-  subtitle.style.cssText = 'margin:0.2rem 0 0; font-size:0.8rem; color:var(--text-muted);';
+  subtitle.className = 'pc-autofill__subtitle';
   subtitle.textContent = 'vía OpenFoodFacts';
-  titleWrap.appendChild(title);
   titleWrap.appendChild(subtitle);
   header.appendChild(titleWrap);
 
-  const body = document.createElement('div');
-  body.style.cssText = 'padding:1.5rem; color:var(--text); font-size:.9rem; line-height:1.5;';
-
   const prompt = document.createElement('p');
-  prompt.style.cssText = 'margin:0 0 0.75rem;';
+  prompt.className = 'pc-autofill__prompt';
   prompt.textContent = 'Encontramos datos para este código de barras. ¿Querés completar el formulario con esta información?';
-  body.appendChild(prompt);
 
   const summary = document.createElement('div');
-  summary.style.cssText = 'background:var(--panel-2); border-radius:8px; padding:0.75rem 1rem; font-size:0.85rem;';
+  summary.className = 'pc-autofill__summary';
 
   if (data.name) {
     const line = document.createElement('div');
@@ -426,7 +407,7 @@ function showAutofillConfirmModal(data) {
 
   if (data.description) {
     const line = document.createElement('div');
-    line.style.marginTop = '0.35rem';
+    line.className = 'pc-autofill__line';
     const strong = document.createElement('strong');
     strong.textContent = 'Descripción:';
     line.appendChild(strong);
@@ -436,58 +417,42 @@ function showAutofillConfirmModal(data) {
 
   if (extraInfo) {
     const line = document.createElement('div');
-    line.style.cssText = 'margin-top:0.35rem; color:var(--text-muted);';
+    line.className = 'pc-autofill__line pc-autofill__line--muted';
     line.textContent = extraInfo;
     summary.appendChild(line);
   }
 
-  body.appendChild(summary);
+  content.append(header, prompt, summary);
 
   if (someFieldsSkipped) {
     const note = document.createElement('p');
-    note.style.cssText = 'margin:0.75rem 0 0; font-size:0.8rem; color:var(--text-muted);';
+    note.className = 'pc-autofill__note';
     note.textContent = 'Solo se completarán los campos que todavía estén vacíos.';
-    body.appendChild(note);
+    content.appendChild(note);
   }
 
-  const footer = document.createElement('div');
-  footer.style.cssText = 'display:flex; gap:.75rem; padding:1rem 1.5rem; border-top:1px solid var(--border); background:var(--panel); border-radius:0 0 12px 12px;';
-
-  const rejectBtn = document.createElement('button');
-  rejectBtn.type = 'button';
-  rejectBtn.id = 'autofillRejectBtn';
-  rejectBtn.style.cssText = 'flex:1; padding:.65rem; border:1px solid var(--border); background:transparent; border-radius:8px; cursor:pointer; font-weight:600; font-size:.9rem; color:var(--text);';
-  rejectBtn.textContent = 'No, gracias';
-
-  const acceptBtn = document.createElement('button');
-  acceptBtn.type = 'button';
-  acceptBtn.id = 'autofillAcceptBtn';
-  acceptBtn.style.cssText = 'flex:1; padding:.65rem; border:none; background:var(--brand); border-radius:8px; cursor:pointer; font-weight:600; font-size:.9rem; color:#fff;';
-  acceptBtn.textContent = 'Completar campos';
-
-  footer.appendChild(rejectBtn);
-  footer.appendChild(acceptBtn);
-
-  dialog.appendChild(header);
-  dialog.appendChild(body);
-  dialog.appendChild(footer);
-  modalEl.appendChild(dialog);
-  document.body.appendChild(modalEl);
-
-  function closeAutofillModal() {
-    modalEl.remove();
-  }
-
-  modalEl.addEventListener('click', (e) => {
-    if (e.target.id === 'autofillModal') closeAutofillModal();
+  const modalController = productsModal({
+    id: 'autofillModal',
+    title: 'Información encontrada',
+    content: content,
+    actions: [
+      {
+        id: 'autofillRejectBtn',
+        label: 'No, gracias',
+        variant: 'ghost'
+      },
+      {
+        id: 'autofillAcceptBtn',
+        label: 'Completar campos',
+        variant: 'primary',
+        onClick: () => applyAutofill(data, { canFillName, canFillDescription })
+      }
+    ]
   });
-
-  rejectBtn.addEventListener('click', closeAutofillModal);
-
-  acceptBtn.addEventListener('click', () => {
-    applyAutofill(data, { canFillName, canFillDescription });
-    closeAutofillModal();
-  });
+  const modalEl = modalController.element;
+  modalEl.dataset.featureId = 'product-autofill';
+  modalEl.dataset.featureText = 'Caracteristica de autocompletado';
+  modalEl.setAttribute('data-feature-glow', '');
 }
 
 function applyAutofill(data, flags) {
@@ -505,8 +470,8 @@ function applyAutofill(data, flags) {
     filledCount++;
   }
 
-    if (filledCount > 0 && typeof NotificationManager !== 'undefined') {
-    NotificationManager.success('Formulario completado con la información encontrada.');
+  if (filledCount > 0) {
+    productsToast.success('Formulario completado con la información encontrada.');
   }
 }
 

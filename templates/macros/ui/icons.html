@@ -1,0 +1,157 @@
+{# Iconos SVG reutilizables. #}
+{% import "macros/ui/_helpers.html" as ui_helpers %}
+
+{% macro icon(name, size='24', variant='primary', class_name='', style_vars={}) %}
+  {%- set ui_variant = ui_helpers.ui_variant(variant)|trim -%}
+  {%- set size_raw = size|default('24', true)|string|lower|trim -%}
+  {%- if size_raw in ['sm', 'md', 'lg'] -%}
+    {%- set size_class = size_raw -%}
+    {%- if size_raw == 'sm' -%}{% set px = 16 %}{%- elif size_raw == 'md' -%}{% set px = 20 %}{%- else -%}{% set px = 24 %}{%- endif -%}
+  {%- else -%}
+    {%- set px = size_raw|int(24) -%}
+    {%- if px <= 0 -%}{% set px = 24 %}{%- endif -%}
+    {%- if px <= 16 -%}{% set size_class = 'sm' %}{%- elif px <= 20 -%}{% set size_class = 'md' %}{%- else -%}{% set size_class = 'lg' %}{%- endif -%}
+  {%- endif -%}
+  {%- set classes = 'ui-icon ui-icon--' ~ ui_variant ~ ' ui-icon--' ~ size_class -%}
+  {%- if class_name -%}{% set classes = classes ~ ' ' ~ class_name %}{%- endif -%}
+  {%- if name == 'cart' %}
+    <svg class="{{ classes }}" width="{{ px }}" height="{{ px }}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"{{ ui_helpers.style_attr(style_vars) }}>
+      <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"></path>
+    </svg>
+  {%- elif name == 'plus' %}
+    <svg class="{{ classes }}" width="{{ px }}" height="{{ px }}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"{{ ui_helpers.style_attr(style_vars) }}>
+      <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"></path>
+    </svg>
+  {%- elif name == 'file' %}
+    <svg class="{{ classes }}" width="{{ px }}" height="{{ px }}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"{{ ui_helpers.style_attr(style_vars) }}>
+      <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+    </svg>
+  {%- elif name == 'settings' %}
+    <svg class="{{ classes }}" width="{{ px }}" height="{{ px }}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"{{ ui_helpers.style_attr(style_vars) }}>
+      <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path>
+      <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+    </svg>
+  {%- elif name == 'download' %}
+    <svg class="{{ classes }}" width="{{ px }}" height="{{ px }}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"{{ ui_helpers.style_attr(style_vars) }}>
+      <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
+    </svg>
+  {%- elif name == 'search' %}
+    <svg class="{{ classes }}" width="{{ px }}" height="{{ px }}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"{{ ui_helpers.style_attr(style_vars) }}>
+      <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+    </svg>
+  {%- elif name == 'chart' %}
+    <svg class="{{ classes }}" width="{{ px }}" height="{{ px }}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"{{ ui_helpers.style_attr(style_vars) }}>
+      <path stroke-linecap="round" stroke-linejoin="round" d="M3 3v18h18"></path>
+      <path stroke-linecap="round" stroke-linejoin="round" d="M7 17v-5"></path>
+      <path stroke-linecap="round" stroke-linejoin="round" d="M12 17v-8"></path>
+      <path stroke-linecap="round" stroke-linejoin="round" d="M17 17v-6"></path>
+    </svg>
+  {%- elif name == 'dashboard' %}
+    <svg class="{{ classes }}" width="{{ px }}" height="{{ px }}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"{{ ui_helpers.style_attr(style_vars) }}>
+      <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+      <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+      <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+      <rect x="14" y="14" width="7" height="7" rx="1"></rect>
+    </svg>
+  {%- elif name == 'inventory' %}
+    <svg class="{{ classes }}" width="{{ px }}" height="{{ px }}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"{{ ui_helpers.style_attr(style_vars) }}>
+      <path d="M12 2l10 5v10l-10 5-10-5V7z"></path>
+      <path d="M2 7l10 5 10-5"></path>
+      <path d="M12 12v10"></path>
+    </svg>
+  {%- elif name == 'sales' %}
+    <svg class="{{ classes }}" width="{{ px }}" height="{{ px }}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"{{ ui_helpers.style_attr(style_vars) }}>
+      <path d="M5 20v-6"></path>
+      <path d="M12 20V9"></path>
+      <path d="M19 20V3"></path>
+    </svg>
+  {%- elif name == 'users' %}
+    <svg class="{{ classes }}" width="{{ px }}" height="{{ px }}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"{{ ui_helpers.style_attr(style_vars) }}>
+      <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+      <circle cx="9" cy="7" r="4"></circle>
+      <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
+      <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+    </svg>
+  {%- elif name == 'history' %}
+    <svg class="{{ classes }}" width="{{ px }}" height="{{ px }}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"{{ ui_helpers.style_attr(style_vars) }}>
+      <path d="M3 4v6h6"></path>
+      <path d="M3.51 15a9 9 0 1 0 2.13-9.36L3 10"></path>
+      <path d="M12 7v5l4 2"></path>
+    </svg>
+  {%- elif name == 'upload' or name == 'import' %}
+    <svg class="{{ classes }}" width="{{ px }}" height="{{ px }}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"{{ ui_helpers.style_attr(style_vars) }}>
+      <path d="M12 16V2"></path>
+      <path d="M6 8l6-6 6 6"></path>
+      <path d="M3 16v5h18v-5"></path>
+    </svg>
+  {%- elif name == 'export' %}
+    <svg class="{{ classes }}" width="{{ px }}" height="{{ px }}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"{{ ui_helpers.style_attr(style_vars) }}>
+      <path d="M12 2v14"></path>
+      <path d="M6 10l6 6 6-6"></path>
+      <path d="M3 16v5h18v-5"></path>
+    </svg>
+  {%- elif name == 'barcode' %}
+    <svg class="{{ classes }}" width="{{ px }}" height="{{ px }}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"{{ ui_helpers.style_attr(style_vars) }}>
+      <path d="M2 4v16"></path>
+      <path d="M6 4v16"></path>
+      <path d="M9 4v16"></path>
+      <path d="M14 4v16"></path>
+      <path d="M17 4v16"></path>
+      <path d="M22 4v16"></path>
+    </svg>
+  {%- elif name == 'scan' %}
+    <svg class="{{ classes }}" width="{{ px }}" height="{{ px }}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"{{ ui_helpers.style_attr(style_vars) }}>
+      <path d="M3 9V3h6"></path>
+      <path d="M15 3h6v6"></path>
+      <path d="M21 15v6h-6"></path>
+      <path d="M9 21H3v-6"></path>
+      <path d="M5 12h14"></path>
+    </svg>
+  {%- elif name == 'credit' %}
+    <svg class="{{ classes }}" width="{{ px }}" height="{{ px }}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"{{ ui_helpers.style_attr(style_vars) }}>
+      <circle cx="8" cy="8" r="5"></circle>
+      <path d="M18.09 10.37A6 6 0 1 1 10.34 18"></path>
+      <path d="M7 6h1v4"></path>
+      <path d="M16.71 13.88l.7.71-2.82 2.82"></path>
+    </svg>
+  {%- elif name == 'help' %}
+    <svg class="{{ classes }}" width="{{ px }}" height="{{ px }}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"{{ ui_helpers.style_attr(style_vars) }}>
+      <circle cx="12" cy="12" r="10"></circle>
+      <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+      <path d="M12 17h.01"></path>
+    </svg>
+  {%- elif name == 'user' %}
+    <svg class="{{ classes }}" width="{{ px }}" height="{{ px }}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"{{ ui_helpers.style_attr(style_vars) }}>
+      <path d="M20 21a8 8 0 0 0-16 0"></path>
+      <circle cx="12" cy="8" r="5"></circle>
+    </svg>
+  {%- elif name == 'logout' %}
+    <svg class="{{ classes }}" width="{{ px }}" height="{{ px }}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"{{ ui_helpers.style_attr(style_vars) }}>
+      <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+      <path d="M16 17l5-5-5-5"></path>
+      <path d="M21 12H9"></path>
+    </svg>
+  {%- elif name == 'changelog' %}
+    <svg class="{{ classes }}" width="{{ px }}" height="{{ px }}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"{{ ui_helpers.style_attr(style_vars) }}>
+      <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"></path>
+      <path d="M19 16l.7 1.8L21.5 18.5l-1.8.7L19 21l-.7-1.8-1.8-.7 1.8-.7z"></path>
+    </svg>
+  {%- elif name == 'warning' %}
+    <svg class="{{ classes }}" width="{{ px }}" height="{{ px }}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"{{ ui_helpers.style_attr(style_vars) }}>
+      <path d="M12 2L1 21h22z"></path>
+      <path d="M12 9v5"></path>
+      <path d="M12 17h.01"></path>
+    </svg>
+  {%- elif name == 'chevron-right' %}
+    <svg class="{{ classes }}" width="{{ px }}" height="{{ px }}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"{{ ui_helpers.style_attr(style_vars) }}>
+      <path d="M9 18l6-6-6-6"></path>
+    </svg>
+  {%- elif name == 'bell' %}
+    <svg class="{{ classes }}" width="{{ px }}" height="{{ px }}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"{{ ui_helpers.style_attr(style_vars) }}>
+      <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+      <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+    </svg>
+  {%- elif name == 'close' %}
+    <span class="{{ classes }} ui-icon--close"{{ ui_helpers.style_attr(style_vars) }}>✕</span>
+  {%- endif %}
+{% endmacro %}

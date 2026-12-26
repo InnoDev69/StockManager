@@ -124,3 +124,44 @@ class InventoryRepository:
         )
         if cur.rowcount == 0:
             raise ValueError("No se pudo actualizar el stock del producto")
+
+    def find_inventory_forecast_rows(self, cur, start_date, end_date):
+        """Productos activos con control de stock y unidades vendidas del período."""
+        cur.execute(
+            """
+            SELECT
+                i.id,
+                i.name,
+                i.barrs_code,
+                i.quantity,
+                i.min_quantity,
+                i.sale_unit,
+                COALESCE(
+                    SUM(
+                        CASE
+                            WHEN DATE(s.date) BETWEEN ? AND ?
+                            THEN d.quantity
+                            ELSE 0
+                        END
+                    ),
+                    0
+                ) AS units_sold
+            FROM items i
+            LEFT JOIN details d
+                ON d.item_id = i.id
+            LEFT JOIN sells s
+                ON s.id = d.sell_id
+            WHERE i.status = 1
+              AND i.track_stock = 1
+            GROUP BY
+                i.id,
+                i.name,
+                i.barrs_code,
+                i.quantity,
+                i.min_quantity,
+                i.sale_unit
+            ORDER BY i.quantity ASC, i.name ASC
+            """,
+            (start_date, end_date),
+        )
+        return cur.fetchall()

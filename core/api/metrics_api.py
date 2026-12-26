@@ -1,7 +1,9 @@
 from flask import Blueprint, jsonify, request
 from datetime import datetime, timedelta
 from core.bd.bdInstance import db
-from core.api.auth_utils import require_auth
+from core.api.auth_utils import require_auth, require_permission
+from miscellaneous import PERMS
+from core.services.factory import build_inventory_service
 
 metrics_api = Blueprint("metrics_api", __name__)
 
@@ -47,91 +49,6 @@ def generate_sales_heatmap(weekday_sales, hourly_sales):
     return heatmap
 
 
-def get_inventory_forecast(start_date, end_date):
-    """
-    Calcula la salud del inventario: rotación, días restantes, stock crítico.
-    Retorna top productos en riesgo de agotarse + sus métricas.
-    """
-    with db.transaction() as cur:
-        cur.execute("""
-            SELECT
-            i.id,
-            i.name,
-            i.barrs_code,
-            i.quantity,
-            i.min_quantity,
-            COALESCE(
-                SUM(
-                    CASE
-                        WHEN DATE(s.date) BETWEEN ? AND ?
-                        THEN d.quantity
-                        ELSE 0
-                    END
-                ),
-                0
-            ) AS units_sold
-        FROM items i
-        LEFT JOIN details d
-            ON d.item_id = i.id
-        LEFT JOIN sells s
-            ON s.id = d.sell_id
-        WHERE i.status = 1
-            AND i.track_stock = 1
-        GROUP BY
-            i.id,
-            i.name,
-            i.barrs_code,
-            i.quantity,
-            i.min_quantity
-        ORDER BY i.quantity ASC;
-        """, (start_date, end_date))
-        
-        items = cur.fetchall()
-        period_days = (datetime.strptime(end_date, '%Y-%m-%d') - 
-                      datetime.strptime(start_date, '%Y-%m-%d')).days + 1
-        
-        forecast = []
-        for (item_id, name, sku, stock, min_qty, units_sold) in items:
-            
-            daily_avg = units_sold / period_days if units_sold else 0
-
-            days_left = (
-                int(stock / daily_avg)
-                if daily_avg
-                else None
-            )
-
-            rotation = (
-                round(units_sold / stock, 2)
-                if stock
-                else 0
-            )
-
-            if days_left is None:
-                status = "normal"
-            elif days_left <= 3:
-                status = "danger"
-            elif days_left <= 7:
-                status = "warning"
-            else:
-                status = "normal"
-
-            forecast.append({
-                "id": item_id,
-                "name": name,
-                "sku": sku or "Sin SKU",
-                "currentStock": stock,
-                "minStock": min_qty,
-                "unitsSold": units_sold,
-                "dailyAverage": round(daily_avg, 2),
-                "daysRemaining": days_left,
-                "rotation": rotation,
-                "status": status,
-            })
-        
-        return sorted([f for f in forecast if f["daysRemaining"] is not None], 
-                     key=lambda x: x["daysRemaining"] or float('inf'))[:20]
-
 @metrics_api.route("/stats", methods=["GET"])
 @require_auth
 def get_stats():
@@ -157,28 +74,56 @@ def get_stats():
     """
     
     with db.transaction() as cur:
-        total_products = cur.execute("SELECT COUNT(*) FROM items").fetchone()[0]
-        
-        low_stock = cur.execute(
-            "SELECT COUNT(*) FROM items WHERE quantity <= min_quantity AND quantity > 0"
+        total_products = cur.execute(
+            "SELECT COUNT(*) FROM items WHERE status = 1"
         ).fetchone()[0]
-        
+
+        # Stock bajo: solo activos, con control de stock y cantidad > 0.
+        # Los agotados (quantity = 0) se cuentan aparte.
+        low_stock = cur.execute(
+            """
+            SELECT COUNT(*)
+            FROM items
+            WHERE status = 1
+              AND track_stock = 1
+              AND quantity > 0
+              AND quantity <= min_quantity
+            """
+        ).fetchone()[0]
+
         sales_today = cur.execute(
             "SELECT COUNT(*) FROM sells WHERE DATE(date) = DATE('now')"
         ).fetchone()[0]
-        
+
         low_stock_items = cur.execute(
-            "SELECT id, name, barrs_code, quantity, sale_unit FROM items WHERE quantity <= min_quantity ORDER BY quantity ASC LIMIT 10"
+            """
+            SELECT id, name, barrs_code, quantity, sale_unit
+            FROM items
+            WHERE status = 1
+              AND track_stock = 1
+              AND quantity > 0
+              AND quantity <= min_quantity
+            ORDER BY quantity ASC, name ASC
+            LIMIT 10
+            """
         ).fetchall()
 
-        expire_soon_items = cur.execute(
-            "SELECT expiration_date FROM items WHERE expiration_date IS NOT NULL AND DATE(expiration_date) <= DATE('now', '+7 days') ORDER BY expiration_date ASC LIMIT 10"
-        ).fetchall()
+        # Expiran pronto: hoy hasta +7 días, sin incluir productos ya vencidos.
+        expire_soon = cur.execute(
+            """
+            SELECT COUNT(*)
+            FROM items
+            WHERE status = 1
+              AND expiration_date IS NOT NULL
+              AND TRIM(expiration_date) <> ''
+              AND DATE(expiration_date) BETWEEN DATE('now') AND DATE('now', '+7 days')
+            """
+        ).fetchone()[0]
 
         total_inventory_value = cur.execute(
             "SELECT COALESCE(SUM(quantity * price), 0) FROM items WHERE status = 1"
         ).fetchone()[0]
-    
+
     low_stock_list = [
         {
             "id": row[0],
@@ -189,18 +134,19 @@ def get_stats():
         }
         for row in low_stock_items
     ]
-    
+
     return jsonify({
         "products": total_products,
         "low_stock": low_stock,
         "sales_today": sales_today,
         "low_stock_list": low_stock_list,
-        "expire_soon": len(expire_soon_items),
+        "expire_soon": expire_soon,
         "total_inventory_value": round(total_inventory_value, 2)
     }), 200
     
 @metrics_api.route('/metrics', methods=['GET'])
 @require_auth
+@require_permission(PERMS.METRICS_VIEW)
 def get_metrics():
     """
     Obtiene métricas del negocio para el dashboard de analytics.
@@ -348,7 +294,7 @@ def get_metrics():
     heatmap = generate_sales_heatmap(sales_by_weekday, sales_by_hour)
     
     # Forecast de inventario
-    inventory_forecast = get_inventory_forecast(start_date, end_date)
+    inventory_forecast = build_inventory_service().get_inventory_forecast(start_date, end_date)
     
     # Stock crítico en los próximos N días
     critical_stocks = [item for item in inventory_forecast if item["status"] == "danger"]

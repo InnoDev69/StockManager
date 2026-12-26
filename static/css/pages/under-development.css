@@ -1,0 +1,103 @@
+/* Página "En desarrollo". */
+@layer pages {
+  .dev-container {
+    display: grid;
+    place-items: center;
+    min-height: 60vh;
+    padding: 2rem 1rem;
+  }
+
+  .dev-card {
+    text-align: center;
+    max-width: 480px;
+    padding: 3rem 2.5rem !important;
+  }
+
+  .dev-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 120px;
+    height: 120px;
+    border-radius: 50%;
+    background: linear-gradient(135deg,
+      color-mix(in srgb, var(--brand) 15%, transparent),
+      color-mix(in srgb, var(--warning) 10%, transparent)
+    );
+    color: var(--brand);
+    margin-bottom: 1.5rem;
+    animation: pulse 2s ease-in-out infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.05); opacity: 0.85; }
+  }
+
+  .dev-title {
+    font-size: 1.75rem !important;
+    font-weight: 700;
+    margin: 0 0 1rem !important;
+    color: var(--text);
+  }
+
+  .dev-description {
+    font-size: 1rem;
+    line-height: 1.6;
+    margin: 0 0 2rem !important;
+  }
+
+  .dev-progress {
+    margin-bottom: 2rem;
+  }
+
+  .progress-bar {
+    height: 6px;
+    background: var(--panel-2);
+    border-radius: 999px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+  }
+
+  .progress-fill {
+    height: 100%;
+    width: 65%;
+    background: linear-gradient(90deg, var(--brand), var(--brand-2));
+    border-radius: 999px;
+    animation: progressPulse 2s ease-in-out infinite;
+  }
+
+  @keyframes progressPulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.7; }
+  }
+
+  .progress-text {
+    display: block;
+    font-size: 0.85rem;
+    margin-top: 0.75rem;
+  }
+
+  .dev-actions {
+    display: flex;
+    justify-content: center;
+    gap: 1rem;
+  }
+
+  @media (max-width: 480px) {
+    .dev-card {
+      padding: 2rem 1.5rem !important;
+    }
+    .dev-title {
+      font-size: 1.4rem !important;
+    }
+    .dev-icon {
+      width: 100px;
+      height: 100px;
+    }
+    .dev-icon svg {
+      width: 60px;
+      height: 60px;
+    }
+  }
+}

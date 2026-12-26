@@ -1,0 +1,203 @@
+/* Ajustes del sistema. */
+@layer pages {
+  /* ── Tab nav ────────────────────────────────────────────────── */
+  .s-nav {
+    display: flex;
+    gap: 0.125rem;
+    border-bottom: 2px solid var(--border);
+    margin-bottom: 2rem;
+  }
+  .s-nav__tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.625rem 1.25rem;
+    border: none;
+    background: none;
+    cursor: pointer;
+    font-size: 0.9rem !important;
+    font-weight: 500 !important;
+    color: var(--text-muted);
+    border-bottom: 2px solid transparent;
+    margin-bottom: -2px;
+    border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+    transition: color 0.15s, background 0.15s, border-color 0.15s;
+  }
+  .s-nav__tab:hover { color: var(--text); background: color-mix(in srgb, var(--brand) 6%, transparent); }
+  .s-nav__tab.active { color: var(--brand); border-bottom-color: var(--brand); }
+  .s-nav__tab svg { opacity: 0.75; }
+  .s-nav__tab.active svg { opacity: 1; }
+
+  /* ── Tab panels ─────────────────────────────────────────────── */
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; animation: fadeIn 0.18s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+  /* ── Config cards ───────────────────────────────────────────── */
+  .config-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 440px), 1fr));
+    gap: 1.25rem;
+  }
+  .config-card__header {
+    padding: 1rem 1.25rem;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+  }
+  .config-card__title { margin: 0 !important; font-size: 0.9375rem !important; font-weight: 600 !important; }
+  .config-card__icon {
+    width: 28px; height: 28px;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: var(--radius-sm);
+    background: color-mix(in srgb, var(--brand) 14%, transparent);
+    color: var(--brand);
+    flex-shrink: 0;
+  }
+  .config-card__body { padding: 1.125rem 1.25rem; display: grid; gap: 0.875rem; }
+
+  /* ── Config fields ──────────────────────────────────────────── */
+  .config-field__label {
+    display: block;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--text-muted);
+    margin-bottom: 0.375rem;
+    text-transform: capitalize;
+  }
+  .config-field__row { display: flex; gap: 0.5rem; align-items: center; }
+  .config-field__row input { flex: 1; }
+  .config-field__toggle-row { display: flex; align-items: center; justify-content: space-between; }
+  .config-field__toggle-label { font-size: 0.875rem; font-weight: 500; }
+
+  /* ── Toggle switch ──────────────────────────────────────────── */
+  .toggle { position: relative; display: inline-block; width: 42px; height: 23px; flex-shrink: 0; }
+  .toggle input { opacity: 0 !important; width: 0 !important; height: 0 !important; }
+  .toggle__rail {
+    position: absolute; cursor: pointer; inset: 0;
+    background: var(--border);
+    border-radius: 23px;
+    transition: background 0.2s;
+  }
+  .toggle__rail::before {
+    content: '';
+    position: absolute;
+    height: 17px; width: 17px;
+    left: 3px; bottom: 3px;
+    background: #fff;
+    border-radius: 50%;
+    transition: transform 0.2s;
+    box-shadow: 0 1px 3px rgba(0,0,0,.25);
+  }
+  .toggle input:checked + .toggle__rail { background: var(--brand); }
+  .toggle input:checked + .toggle__rail::before { transform: translateX(19px); }
+  .toggle input:focus-visible + .toggle__rail { outline: 2px solid var(--brand); outline-offset: 2px; }
+
+  /* ── Save button ────────────────────────────────────────────── */
+  .btn-xs {
+    padding: 0.3rem 0.75rem !important;
+    font-size: 0.8rem !important;
+    border-radius: var(--radius-sm) !important;
+  }
+
+  /* ── Loading skeleton ───────────────────────────────────────── */
+  .config-loading {
+    display: flex; align-items: center; gap: 0.75rem;
+    padding: 3rem 1.5rem; color: var(--text-muted);
+    justify-content: center;
+  }
+  .spinner {
+    width: 20px; height: 20px;
+    border: 2px solid var(--border);
+    border-top-color: var(--brand);
+    border-radius: 50%;
+    animation: spin .65s linear infinite;
+    flex-shrink: 0;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── Saved badge ────────────────────────────────────────────── */
+  .saved-badge {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--success);
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+  .saved-badge.visible { opacity: 1; }
+
+  /* ── User forms cap width ───────────────────────────────────── */
+  .user-card { max-width: 500px; }
+  .user-card__header {
+    padding: 1.125rem 1.375rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .user-card__title {
+    margin: 0 !important;
+    font-size: 1.0625rem !important;
+    font-weight: 700 !important;
+  }
+  .user-card__subtitle {
+    margin: 0.25rem 0 0 !important;
+    font-size: 0.875rem;
+  }
+  .user-card__form {
+    padding: 1.375rem;
+    display: grid;
+    gap: 1.125rem;
+  }
+  .user-card__actions {
+    display: flex;
+    align-items: center;
+    gap: 0.875rem;
+  }
+  .pass-match-msg {
+    display: block;
+    font-size: 0.8125rem !important;
+    font-weight: 500;
+    margin-top: 0.2rem;
+  }
+  .pass-match-msg[hidden] { display: none !important; }
+  .pass-match-msg.is-match { color: var(--success, #38a169) !important; }
+  .pass-match-msg.is-mismatch { color: var(--danger, #e53e3e) !important; }
+  .settings-footer {
+    margin-top: 2.5rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--border);
+    display: flex;
+    gap: 0.875rem;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  /* ── Licencia y actualizaciones ─────────────────────────────── */
+  .license-card { margin-bottom: 1.25rem; }
+  .updates-notes {
+    white-space: pre-wrap;
+    max-height: 12rem;
+    overflow: auto;
+  }
+
+  /* ── Estados dinámicos de configuración ─────────────────────── */
+  .config-error {
+    padding: 2rem 1.5rem !important;
+    text-align: center;
+    color: var(--danger, #e53e3e) !important;
+  }
+  .config-error__icon {
+    margin: 0 auto 0.75rem;
+    display: block;
+    opacity: .7;
+  }
+  .config-error__message {
+    font-size: 0.85rem;
+    margin: 0.5rem 0 1rem !important;
+    color: var(--text-muted);
+  }
+  .config-empty {
+    padding: 2.5rem !important;
+    text-align: center;
+    color: var(--text-muted) !important;
+  }
+}

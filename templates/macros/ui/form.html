@@ -1,0 +1,67 @@
+{# Campos, grupos y acciones de formulario. #}
+{% import "macros/ui/_helpers.html" as ui_helpers %}
+
+{% macro form_field(label, name, type='text', value='', required=false, placeholder='', maxlength='', min='', max='', options=[], size='md', variant='primary', class_name='', style_vars={}) %}
+  {%- set ui_variant = ui_helpers.ui_variant(variant)|trim -%}
+  {%- set ui_size = ui_helpers.ui_size(size)|trim -%}
+  {%- set field_classes = 'field ui-field ui-field--' ~ ui_variant ~ ' ui-field--' ~ ui_size -%}
+  {%- if class_name -%}{% set field_classes = field_classes ~ ' ' ~ class_name %}{%- endif -%}
+  <label class="{{ field_classes }}"{{ ui_helpers.style_attr(style_vars) }}>
+    <span class="label ui-label">{{ label }}</span>
+    {%- if type == 'textarea' %}
+      <textarea class="ui-textarea ui-textarea--{{ ui_variant }} ui-textarea--{{ ui_size }}" name="{{ name }}" placeholder="{{ placeholder }}"{% if required %} required{% endif %}{% if maxlength %} maxlength="{{ maxlength }}"{% endif %}></textarea>
+    {%- elif type == 'select' %}
+      <select class="ui-select ui-select--{{ ui_variant }} ui-select--{{ ui_size }}" name="{{ name }}"{% if required %} required{% endif %}>
+        <option value="">Seleccionar...</option>
+        {%- for option in options %}
+          <option value="{{ option.value }}">{{ option.label }}</option>
+        {%- endfor %}
+      </select>
+    {%- else %}
+      <input class="ui-input ui-input--{{ ui_variant }} ui-input--{{ ui_size }}" type="{{ type }}" name="{{ name }}" placeholder="{{ placeholder }}" value="{{ value }}"{% if required %} required{% endif %}{% if maxlength %} maxlength="{{ maxlength }}"{% endif %}{% if min %} min="{{ min }}"{% endif %}{% if max %} max="{{ max }}"{% endif %} />
+    {%- endif %}
+  </label>
+{% endmacro %}
+
+{% macro form_group(label, name, type='text', value='', help_text='', error='', required=false, placeholder='', size='md', variant='primary', class_name='', style_vars={}) %}
+  {%- set ui_variant = ui_helpers.ui_variant(variant)|trim -%}
+  {%- set ui_size = ui_helpers.ui_size(size)|trim -%}
+  {%- set field_classes = 'field ui-field ui-field--' ~ ui_variant ~ ' ui-field--' ~ ui_size -%}
+  {%- if error -%}{% set field_classes = field_classes ~ ' field--error ui-field--danger' %}{%- endif -%}
+  {%- if class_name -%}{% set field_classes = field_classes ~ ' ' ~ class_name %}{%- endif -%}
+  {%- set input_variant = 'danger' if error else ui_variant -%}
+  <div class="{{ field_classes }}"{{ ui_helpers.style_attr(style_vars) }}>
+    <label class="label ui-label" for="{{ name }}">{{ label }}{% if required %} <span aria-hidden="true">*</span>{% endif %}</label>
+    <input class="ui-input ui-input--{{ input_variant }} ui-input--{{ ui_size }}" id="{{ name }}" name="{{ name }}" type="{{ type }}" value="{{ value }}" placeholder="{{ placeholder }}"{% if required %} required{% endif %} aria-invalid="{{ 'true' if error else 'false' }}"{% if error %} aria-describedby="{{ name }}-error"{% endif %}>
+    {% if help_text and not error %}<small class="field__help ui-field__help">{{ help_text }}</small>{% endif %}
+    {% if error %}<small id="{{ name }}-error" class="field__error ui-field__error">{{ error }}</small>{% endif %}
+  </div>
+{% endmacro %}
+
+{% macro form_actions(cancel_text='Cancelar', submit_text='Guardar', cancel_id='', size='md', variant='primary', class_name='', style_vars={}) %}
+  {%- set ui_variant = ui_helpers.ui_variant(variant)|trim -%}
+  {%- set ui_size = ui_helpers.ui_size(size)|trim -%}
+  {%- set classes = 'form-actions ui-form-actions ui-form-actions--' ~ ui_variant ~ ' ui-form-actions--' ~ ui_size -%}
+  {%- if class_name -%}{% set classes = classes ~ ' ' ~ class_name %}{%- endif -%}
+  <div class="{{ classes }}"{{ ui_helpers.style_attr(style_vars) }}>
+    {% if cancel_id %}
+      <button type="button" id="{{ cancel_id }}" class="btn btn-ghost ui-button ui-button--ghost ui-button--{{ ui_size }}">{{ cancel_text }}</button>
+    {% endif %}
+    <button type="submit" class="btn btn-{{ variant }} ui-button ui-button--{{ ui_variant }} ui-button--{{ ui_size }}">{{ submit_text }}</button>
+  </div>
+{% endmacro %}
+
+{% macro form_footer(submit='Guardar', secondary='Cancelar', size='md', variant='primary', class_name='', style_vars={}) %}
+  {%- set ui_variant = ui_helpers.ui_variant(variant)|trim -%}
+  {%- set ui_size = ui_helpers.ui_size(size)|trim -%}
+  {%- set classes = 'flex justify-end gap-sm mt-md ui-form-actions ui-form-actions--' ~ ui_variant ~ ' ui-form-actions--' ~ ui_size -%}
+  {%- if class_name -%}{% set classes = classes ~ ' ' ~ class_name %}{%- endif -%}
+  <div class="{{ classes }}"{{ ui_helpers.style_attr(style_vars) }}>
+    {% if secondary %}
+      <button type="button" class="btn btn-ghost ui-button ui-button--ghost ui-button--{{ ui_size }}" data-action="close">{{ secondary }}</button>
+    {% endif %}
+    {% if submit %}
+      <button type="submit" class="btn btn-{{ variant }} ui-button ui-button--{{ ui_variant }} ui-button--{{ ui_size }}">{{ submit }}</button>
+    {% endif %}
+  </div>
+{% endmacro %}

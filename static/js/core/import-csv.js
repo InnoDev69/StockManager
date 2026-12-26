@@ -6,6 +6,9 @@
 (function () {
   'use strict';
 
+  const http = Stockly.core.http;
+  const toast = Stockly.ui.toast;
+
   /* ── Helpers ─────────────────────────────────────── */
   const importForm  = document.getElementById('importForm');
   const confirmForm = document.getElementById('confirmForm');
@@ -93,7 +96,7 @@
   function setLoadingPreview(on) {
     btnPreview.disabled = on;
     btnPreview.innerHTML = on
-      ? '<svg style="animation:spin .8s linear infinite;width:15px;height:15px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg> Procesando…'
+      ? '<svg class="ci-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg> Procesando…'
       : '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg> Previsualizar';
     fileInput.disabled = on;
     delimInp.disabled  = on;
@@ -103,7 +106,7 @@
   function setLoadingImport(on) {
     btnImport.disabled = on;
     btnImport.innerHTML = on
-      ? '<svg style="animation:spin .8s linear infinite;width:15px;height:15px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg> Importando…'
+      ? '<svg class="ci-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg> Importando…'
       : '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg> Importar productos';
   }
 
@@ -222,7 +225,7 @@
     clearNode(importAlerts);
 
     const file = droppedFile || (fileInput.files && fileInput.files[0]);
-    if (!file) { if (typeof NotificationManager !== 'undefined') NotificationManager.error('Selecciona un archivo CSV antes de previsualizar.'); return; }
+    if (!file) { toast.error('Selecciona un archivo CSV antes de previsualizar.'); return; }
 
     let d = (delimInp.value || '').trim();
     if (!d) d = ',';
@@ -237,7 +240,7 @@
       fd.append('has_header', document.getElementById('has_header').checked ? '1' : '0');
       
       const action = importForm.getAttribute('action') || window.location.href;
-      const res = await fetch(action, { method: 'POST', body: fd });
+      const res = await http.raw(action, { method: 'POST', body: fd });
 
       if (!res.ok) {
         const errorText = await res.text();
@@ -275,11 +278,11 @@
       setPreviewVisible(true);
       validateMapping(false);
 
-      if (typeof NotificationManager !== 'undefined') NotificationManager.success('Previsualización lista.');
+      toast.success('Previsualización lista.');
     } catch (err) {
       addInlineAlert(importAlerts, 'Ocurrió un error inesperado al previsualizar. Intenta de nuevo.', 'error');
       console.log('Error en previsualización:', err);
-      if (typeof NotificationManager !== 'undefined') NotificationManager.error('Error al previsualizar el CSV.');
+      toast.error('Error al previsualizar el CSV.');
     } finally {
       setLoadingPreview(false);
     }

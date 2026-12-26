@@ -1,27 +1,26 @@
 {% extends "base.html" %}
 {% block content %}
-<link rel="stylesheet" href="/static/css/modules/calendar-picker.css">
-<script src="/static/js/core/calendar-picker.js"></script>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/products.css') }}">
 
-<div class="card" style="max-width:720px; margin:1rem auto;">
+<div class="card pf-card">
   <h2>Agregar Producto</h2>
   <form id="product-form" novalidate>
     <!-- Alert de validación global -->
-    <div id="form-validation-error" style="display: none; padding: 0.75rem 1rem; border: 1px solid var(--danger); border-radius: 6px; background: rgba(239, 68, 68, 0.1); color: var(--danger); margin-bottom: 1rem; font-size: 0.9rem;"></div>
-    <div id="form-validation-warning" role="status" style="display: none; padding: 0.75rem 1rem; border: 1px solid var(--warning); border-radius: 6px; background: color-mix(in srgb, var(--warning) 12%, transparent); color: var(--warning); margin-bottom: 1rem; font-size: 0.9rem;">El precio es $0.00. Se permite crear el producto con ese precio; revisa que sea intencional.</div>
-    <div id="product-form-success" role="status" style="display: none; padding: 0.75rem 1rem; border: 1px solid var(--success); border-radius: 6px; background: color-mix(in srgb, var(--success) 12%, transparent); color: var(--success); margin-bottom: 1rem; font-size: 0.9rem;">Producto agregado exitosamente.</div>
-    
+    <div id="form-validation-error" class="pf-alert pf-alert--danger" hidden></div>
+    <div id="form-validation-warning" class="pf-alert pf-alert--warning" role="status" hidden>El precio es $0.00. Se permite crear el producto con ese precio; revisa que sea intencional.</div>
+    <div id="product-form-success" class="pf-alert pf-alert--success" role="status" hidden>Producto agregado exitosamente.</div>
+
     <div class="field">
-      <label class="label">Código de barras <span style="color: var(--text-muted); font-weight: 400;">(opcional)</span></label>
-      <div style="display: flex; gap: 8px; align-items: flex-start;">
-        <div style="flex: 1;">
-          <input id="barrs_code" name="barrs_code" placeholder="EAN / UPC / Code128..." 
+      <label class="label">Código de barras <span class="pf-optional">(opcional)</span></label>
+      <div class="pf-barcode-row">
+        <div class="pf-barcode-main">
+          <input id="barrs_code" name="barrs_code" placeholder="EAN / UPC / Code128..."
                 value="{{ form_data.barrs_code or '' }}" maxlength="{{Limits.ITEM_BARCODE_MAX}}" />
-          <small style="color: var(--text-muted); font-size: 0.8rem; display: block; margin-top: 0.25rem;">Si está vacío se generará: PRD######</small>
+          <small class="pf-hint">Si está vacío se generará: PRD######</small>
           <span class="field-error" data-field="Código de barras"></span>
         </div>
-        <button type="button" class="btn btn-ghost" onclick="generateProposedBarcode()" style="margin-top: 0; white-space: nowrap; padding: 0.65rem 0.85rem;">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 4px;">
+        <button type="button" class="btn btn-ghost pf-generate-btn" data-action="generate-proposed-barcode">
+          <svg class="pf-icon-14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>
             <line x1="7" y1="3" x2="7" y2="21"/><line x1="13" y1="3" x2="13" y2="21"/><line x1="19" y1="3" x2="19" y2="21"/>
           </svg>
@@ -30,7 +29,7 @@
       </div>
     </div>
     <div class="field">
-      <label class="label">Nombre <span style="color: var(--danger);">*</span></label>
+      <label class="label">Nombre <span class="pf-required">*</span></label>
       <input name="name" required maxlength="{{Limits.ITEM_NAME_MAX}}"
              value="{{ form_data.name or '' }}" placeholder="Nombre del producto" />
       <span class="field-error" data-field="Nombre"></span>
@@ -42,56 +41,55 @@
       <span class="field-error" data-field="Descripción"></span>
     </div>
     <!-- Tipo de producto: sin control de stock y/o precio libre -->
-    <div class="field" id="product-type-field" style="padding: 0.75rem 1rem; background: var(--panel-2); border: 1px solid var(--border); border-radius: 6px;">
-      <label class="label" style="margin-bottom: 0.5rem;">Tipo de producto</label>
-      <label style="display: flex; gap: 0.6rem; align-items: flex-start; cursor: pointer; margin-bottom: 0.6rem;">
-        <input type="checkbox" id="no_track_stock" name="no_track_stock"  style="width: auto; margin-top: 0.2rem;" />
+    <div class="field pf-type-field" id="product-type-field">
+      <label class="label pf-type-title">Tipo de producto</label>
+      <label class="pf-check-label">
+        <input type="checkbox" id="no_track_stock" name="no_track_stock" class="pf-checkbox" />
         <span><strong>Sin control de stock</strong><br>
-          <small style="color: var(--text-muted);">Servicios o productos que no se cuentan: se pueden vender siempre y no generan alertas de stock.</small></span>
+          <small class="pf-hint">Servicios o productos que no se cuentan: se pueden vender siempre y no generan alertas de stock.</small></span>
       </label>
-      <label style="display: flex; gap: 0.6rem; align-items: flex-start; cursor: pointer;">
-        <input type="checkbox" id="allow_custom_price" name="allow_custom_price"  style="width: auto; margin-top: 0.2rem;" />
+      <label class="pf-check-label pf-check-label--last">
+        <input type="checkbox" id="allow_custom_price" name="allow_custom_price" class="pf-checkbox" />
         <span><strong>Precio libre</strong><br>
-          <small style="color: var(--text-muted);">El precio se escribe en cada venta (por ejemplo, servicio técnico o instalación).</small></span>
+          <small class="pf-hint">El precio se escribe en cada venta (por ejemplo, servicio técnico o instalación).</small></span>
       </label>
     </div>
-    <div id="stock-fields" style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+    <div id="stock-fields" class="pf-stock-grid">
       <div class="field">
-        <label class="label">Stock inicial <span style="color: var(--danger);">*</span></label>
+        <label class="label">Stock inicial <span class="pf-required">*</span></label>
         <input type="number" name="quantity" min="0" max="{{Limits.ITEM_QUANTITY_MAX}}"
                value="{{ form_data.quantity or 0 }}" required placeholder="0" />
         <span class="field-error" data-field="Cantidad"></span>
       </div>
       <div class="field">
-        <label class="label">Stock mínimo <span style="color: var(--danger);">*</span></label>
+        <label class="label">Stock mínimo <span class="pf-required">*</span></label>
         <input type="number" name="min_quantity" min="0" max="{{Limits.ITEM_MIN_QUANTITY_MAX}}"
                value="{{ form_data.min_quantity or 0 }}" required placeholder="0" />
-        <small style="color: var(--text-muted); font-size: 0.8rem; display: block; margin-top: 0.25rem;"> Alerta si baja de este nivel</small>
+        <small class="pf-hint"> Alerta si baja de este nivel</small>
         <span class="field-error" data-field="Cantidad mínima"></span>
       </div>
     </div>
     <div class="field" id="price-field">
-      <label class="label">Precio <span style="color: var(--danger);">*</span></label>
+      <label class="label">Precio <span class="pf-required">*</span></label>
       <input type="number" step="0.01" name="price" min="0" max="{{Limits.ITEM_PRICE_MAX}}"
              value="{{ form_data.price or '0.00' }}" required placeholder="0.00" />
       <span class="field-error" data-field="Precio"></span>
     </div>
     <div class="field">
-      <label class="label">Fecha de expiración <span style="color: var(--text-muted); font-weight: 400;">(opcional)</span></label>
-      <input type="text" name="expiration_date" placeholder="14/05/2027" 
+      <label class="label">Fecha de expiración <span class="pf-optional">(opcional)</span></label>
+      <input type="text" name="expiration_date" placeholder="14/05/2027"
        pattern="\d{2}/\d{2}/\d{4}" maxlength="10"
        data-calendar-min-year="{{ Limits.CALENDAR_YEAR_MIN }}"
        data-calendar-max-year="{{ Limits.CALENDAR_YEAR_MAX }}" />
       <span class="field-error" data-field="Fecha de expiración"></span>
     </div>
     <div class="field">
-      <label class="label">Unidad de venta <span style="color: var(--danger);">*</span></label>
-      <select name="sale_unit" id="sale_unit" required
-              style="width: 100%; padding: 0.65rem 0.75rem; border: 1px solid var(--border); border-radius: 6px; background: var(--panel-2); color: var(--text);">
+      <label class="label">Unidad de venta <span class="pf-required">*</span></label>
+      <select name="sale_unit" id="sale_unit" required class="pf-select">
         <option value="unit" {% if form_data.sale_unit|default('unit') == 'unit' %}selected{% endif %}>Por unidad</option>
         <option value="kg" {% if form_data.sale_unit|default('unit') == 'kg' %}selected{% endif %}>Por kilogramo</option>
       </select>
-      <small style="color: var(--text-muted); font-size: 0.8rem; display: block; margin-top: 0.25rem;">Los productos por kilogramo aceptan hasta tres decimales.</small>
+      <small class="pf-hint">Los productos por kilogramo aceptan hasta tres decimales.</small>
       <span class="field-error" data-field="Unidad de venta"></span>
     </div>
     <div class="form-actions">
@@ -100,51 +98,10 @@
     </div>
   </form>
 </div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/core/calendar-picker.js') }}"></script>
 <script src="{{ url_for('static', filename='js/products/products-crud.js') }}"></script>
-<script>
-function generateProposedBarcode() {
-  const timestamp = Date.now().toString().slice(-6);
-  const proposed = `PRD${timestamp.padStart(6, '0')}`;
-  document.getElementById('barrs_code').value = proposed;
-}
-</script>
-<script>
-function generateProposedBarcode() {
-  const timestamp = Date.now().toString().slice(-6);
-  const proposed = `PRD${timestamp.padStart(6, '0')}`;
-  document.getElementById('barrs_code').value = proposed;
-}
-
-(function () {
-  const barcodeInput = document.getElementById('barrs_code');
-  const nextField = document.querySelector('input[name="name"]');
-
-  const SCANNER_THRESHOLD_MS = 100;
-  let inputStartTime = null;
-
-  barcodeInput.addEventListener('input', function () {
-    if (inputStartTime === null) {
-      inputStartTime = Date.now();
-    }
-  });
-
-  barcodeInput.addEventListener('blur', function () {
-    inputStartTime = null;
-  });
-
-  barcodeInput.addEventListener('keydown', function (e) {
-    if (e.key !== 'Enter') return;
-
-    e.preventDefault();
-
-    const elapsed = inputStartTime !== null ? Date.now() - inputStartTime : Infinity;
-    inputStartTime = null;
-
-    if (elapsed < SCANNER_THRESHOLD_MS || barcodeInput.value.trim() !== '') {
-      nextField.focus();
-      nextField.select();
-    }
-  });
-})();
-</script>
+<script src="{{ url_for('static', filename='js/pages/product-form.js') }}"></script>
 {% endblock %}

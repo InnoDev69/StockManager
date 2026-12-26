@@ -3,13 +3,14 @@
 {% block title %}Reposición por escáner{% endblock %}
 
 {% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/inventory.css') }}">
 <div class="container">
   <div class="page-header">
     <h1 class="page-title">Reposición de stock por escáner</h1>
     <p class="page-subtitle">Escaneá códigos de barras uno tras otro. El foco vuelve solo al campo después de cada lectura.</p>
   </div>
 
-  <div class="card" style="display: grid; gap: var(--spacing-xl);">
+  <div class="card scan-card">
     <div class="scan-zone">
       <label class="label" for="scan-barcode-input">Escaneá o escribí un código de barras</label>
       <div class="scan-zone-input-wrap">
@@ -83,6 +84,5 @@
   </div>
 </div>
 
-<link rel="stylesheet" href="{{ url_for('static', filename='css/modules/stock-scan.css') }}">
 <script src="{{ url_for('static', filename='js/core/stock-scan.js') }}" defer></script>
 {% endblock %}

@@ -326,7 +326,8 @@ The mixins expose the main operations used by the rest of the app.
 
 ### Sales
 
-- `get_dashboard_stats()` returns dashboard counters
+- `get_dashboard_stats()` returns dashboard counters: `products` (active), `low_stock` (stock > 0 and <= minimum, `track_stock = 1`), `out_of_stock` (`track_stock = 1`, stock = 0), `expires_soon` (today through +7 days, active), `sales_today`, and `low_stock_list` (at most 10 rows, enforced by SQL `LIMIT 10`)
+- `InventoryRepository.find_inventory_forecast_rows(cur, start, end)` returns active products with `track_stock = 1` and units sold in the period. `InventoryService.get_inventory_forecast(..., order="priority", only_needs_restock=True)` feeds the dashboard's "Reposición prioritaria" panel
 - `record_product_sale(item_id, quantity, vendor_id, payment_method)` registers a single-item sale
 - `record_bulk_sale(items, vendor_id, payment_method)` registers a multi-item sale
 - `get_sale_by_id(sale_id)` returns sale header plus sale lines

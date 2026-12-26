@@ -1,6 +1,6 @@
 {# Pestaña "Licencia y actualizaciones" de Ajustes (solo admin/root). #}
 {% if license_enabled %}
-<div class="card" style="margin-bottom: 1.25rem;">
+<div class="card license-card">
   {% include "licensing/license_tab.html" %}
 </div>
 {% endif %}
@@ -12,7 +12,7 @@
 
   <div data-role="update-box" hidden>
     <p><strong>Nueva versión: <span data-role="latest"></span></strong></p>
-    <pre data-role="notes" style="white-space: pre-wrap; max-height: 12rem; overflow: auto;"></pre>
+    <pre data-role="notes" class="updates-notes"></pre>
   </div>
 
   <div>

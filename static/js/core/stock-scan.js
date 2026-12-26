@@ -15,6 +15,10 @@
 (function () {
   "use strict";
 
+  const http = Stockly.core.http;
+  const formatQuantity = Stockly.core.format.formatQuantity;
+  const toast = Stockly.ui.toast;
+
   const SEARCH_ENDPOINT = (code) =>
     `/api/products?search=${encodeURIComponent(code)}&limit=5&view_mode=all`;
   const BULK_UPDATE_ENDPOINT = "/api/products/stock_update_bulk";
@@ -253,9 +257,7 @@
   async function lookupBarcode(code) {
     searching = true;
     try {
-      const res = await fetch(SEARCH_ENDPOINT(code));
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = await res.json();
+      const data = await http.get(SEARCH_ENDPOINT(code));
       const results = Array.isArray(data.data) ? data.data : [];
       // "search" hace LIKE por nombre o barcode: nos quedamos solo con
       // el match exacto de código para no traer el producto equivocado.
@@ -292,20 +294,11 @@
     }));
 
     try {
-      const res = await fetch(BULK_UPDATE_ENDPOINT, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ products }),
-      });
-      const payload = await res.json().catch(() => ({}));
-
-      if (!res.ok) {
-        throw new Error(payload.error || `HTTP ${res.status}`);
-      }
+      await http.post(BULK_UPDATE_ENDPOINT, { products });
 
       resetAll();
 
-      NotificationManager.success("Stock actualizado correctamente.");
+      toast.success("Stock actualizado correctamente.");
 
     } catch (err) {
       console.warn("[stock-scan] error al confirmar reposición:", err);

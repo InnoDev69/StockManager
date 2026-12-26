@@ -4,13 +4,16 @@
   'use strict';
 
   async function request(url, options) {
-    var res = await fetch(url, Object.assign({ headers: { 'Content-Type': 'application/json' } }, options));
-    var data = null;
-    try { data = await res.json(); } catch (e) { /* sin cuerpo JSON */ }
-    if (!res.ok) {
-      throw new Error((data && data.message) || 'Error de comunicación (' + res.status + ').');
+    options = Object.assign({ headers: { 'Content-Type': 'application/json' } }, options);
+    try {
+      return await Stockly.core.http.request(url, options);
+    } catch (err) {
+      if (err && err.isHttpError && err.status) {
+        var message = err.data && typeof err.data.message === 'string' && err.data.message;
+        throw new Error(message || ('Error de comunicación (' + err.status + ').'));
+      }
+      throw err;
     }
-    return data;
   }
 
   function init(root) {
@@ -56,7 +59,7 @@
     });
 
     el('apply').addEventListener('click', async function () {
-      if (!window.confirm('Stockly se cerrará, se actualizará y volverá a abrirse. ¿Continuar?')) { return; }
+      if (!(await Stockly.ui.confirm('Stockly se cerrará, se actualizará y volverá a abrirse. ¿Continuar?'))) { return; }
       el('apply').disabled = true;
       el('check').disabled = true;
       try {

@@ -206,10 +206,8 @@
 
   async function init() {
     try {
-      const res = await fetch(ENDPOINT);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = await res.json();
-      entries = Array.isArray(data.changelog) ? data.changelog : [];
+      const data = await Stockly.core.http.get(ENDPOINT);
+      entries = Array.isArray(data && data.changelog) ? data.changelog : [];
     } catch (err) {
       console.warn("[changelog] no se pudo cargar:", err);
       emptyEl.hidden = false;

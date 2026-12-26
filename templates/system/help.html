@@ -3,73 +3,17 @@
 {% block title %}Centro de Ayuda | Stockly{% endblock %}
 
 {% block content %}
-<style>
-  /* ── Acordeón ─────────────────────────────────────────── */
-  details.help-section { margin-bottom: 1rem; border: 1px solid var(--border); border-radius: var(--radius-md); overflow: hidden; }
-  details.help-section > summary {
-    padding: 1rem; background: var(--card); cursor: pointer; font-weight: 600;
-    display: flex; justify-content: space-between; align-items: center; gap: 1rem; user-select: none; list-style: none;
-  }
-  details.help-section > summary::-webkit-details-marker { display: none; }
-  details.help-section > summary svg { flex-shrink: 0; transition: transform 0.3s ease; }
-  details.help-section[open] > summary svg { transform: rotate(180deg); }
-  .hs-body { padding: 1.5rem; border-top: 1px solid var(--border); background: var(--bg); color: var(--text); }
-  .hs-body h3 { margin: 0 0 1rem; font-size: 1.25rem; }
-  .hs-body h4 { margin: 1.5rem 0 0.75rem; font-weight: 600; color: var(--text); }
-  .hs-body p { margin: 0 0 1rem; }
-  .hs-body ul, .hs-body ol { padding-left: 1.5rem; margin: 0 0 1rem; }
-  .hs-body li { margin-bottom: 0.5rem; }
-  .hs-body ul ul, .hs-body ol ul { margin-top: 0.5rem; margin-bottom: 0.25rem; }
-  .hs-body code, .hs-code {
-    font-family: monospace; background: var(--bg-secondary); border: 1px solid var(--border);
-    padding: 0.1rem 0.4rem; border-radius: 4px; font-size: 0.9em;
-  }
-  .hs-code { display: block; padding: 0.6rem 0.75rem; margin: 0.5rem 0 1rem; overflow-x: auto; }
-  kbd.hs-kbd {
-    font-family: monospace; font-size: 0.85em; padding: 0.1rem 0.45rem; border-radius: 4px;
-    border: 1px solid var(--border); background: var(--card); white-space: nowrap;
-  }
+<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/help.css') }}">
 
-  /* ── Recuadros ────────────────────────────────────────── */
-  .callout { background: var(--bg-secondary); padding: 1rem; border-radius: var(--radius-sm); margin: 0 0 1.5rem; border-left: 4px solid var(--primary); }
-  .callout > :last-child { margin-bottom: 0; }
-  .callout--success { border-left-color: var(--success); }
-  .callout--warning { border-left-color: var(--warning); }
-  .callout--danger  { border-left-color: var(--danger); }
-  .callout-title { font-weight: 600; margin: 0 0 0.5rem; }
-
-  /* ── Etiquetas de rol ─────────────────────────────────── */
-  .role-tag {
-    display: inline-block; font-size: 0.7rem; font-weight: 600; letter-spacing: 0.03em; text-transform: uppercase;
-    padding: 0.1rem 0.5rem; border-radius: 999px; margin-left: 0.5rem; vertical-align: middle;
-    border: 1px solid var(--border); color: var(--text-muted); background: var(--bg-secondary);
-  }
-
-  /* ── Tablas ───────────────────────────────────────────── */
-  .hs-table-wrap { overflow-x: auto; margin-bottom: 1.5rem; }
-  .hs-table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
-  .hs-table th, .hs-table td { text-align: left; padding: 0.55rem 0.75rem; border-bottom: 1px solid var(--border); vertical-align: top; }
-  .hs-table th { color: var(--text-muted); font-weight: 600; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; }
-  .hs-table td.c, .hs-table th.c { text-align: center; }
-
-  /* ── Índice ───────────────────────────────────────────── */
-  .help-toc { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0 0 2rem; }
-  .help-toc a {
-    padding: 0.35rem 0.75rem; border: 1px solid var(--border); border-radius: 999px; font-size: 0.85rem;
-    color: var(--text); text-decoration: none; background: var(--card);
-  }
-  .help-toc a:hover { border-color: var(--primary); }
-</style>
-
-<div style="max-width: 1100px; margin: 2rem auto; padding: 0 1rem;">
-  <h1 style="margin-bottom: 0.5rem; color: var(--text); font-size: 2rem;">Centro de Ayuda - Stockly</h1>
-  <p style="color: var(--text-muted); margin-bottom: 0.5rem; font-size: 1rem;">
+<div class="help-page">
+  <h1 class="help-title">Centro de Ayuda - Stockly</h1>
+  <p class="help-intro">
     <strong>Bienvenido al Centro de Ayuda de Stockly</strong>
   </p>
-  <p style="color: var(--text-muted); margin-bottom: 1.5rem; font-size: 0.95rem;">
+  <p class="help-lead">
     Acá encontrás cómo usar cada parte del sistema de gestión de inventario y ventas: desde cobrar una venta hasta llevar cuentas corrientes (fiados),
     reponer stock con el lector de códigos de barras o ajustar los precios de muchos productos de una sola vez.
-    Hacé clic en cualquier sección para expandirla. Las que tienen una etiqueta de rol (<span class="role-tag" style="margin-left:0;">Admin</span>, <span class="role-tag" style="margin-left:0;">Root</span>)
+    Hacé clic en cualquier sección para expandirla. Las que tienen una etiqueta de rol (<span class="role-tag role-tag--flush">Admin</span>, <span class="role-tag role-tag--flush">Root</span>)
     solo aparecen en el menú para usuarios con esos permisos.
   </p>
 
@@ -155,13 +99,13 @@
             </tbody>
           </table>
         </div>
-        <p style="color: var(--text-muted); font-size: 0.9rem;">
+        <p class="help-note">
           Si no ves una opción en el menú, tu rol no tiene ese permiso. Un administrador puede cambiarlo desde la matriz de permisos de Configuración.
         </p>
 
         <h4>Cómo moverte por el sistema</h4>
         <ul>
-          <li><strong>Menú lateral (☰):</strong> se abre con el botón de tres rayas arriba a la izquierda. Tiene el menú principal (Dashboard, Inventario, Ventas, Métricas, Administración), <em>Acciones rápidas</em> (nueva venta, nuevo producto, importar CSV, códigos de barras, escanear stock, créditos, exportar CSV) y el acceso al Centro de Ayuda.</li>
+          <li><strong>Menú lateral:</strong> en pantallas anchas (más de 1100 px) queda fijo a la izquierda. En pantallas más chicas se abre con el botón de tres rayas arriba a la izquierda. Tiene el menú principal (Dashboard, Inventario, Ventas, Métricas, Administración), una segunda sección (Historial, Importar CSV, Exportar CSV, Códigos de barras, Escanear stock, Créditos, Configuración) según tus permisos, y el Centro de Ayuda abajo.</li>
           <li><strong>Campana 🔔:</strong> arriba a la derecha, con el contador de notificaciones sin leer.</li>
           <li><strong>Menú de usuario:</strong> al pie del menú lateral (tu nombre). Ahí están <em>Configuración</em> (Admin/Root), <em>Novedades</em> y <em>Cerrar sesión</em>.</li>
         </ul>
@@ -188,31 +132,31 @@
         <div class="callout">
           <ul>
             <li>
-              <strong>Acceso rápido:</strong> botones a las tareas frecuentes. Siempre aparece <em>Nueva Venta</em>; según tus permisos también <em>Nuevo Producto, Historial, Importar, Configuración, Administrar Productos, Ver Métricas</em> y <em>Gestionar Usuarios</em>.
+              <strong>Accesos del encabezado:</strong> <em>Nueva venta</em> y <em>Nuevo producto</em> aparecen arriba a la derecha según tus permisos.
             </li>
             <li>
-              <strong>Franja de indicadores:</strong>
+              <strong>Indicadores (son clickeables):</strong>
               <ul>
-                <li><strong>Expira pronto:</strong> productos habilitados que vencen dentro de los próximos 7 días (o que ya vencieron).</li>
-                <li><strong>Productos:</strong> cantidad de productos del inventario.</li>
-                <li><strong>Bajo stock:</strong> productos que llegaron o bajaron del stock mínimo (con aviso ⚠ si hay alguno).</li>
-                <li><strong>Sin stock:</strong> productos con cero unidades (con aviso ⚠ si hay alguno).</li>
-                <li><strong>Ventas hoy:</strong> <em>cantidad</em> de ventas registradas en el día (no el monto en dinero; para ver ingresos usá el Historial o las Métricas).</li>
+                <li><strong>Productos:</strong> muestra todo el inventario activo.</li>
+                <li><strong>Expiran pronto:</strong> productos que vencen hoy o dentro de los próximos 7 días. Los ya vencidos aparecen con el estado <em>Vencido</em> en la lista.</li>
+                <li><strong>Stock bajo:</strong> productos con stock mayor a cero pero igual o menor al mínimo.</li>
+                <li><strong>Agotados:</strong> productos con cero unidades (solo los que controlan stock).</li>
+                <li><strong>Ventas hoy:</strong> <em>cantidad</em> de ventas del día (no el monto). Abre el historial de ventas si tenés permiso para verlo.</li>
               </ul>
             </li>
             <li>
-              <strong>Alertas de stock:</strong> lista paginada (5, 10, 25 o 50 por página) de los productos que necesitan reposición, marcados como <em>Bajo stock</em> o <em>Sin stock</em>, con su código y unidades restantes.
+              <strong>Inventario:</strong> búsqueda por nombre o SKU y filtro de estado. Cada fila muestra cantidad, precio, vencimiento y estado; al hacer clic en el nombre se abre el detalle del producto. Podés elegir 12, 24, 48 o 96 por página.
             </li>
             <li>
-              <strong>Inventario:</strong> todos los productos en vista de <strong>cuadrícula</strong> o <strong>lista</strong> (botones arriba a la derecha), con paginación de 12, 24, 48 o 96 por página. Cada tarjeta muestra código, nombre, stock, precio y vencimiento.
+              <strong>Reposición prioritaria:</strong> los productos que necesitan reposición, primero los agotados y después los de menor stock. Muestra cuántos días durarían según las ventas del período; si no hubo ventas, dice <em>Sin datos</em>. "Ver todos" filtra el inventario con esos productos.
             </li>
           </ul>
         </div>
 
         <h4>Cómo sacarle provecho</h4>
         <ol>
-          <li>Al empezar el día mirá la franja de indicadores. Si <em>Bajo stock</em> o <em>Sin stock</em> tienen avisos, revisá la lista de alertas y planificá tus pedidos.</li>
-          <li>Usá el buscador y los filtros de estado del inventario para encontrar un producto o ver solo los que están bajos o agotados.</li>
+          <li>Al empezar el día mirá la franja de indicadores. Si <em>Agotados</em> o <em>Stock bajo</em> tienen números, revisá la <em>Reposición prioritaria</em> y planificá tus pedidos.</li>
+          <li>Usá el buscador y el filtro de estado del inventario, o hacé clic en un indicador, para ver solo los productos que te interesan.</li>
           <li>Los productos próximos a vencer conviene venderlos primero: ofrecé una promoción o ponelos a la vista.</li>
         </ol>
         <div class="callout callout--success">
@@ -417,9 +361,9 @@
 
         <h4>Significado de los estados de stock</h4>
         <ul>
-          <li><strong style="color: var(--success);">En stock:</strong> hay más unidades que el mínimo.</li>
-          <li><strong style="color: var(--warning);">Stock bajo:</strong> las unidades están por debajo del mínimo. Hay que reponer.</li>
-          <li><strong style="color: var(--danger);">Sin stock:</strong> cero unidades. No se puede vender hasta reponer.</li>
+          <li><strong class="text-success">En stock:</strong> hay más unidades que el mínimo.</li>
+          <li><strong class="text-warning">Stock bajo:</strong> las unidades están por debajo del mínimo. Hay que reponer.</li>
+          <li><strong class="text-danger">Sin stock:</strong> cero unidades. No se puede vender hasta reponer.</li>
         </ul>
       </div>
     </details>
@@ -633,7 +577,7 @@
         </div>
         <p>
           Casi todos muestran una flecha con el <strong>porcentaje de cambio contra el período anterior</strong>:
-          <span style="color: var(--success);">↑ verde</span> si mejoró, <span style="color: var(--danger);">↓ rojo</span> si empeoró y → si se mantuvo.
+          <span class="text-success">↑ verde</span> si mejoró, <span class="text-danger">↓ rojo</span> si empeoró y → si se mantuvo.
         </p>
 
         <h4>Gráficos y tablas</h4>
@@ -670,10 +614,10 @@
         <h4>Tipos de notificación</h4>
         <div class="callout">
           <ul>
-            <li><strong style="color: var(--primary);">Info (azul):</strong> novedades generales sin urgencia.</li>
-            <li><strong style="color: var(--success);">Éxito (verde):</strong> una operación salió bien (venta actualizada, producto agregado, stock actualizado).</li>
-            <li><strong style="color: var(--warning);">Aviso (amarillo):</strong> requiere atención pronto, como un producto con stock bajo o un producto deshabilitado.</li>
-            <li><strong style="color: var(--danger);">Error (rojo):</strong> algo falló, por ejemplo un error al registrar una venta.</li>
+            <li><strong class="help-color-primary">Info (azul):</strong> novedades generales sin urgencia.</li>
+            <li><strong class="text-success">Éxito (verde):</strong> una operación salió bien (venta actualizada, producto agregado, stock actualizado).</li>
+            <li><strong class="text-warning">Aviso (amarillo):</strong> requiere atención pronto, como un producto con stock bajo o un producto deshabilitado.</li>
+            <li><strong class="text-danger">Error (rojo):</strong> algo falló, por ejemplo un error al registrar una venta.</li>
           </ul>
         </div>
 
@@ -871,7 +815,7 @@
         <h4>¿Cuándo debo hacer un pedido de reposición?</h4>
         <div class="callout">
           <p>Cuando un producto aparezca como <strong>Stock bajo</strong> en el Dashboard o en Inventario, o cuando recibas la notificación de stock bajo. No esperes a llegar a cero.</p>
-          <p style="margin-bottom:0;"><strong>Fórmula para el stock mínimo:</strong> ventas promedio por día × días que tarda el proveedor. Si vendés 5 por día y tarda 4 días, el mínimo debería ser 20.</p>
+          <p class="help-paragraph--tight"><strong>Fórmula para el stock mínimo:</strong> ventas promedio por día × días que tarda el proveedor. Si vendés 5 por día y tarda 4 días, el mínimo debería ser 20.</p>
         </div>
 
         <h4>¿Qué pasa si intento vender un producto sin stock?</h4>
@@ -907,7 +851,7 @@
             <li><strong>Automático:</strong> si dejás el código vacío al crear el producto, se genera uno con formato <code>PRD######</code>. Para productos que ya existen sin código, usá la pantalla de Códigos de barras.</li>
             <li><strong>Propio del proveedor (EAN/UPC):</strong> escribilo al crear el producto o editalo después desde Códigos de barras.</li>
           </ol>
-          <p style="margin-bottom:0;">Cada código debe ser <strong>único</strong>: el sistema rechaza duplicados.</p>
+          <p class="help-paragraph--tight">Cada código debe ser <strong>único</strong>: el sistema rechaza duplicados.</p>
         </div>
 
         <h4>¿Puedo exportar mis datos?</h4>
@@ -941,27 +885,5 @@
   </div>
 </div>
 
-<script>
-  // Si se entra con un ancla (#dashboard, #creditos...) se abre esa sección automáticamente.
-  (function () {
-    function openFromHash() {
-      var id = window.location.hash.replace('#', '');
-      if (!id) return;
-      var el = document.getElementById(id);
-      if (el && el.tagName === 'DETAILS') {
-        el.open = true;
-        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }
-    }
-    // Los enlaces del índice y los enlaces internos también abren la sección.
-    document.addEventListener('click', function (e) {
-      var a = e.target.closest('a[href^="#"]');
-      if (!a) return;
-      var el = document.getElementById(a.getAttribute('href').slice(1));
-      if (el && el.tagName === 'DETAILS') { el.open = true; }
-    });
-    window.addEventListener('hashchange', openFromHash);
-    openFromHash();
-  })();
-</script>
+<script src="{{ url_for('static', filename='js/pages/help.js') }}"></script>
 {% endblock %}

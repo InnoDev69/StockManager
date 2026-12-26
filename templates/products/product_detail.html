@@ -4,6 +4,7 @@
 {% block title %}{{ product.name }} - Stockly{% endblock %}
 
 {% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/products.css') }}">
 {% macro fmt_qty(value) -%}
 {%- if product.sale_unit == 'kg' -%}
 {{ ("%.3f"|format(value|float))|replace('.', ',') }} kg
@@ -11,55 +12,55 @@
 {{ value }}
 {%- endif -%}
 {%- endmacro %}
-<div style="padding: var(--spacing-lg); max-width: 1000px; margin: 0 auto;">
-  
-  <div style="display: flex; align-items: center; gap: var(--spacing-md); margin-bottom: var(--spacing-2xl);">
-    <button onclick="history.back()" class="btn btn-ghost" style="display: flex; align-items: center; gap: var(--spacing-sm); cursor: pointer; border: none; background: none; padding: 0.5rem 0.75rem;">
-      <svg style="width: 18px; height: 18px;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<div class="pd-page">
+
+  <div class="pd-topbar">
+    <button type="button" class="btn btn-ghost pd-back-btn" data-action="history-back">
+      <svg class="pd-icon-18" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
       </svg>
       Volver
     </button>
-    <div style="flex: 1;"></div>
+    <div class="pd-topbar__spacer"></div>
     {% if product.status == 1 %}
-      <span style="padding: 0.375rem 0.75rem; border-radius: var(--radius-sm); background: rgba(16, 185, 129, 0.15); color: var(--success); font-size: 0.75rem; font-weight: 600; text-transform: uppercase;">
+      <span class="pd-status pd-status--active">
         Activo
       </span>
     {% else %}
-      <span style="padding: 0.375rem 0.75rem; border-radius: var(--radius-sm); background: rgba(239, 68, 68, 0.15); color: var(--danger); font-size: 0.75rem; font-weight: 600; text-transform: uppercase;">
+      <span class="pd-status pd-status--inactive">
         Inactivo
       </span>
     {% endif %}
   </div>
 
-  <div class="card" style="margin-bottom: var(--spacing-2xl); padding: var(--spacing-2xl); overflow: hidden;">
-    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: var(--spacing-2xl); align-items: start;">
-      
-      <div style="min-width: 0;">
-        <h1 style="margin: 0 0 var(--spacing-sm) 0; font-size: 2rem; font-weight: 700; line-height: 1.2; word-break: break-word; overflow-wrap: break-word;">
+  <div class="card pd-hero">
+    <div class="pd-hero__grid">
+
+      <div class="pd-hero__main">
+        <h1 class="pd-title">
           {{ product.name }}
         </h1>
-        <p class="text-muted" style="margin: 0 0 var(--spacing-lg) 0; font-size: 1rem; word-break: break-word; overflow-wrap: break-word; overflow: hidden;">
+        <p class="text-muted pd-description">
           {{ product.description or '—' }}
         </p>
 
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: var(--spacing-lg); padding: var(--spacing-lg); background: rgba(255, 255, 255, 0.03); border-radius: var(--radius-md); border: 1px solid var(--border); overflow: hidden;">
-          
-          <div style="min-width: 0;">
-            <div class="text-muted" style="font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: var(--spacing-xs);">
+        <div class="pd-info-panel">
+
+          <div class="pd-info-cell">
+            <div class="text-muted pd-label">
               SKU
             </div>
-            <div class="mono" style="font-size: 1.1rem; font-weight: 600; color: var(--text); word-break: break-word; overflow-wrap: break-word;">
+            <div class="mono pd-sku">
               {{ product.barrs_code or 'N/A' }}
             </div>
           </div>
 
           <!-- Fecha de creación -->
-          <div style="min-width: 0;">
-            <div class="text-muted" style="font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: var(--spacing-xs);">
+          <div class="pd-info-cell">
+            <div class="text-muted pd-label">
               Agregado
             </div>
-            <div class="mono" style="font-size: 0.95rem; color: var(--text-muted); word-break: break-word; overflow-wrap: break-word;">
+            <div class="mono pd-date">
               {% if product.created_at %}
                 {{ product.created_at }}
               {% else %}
@@ -69,11 +70,11 @@
           </div>
 
           <!-- Fecha de actualización -->
-          <div style="min-width: 0;">
-            <div class="text-muted" style="font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: var(--spacing-xs);">
+          <div class="pd-info-cell">
+            <div class="text-muted pd-label">
               Actualizado
             </div>
-            <div class="mono" style="font-size: 0.95rem; color: var(--text-muted); word-break: break-word; overflow-wrap: break-word;">
+            <div class="mono pd-date">
               {% if product.updated_at %}
                 {{ product.updated_at }}
               {% else %}
@@ -86,47 +87,48 @@
       </div>
 
       <!-- Columna Derecha: Precios y stock -->
-      <div style="display: grid; gap: var(--spacing-lg); min-width: 0;">
-        
+      {% set stock_tone = 'ok' if product.stock > product.min_stock else ('low' if product.stock > 0 else 'out') %}
+      <div class="pd-side">
+
         <!-- Card: Precio -->
-        <div style="padding: var(--spacing-lg); background: linear-gradient(135deg, rgba(79, 70, 229, 0.1), rgba(79, 70, 229, 0.05)); border-radius: var(--radius-md); border: 1px solid var(--brand, #4f46e5);">
-          <div class="text-muted" style="font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: var(--spacing-sm);">
+        <div class="pd-price-card">
+          <div class="text-muted pd-label pd-label--spaced">
             Precio de venta
           </div>
-          <div style="font-size: 2rem; font-weight: 700; color: var(--brand, #4f46e5);">
+          <div class="pd-price-value">
             {% if product.allow_custom_price is sameas true %}Precio libre{% else %}${{ "%.2f"|format(product.price) }}{% endif %}
           </div>
         </div>
 
         {% if product.track_stock is sameas false %}
         <!-- Card: Sin control de stock -->
-        <div style="padding: var(--spacing-lg); background: var(--panel-2); border-radius: var(--radius-md); border: 1px solid var(--border);">
-          <div class="text-muted" style="font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: var(--spacing-sm);">
+        <div class="pd-stock-card pd-stock-card--none">
+          <div class="text-muted pd-label pd-label--spaced">
             Stock
           </div>
-          <div style="font-size: 1.25rem; font-weight: 700;">Sin control de stock</div>
-          <div class="text-muted" style="font-size: 0.85rem; margin-top: var(--spacing-xs);">Se puede vender siempre y no genera alertas de stock.</div>
+          <div class="pd-stock-none-title">Sin control de stock</div>
+          <div class="text-muted pd-stock-none-desc">Se puede vender siempre y no genera alertas de stock.</div>
         </div>
         {% else %}
         <!-- Card: Stock -->
-        <div style="padding: var(--spacing-lg); background: {% if product.stock > product.min_stock %}rgba(16, 185, 129, 0.05){% elif product.stock > 0 %}rgba(245, 158, 11, 0.05){% else %}rgba(239, 68, 68, 0.05){% endif %}; border-radius: var(--radius-md); border: 2px solid {% if product.stock > product.min_stock %}rgba(16, 185, 129, 0.3){% elif product.stock > 0 %}rgba(245, 158, 11, 0.3){% else %}rgba(239, 68, 68, 0.3){% endif %};" title="{% if product.stock > product.min_stock %}Stock saludable{% elif product.stock > 0 %}Stock bajo - considera reponer{% else %}¡Agotado! - Acción inmediata{% endif %}">
-          <div class="text-muted" style="font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: var(--spacing-sm); display: flex; align-items: center; gap: var(--spacing-xs);">
+        <div class="pd-stock-card pd-stock-card--{{ stock_tone }}" title="{% if stock_tone == 'ok' %}Stock saludable{% elif stock_tone == 'low' %}Stock bajo - considera reponer{% else %}¡Agotado! - Acción inmediata{% endif %}">
+          <div class="text-muted pd-label pd-stock-label">
             Stock disponible
-            <span style="width: 12px; height: 12px; border-radius: 50%; {% if product.stock > product.min_stock %}background: var(--success){% elif product.stock > 0 %}background: var(--warning){% else %}background: var(--danger){% endif %}; display: inline-block; flex-shrink: 0;"></span>
+            <span class="pd-dot pd-dot--{{ stock_tone }}"></span>
           </div>
-          <div style="font-size: 2rem; font-weight: 700; margin-bottom: var(--spacing-sm);">
-            <span style="color: {% if product.stock > product.min_stock %}var(--success){% elif product.stock > 0 %}var(--warning){% else %}var(--danger){% endif %};">
+          <div class="pd-stock-value">
+            <span class="pd-tone--{{ stock_tone }}">
               {{ product.stock | quantity(product.sale_unit) }}
             </span>
           </div>
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: var(--spacing-lg); padding-top: var(--spacing-md); border-top: 1px solid {% if product.stock > product.min_stock %}rgba(16, 185, 129, 0.2){% elif product.stock > 0 %}rgba(245, 158, 11, 0.2){% else %}rgba(239, 68, 68, 0.2){% endif %};">
+          <div class="pd-stock-breakdown pd-stock-breakdown--{{ stock_tone }}">
             <div>
-              <span class="text-muted" style="font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em;">Mínimo</span>
-              <div style="font-size: 1.25rem; font-weight: 600; color: var(--text);">{{ product.min_stock | quantity(product.sale_unit) }}</div>
+              <span class="text-muted pd-micro-label">Mínimo</span>
+              <div class="pd-stock-breakdown__value">{{ product.min_stock | quantity(product.sale_unit) }}</div>
             </div>
             <div>
-              <span class="text-muted" style="font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em;">Diferencia</span>
-              <div style="font-size: 1.25rem; font-weight: 600; color: {% if product.stock > product.min_stock %}var(--success){% elif product.stock > 0 %}var(--warning){% else %}var(--danger){% endif %};">{{ (product.stock - product.min_stock) | quantity(product.sale_unit) }}</div>
+              <span class="text-muted pd-micro-label">Diferencia</span>
+              <div class="pd-stock-breakdown__value pd-tone--{{ stock_tone }}">{{ (product.stock - product.min_stock) | quantity(product.sale_unit) }}</div>
             </div>
           </div>
         </div>
@@ -139,16 +141,16 @@
 
   <!-- Sección: Vencimiento -->
   {% if product.expiration_date %}
-  <div class="card" style="margin-bottom: var(--spacing-2xl); padding: var(--spacing-lg); border-left: 3px solid var(--warning, #f59e0b);">
-    <div style="display: flex; align-items: center; gap: var(--spacing-lg);">
-      <svg style="width: 24px; height: 24px; color: var(--warning, #f59e0b); flex-shrink: 0;" fill="currentColor" viewBox="0 0 24 24">
+  <div class="card pd-expiry-card">
+    <div class="pd-expiry">
+      <svg class="pd-expiry-icon" fill="currentColor" viewBox="0 0 24 24">
         <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm3.5-9c.83 0 1.5-.67 1.5-1.5S16.33 8 15.5 8 14 8.67 14 9.5s.67 1.5 1.5 1.5zm-7 0c.83 0 1.5-.67 1.5-1.5S9.33 8 8.5 8 7 8.67 7 9.5 7.67 11 8.5 11zm3.5 6.5c2.33 0 4.31-1.46 5.11-3.5H6.89c.8 2.04 2.78 3.5 5.11 3.5z"/>
       </svg>
       <div>
-        <div class="text-muted" style="font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em;">
+        <div class="text-muted pd-label">
           Fecha de vencimiento
         </div>
-        <div style="font-size: 1.25rem; font-weight: 600; color: var(--warning, #f59e0b);">
+        <div class="pd-expiry-value">
           {% if product.expiration_date %}
             {% set fecha = product.expiration_date %}
             {% if fecha is string %}
@@ -165,15 +167,15 @@
   {% endif %}
 
   <!-- Grid de descripción general -->
-  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--spacing-lg); margin-bottom: var(--spacing-2xl);">
-    
+  <div class="pd-summary-grid">
+
     {% if product.track_stock is not sameas false %}
     <!-- Valor en stock -->
-    <div class="card" style="padding: var(--spacing-lg);">
-      <div class="text-muted" style="font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: var(--spacing-sm);">
+    <div class="card pd-summary-card">
+      <div class="text-muted pd-label">
         Valor en stock
       </div>
-      <div style="font-size: 1.5rem; font-weight: 700; color: var(--text);">
+      <div class="pd-summary-value">
         ${{ "%.2f"|format(product.stock * product.price) }}
       </div>
     </div>
@@ -181,44 +183,32 @@
     {% endif %}
 
     <!-- Estado del stock -->
-    <div class="card" style="padding: var(--spacing-lg);">
-      <div class="text-muted" style="font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: var(--spacing-sm);">
+    {% set state_tone = 'muted' if product.track_stock is sameas false else ('out' if product.stock == 0 else ('low' if product.stock <= product.min_stock else 'ok')) %}
+    <div class="card pd-summary-card">
+      <div class="text-muted pd-label">
         Estado
       </div>
-      <div style="font-size: 1.1rem; font-weight: 600;">
-        {% if product.track_stock is sameas false %}
-          <span style="color: var(--text-muted); display: flex; align-items: center; gap: var(--spacing-sm);">
-            <span style="display: inline-block; width: 12px; height: 12px; background: var(--text-muted); border-radius: 50%;"></span>
-            Sin control de stock
-          </span>
-        {% elif product.stock == 0 %}
-          <span style="color: var(--danger); display: flex; align-items: center; gap: var(--spacing-sm);">
-            <span style="display: inline-block; width: 12px; height: 12px; background: var(--danger); border-radius: 50%;"></span>
-            Agotado
-          </span>
-        {% elif product.stock <= product.min_stock %}
-          <span style="color: var(--warning); display: flex; align-items: center; gap: var(--spacing-sm);">
-            <span style="display: inline-block; width: 12px; height: 12px; background: var(--warning); border-radius: 50%;"></span>
-            Stock bajo
-          </span>
-        {% else %}
-          <span style="color: var(--success); display: flex; align-items: center; gap: var(--spacing-sm);">
-            <span style="display: inline-block; width: 12px; height: 12px; background: var(--success); border-radius: 50%;"></span>
-            En stock
-          </span>
-        {% endif %}
+      <div class="pd-state-value">
+        <span class="pd-state pd-tone--{{ state_tone }}">
+          <span class="pd-dot pd-dot--{{ state_tone }}"></span>
+          {% if state_tone == 'muted' %}Sin control de stock
+          {% elif state_tone == 'out' %}Agotado
+          {% elif state_tone == 'low' %}Stock bajo
+          {% else %}En stock
+          {% endif %}
+        </span>
       </div>
     </div>
 
   </div>
 
   <!-- Acciones -->
-  <div class="card" style="padding: var(--spacing-lg); display: flex; gap: var(--spacing-md); justify-content: flex-end; flex-wrap: wrap;">
-    <button onclick="history.back()" class="btn btn-ghost" style="cursor: pointer; border: none; background: inherit; padding: 0.5rem 0.75rem;">
+  <div class="card pd-actions">
+    <button type="button" class="btn btn-ghost pd-cancel-btn" data-action="history-back">
       Cancelar
     </button>
-    <a href="/products/{{ product.id }}/edit" class="btn" style="background: var(--brand); color: white;">
-      <svg style="width: 16px; height: 16px; margin-right: var(--spacing-xs);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+    <a href="/products/{{ product.id }}/edit" class="btn btn-primary pd-edit-btn">
+      <svg class="pd-icon-16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
       </svg>
       Editar
@@ -227,23 +217,8 @@
 
 </div>
 
-<style>
-  .text-muted {
-    color: var(--text-muted);
-  }
-  .mono {
-    font-family: 'Monaco', 'Menlo', monospace;
-    word-break: break-word;
-    overflow-wrap: break-word;
-  }
-  @media (max-width: 768px) {
-    .card {
-      padding: var(--spacing-lg) !important;
-    }
-    [style*="grid-template-columns: 1fr 1fr"] {
-      grid-template-columns: 1fr !important;
-    }
-  }
-</style>
+{% endblock %}
 
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/pages/product-detail.js') }}"></script>
 {% endblock %}

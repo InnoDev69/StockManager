@@ -3,6 +3,15 @@ import enum
 from core.config import config
 from miscellaneous import ROLES
 from miscellaneous.permissions import PERMS
+from miscellaneous.security import safe_decode
+
+
+def _is_granted(value) -> bool:
+    """Los permisos de rol se guardan codificados (safe_encode): hay que decodificarlos
+    antes de evaluarlos; un 'False' codificado es un string truthy."""
+    if isinstance(value, str):
+        return safe_decode(value) is True
+    return value is True
 
 class PermissionsService:
     @staticmethod
@@ -19,7 +28,7 @@ class PermissionsService:
             if entry is None:
                 config.set(f"roles.{role}.{perm}", False)
                 
-        return {perm for perm in todas_las_perms if config.get(f"roles.{role}.{perm}", default=False)}
+        return {perm for perm in todas_las_perms if _is_granted(config.get(f"roles.{role}.{perm}", default=False))}
 
     @staticmethod
     def has_permission(role: str, permission: str) -> bool:

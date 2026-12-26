@@ -1173,7 +1173,7 @@ function updateInventoryForecast(forecast) {
         <td style="padding: 0.75rem;"><div style="font-weight: 500;">${escapeHtml(item.name)}</div><div style="font-size: 0.75rem; color: var(--text-muted);">${item.sku}</div></td>
         <td style="padding: 0.75rem; text-align: right; font-family: monospace; font-weight: 600;">${formatNumber(item.currentStock)}<div style="font-size:0.7rem;color:var(--text-muted);">/${formatNumber(item.minStock)}</div></td>
         <td style="padding: 0.75rem; text-align: right; font-family: monospace;">${formatNumber(item.dailyAverage)} ud/día</td>
-        <td style="padding: 0.75rem; text-align: center; font-family: monospace; font-weight: 600; color: ${sc};">${item.daysRemaining !== null ? `${item.daysRemaining} días` : '∞'}</td>
+        <td style="padding: 0.75rem; text-align: center; font-family: monospace; font-weight: 600; color: ${sc};">${item.daysRemaining !== null ? `${item.daysRemaining} días` : 'Sin datos'}</td>
         <td style="padding: 0.75rem; text-align: center; font-family: monospace;">${item.rotation}x</td>
         <td style="padding: 0.75rem; text-align: center;"><span style="display:inline-block;padding:0.3rem 0.6rem;border-radius:4px;background:${sc}22;color:${sc};font-size:0.75rem;font-weight:600;">${st}</span></td>
       </tr>`;

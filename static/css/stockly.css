@@ -20,4 +20,6 @@
 @import url('./components/table.css');
 @import url('./components/modal.css');
 @import url('./components/toast.css');
+@import url('./components/notif-panel.css');
 @import url('./components/drawer.css');
+@import url('./components/shell.css');

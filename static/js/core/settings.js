@@ -24,28 +24,34 @@ const PATH_KEY_REGEX = /(^|_)(path|dir|directory|folder)$/i;
 // ─────────────────────────────────────────────────────────────────────────────
 const API_BASE = "/api/settings/actual";
 
-async function apiFetch(url, options = {}) {
-  const res = await fetch(url, {
-    headers: { "Content-Type": "application/json", ...(options.headers || {}) },
-    ...options,
-  });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
-  return data;
+function legacyHttpError(err, fallback) {
+  if (err && err.isHttpError && err.status) {
+    return new Error((err.data && err.data.error) || fallback || `HTTP ${err.status}`);
+  }
+  return err;
 }
 
-const getAllSettings = () => apiFetch(API_BASE);
-const updateSetting = (key, value) =>
-  apiFetch(`${API_BASE}/${encodeURIComponent(key)}`, {
-    method: "PUT",
-    body: JSON.stringify({ value }),
-  });
+async function getAllSettings() {
+  try {
+    return await Stockly.core.http.get(API_BASE);
+  } catch (err) {
+    throw legacyHttpError(err);
+  }
+}
+
+async function updateSetting(key, value) {
+  try {
+    return await Stockly.core.http.put(`${API_BASE}/${encodeURIComponent(key)}`, { value });
+  } catch (err) {
+    throw legacyHttpError(err);
+  }
+}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // TOAST
 // ─────────────────────────────────────────────────────────────────────────────
 function notifySettings(msg, isError = false) {
-  NotificationManager.toast(msg, { type: isError ? "error" : "success" });
+  Stockly.ui.toast(msg, { type: isError ? "error" : "success" });
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -540,10 +546,7 @@ const ConfigSection = {
 
   renderError(msg) {
     const card = document.createElement("div");
-    card.className = "card";
-    card.style.padding = "2rem 1.5rem";
-    card.style.textAlign = "center";
-    card.style.color = "var(--danger, #e53e3e)";
+    card.className = "card config-error";
 
     const icon = document.createElement("svg");
     icon.width = "24";
@@ -552,9 +555,7 @@ const ConfigSection = {
     icon.stroke = "currentColor";
     icon.setAttribute("stroke-width", "2");
     icon.setAttribute("viewBox", "0 0 24 24");
-    icon.style.margin = "0 auto 0.75rem";
-    icon.style.display = "block";
-    icon.style.opacity = ".7";
+    icon.setAttribute("class", "config-error__icon");
     icon.append(
       createSvgElement("circle", { cx: "12", cy: "12", r: "10" }),
       createSvgElement("line", { x1: "12", y1: "8", x2: "12", y2: "12" }),
@@ -565,9 +566,7 @@ const ConfigSection = {
     title.textContent = "No se pudieron cargar las configuraciones";
 
     const message = document.createElement("p");
-    message.style.fontSize = "0.85rem";
-    message.style.margin = "0.5rem 0 1rem";
-    message.style.color = "var(--text-muted)";
+    message.className = "config-error__message";
     message.textContent = msg;
 
     const retryButton = document.createElement("button");
@@ -585,10 +584,7 @@ const ConfigSection = {
 
     if (!Object.keys(groups).length) {
       const emptyState = document.createElement("div");
-      emptyState.className = "card";
-      emptyState.style.padding = "2.5rem";
-      emptyState.style.textAlign = "center";
-      emptyState.style.color = "var(--text-muted)";
+      emptyState.className = "card config-empty";
       emptyState.textContent = "No hay configuraciones disponibles.";
       this.container.replaceChildren(emptyState);
       return;
@@ -764,19 +760,16 @@ function initProfileForm() {
     btn.disabled = true;
 
     try {
-      const res = await fetch("/api/settings/profile", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Error desconocido");
+      await Stockly.core.http.put("/api/settings/profile", { email });
 
       const badge = document.getElementById("profileSavedBadge");
       badge?.classList.add("visible");
       setTimeout(() => badge?.classList.remove("visible"), 2500);
     } catch (err) {
-      notifySettings(err.message, true);
+      const message = err && err.isHttpError && err.status
+        ? ((err.data && err.data.error) || "Error desconocido")
+        : err.message;
+      notifySettings(message, true);
     } finally {
       btn.disabled = false;
     }
@@ -796,13 +789,14 @@ function initPasswordForm() {
 
   function checkMatch() {
     if (!confirmPass.value) {
-      matchMsg.style.display = "none";
+      matchMsg.hidden = true;
       return true;
     }
     const match = newPass.value === confirmPass.value;
-    matchMsg.style.display = "block";
+    matchMsg.hidden = false;
     matchMsg.textContent = match ? "✓ Las contraseñas coinciden" : "✗ Las contraseñas no coinciden";
-    matchMsg.style.color = match ? "var(--success, #38a169)" : "var(--danger, #e53e3e)";
+    matchMsg.classList.toggle("is-match", match);
+    matchMsg.classList.toggle("is-mismatch", !match);
     return match;
   }
 
@@ -823,21 +817,18 @@ function initPasswordForm() {
     btn.disabled = true;
 
     try {
-      const res = await fetch("/api/settings/password", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Error al actualizar");
+      await Stockly.core.http.put("/api/settings/password", payload);
 
       form.reset();
-      matchMsg.style.display = "none";
+      matchMsg.hidden = true;
       const badge = document.getElementById("passwordSavedBadge");
       badge?.classList.add("visible");
       setTimeout(() => badge?.classList.remove("visible"), 2500);
     } catch (err) {
-      notifySettings(err.message, true);
+      const message = err && err.isHttpError && err.status
+        ? ((err.data && err.data.error) || "Error al actualizar")
+        : err.message;
+      notifySettings(message, true);
     } finally {
       btn.disabled = false;
     }

@@ -42,9 +42,14 @@ class SalesMixin:
                         AND track_stock = 1),
                     (SELECT COUNT(*)
                     FROM sells
-                    WHERE DATE(date) = ?)
+                    WHERE DATE(date) = ?),
+                    (SELECT COUNT(*)
+                    FROM items
+                    WHERE status = 1
+                        AND track_stock = 1
+                        AND quantity = 0)
             """, (today,))
-            products, low_stock, sales_today = cur.fetchone()
+            products, low_stock, sales_today, out_of_stock = cur.fetchone()
 
             cur.execute("""
                 SELECT
@@ -56,8 +61,9 @@ class SalesMixin:
                 FROM items
                 WHERE status = 1
                 AND track_stock = 1
+                AND quantity > 0
                 AND quantity <= min_quantity
-                ORDER BY quantity ASC
+                ORDER BY quantity ASC, name ASC
                 LIMIT 10
             """)
             low_stock_list = [
@@ -74,6 +80,7 @@ class SalesMixin:
             "products": products,
             "low_stock": low_stock,
             "sales_today": sales_today,
+            "out_of_stock": out_of_stock,
             "low_stock_list": low_stock_list,
             "expires_soon": self.get_count(
                 """
@@ -81,7 +88,8 @@ class SalesMixin:
                 FROM items
                 WHERE status = 1
                 AND expiration_date IS NOT NULL
-                AND DATE(expiration_date) <= DATE('now', '+7 days')
+                AND TRIM(expiration_date) <> ''
+                AND DATE(expiration_date) BETWEEN DATE('now') AND DATE('now', '+7 days')
                 """
             ),
         }
