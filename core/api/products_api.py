@@ -101,7 +101,8 @@ def get_all_products():
 
     Query Parameters:
         search      (str, optional) : Busqueda por nombre, codigo de barras o descripcion
-        view_mode   (str, optional) : "all" | "in_stock" | "low_stock" | "out_of_stock"
+        view_mode   (str, optional) : "all" | "in_stock" | "low_stock" | "out_of_stock" |
+                                      "expired" | "expiring_soon"
         sort        (str, optional) : Campo de orden: "name" | "stock" | "price"  (default: "name")
         order       (str, optional) : "asc" | "desc"  (default: "asc")
         page        (int, optional) : Numero de pagina, 1-based  (default: 1)
@@ -153,6 +154,8 @@ def get_all_products():
         where.append("track_stock = 1 AND quantity > 0 AND quantity <= min_quantity")
     elif view_mode == "out_of_stock":
         where.append("track_stock = 1 AND quantity = 0")
+    elif view_mode in ("expired", "expiring_soon"):
+        where.append(INVENTORY_VIEW_FILTERS[view_mode])
 
     where_clause = " AND ".join(where)
 
@@ -166,7 +169,8 @@ def get_all_products():
         data_query = f"""
             SELECT id, barrs_code, name, description, quantity, min_quantity, price, status, expiration_date, created_at, updated_at,
                    track_stock, allow_custom_price, sale_unit,
-                   {INVENTORY_STATE_SQL} AS inventory_state
+                   {INVENTORY_STATE_SQL} AS inventory_state,
+                   CAST(julianday(DATE(expiration_date)) - julianday(DATE('now')) AS INTEGER) AS days_to_expiry
             FROM items
             WHERE {where_clause}
             ORDER BY {sort_column} {order}
@@ -191,6 +195,7 @@ def get_all_products():
                 "allow_custom_price": bool(row[12]),
                 "sale_unit": row[13],
                 **_inventory_state_fields(row[14]),
+                "days_to_expiry": row[15],
             }
             for row in rows
         ]

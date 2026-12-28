@@ -53,50 +53,6 @@
     };
   }
 
-  /* ── Sales list pagination ───────────────────────────── */
-  (function initSalesPagination() {
-    const rows = Array.from(document.querySelectorAll('.sale-row'));
-    const total = rows.length;
-    if (total === 0) return;
-
-    let page = 1;
-    let pageSize = 10;
-
-    const paginationEl = $('sales-pagination');
-    const pageInfoEl = $('sales-page-info');
-    const psWrapEl = $('sales-pagesize-wrap');
-    const fromEl = $('sales-from');
-    const toEl = $('sales-to');
-    const totalEl = $('sales-total');
-    const buttonsEl = $('sales-page-buttons');
-    const pageSizeSel = $('sales-page-size');
-
-    function render() {
-      const totalPages = Math.ceil(total / pageSize) || 1;
-      if (page > totalPages) page = totalPages;
-
-      const start = (page - 1) * pageSize;
-      const end = Math.min(start + pageSize, total);
-
-      rows.forEach((row, i) => {
-        row.classList.toggle('hidden', !(i >= start && i < end));
-      });
-
-      fromEl.textContent = start + 1;
-      toEl.textContent = end;
-      totalEl.textContent = total;
-      pageInfoEl.classList.remove('hidden');
-      psWrapEl.classList.remove('hidden');
-
-      const showPag = totalPages > 1;
-      paginationEl.classList.toggle('hidden', !showPag);
-      if (showPag) renderPagination(buttonsEl, page, totalPages, function (pg) { page = pg; render(); });
-    }
-
-    pageSizeSel.addEventListener('change', function () { pageSize = parseInt(this.value); page = 1; render(); });
-    render();
-  })();
-
   /* ── Detail modal ────────────────────────────────────── */
   let detailProducts = [];
   let detailPage = 1;
@@ -178,144 +134,99 @@
   updateClock();
   setInterval(updateClock, 1000);
 
-  /* ── Default dates ───────────────────────────────────── */
-  const today = new Date();
-  const thirtyAgo = new Date(today);
-  thirtyAgo.setDate(today.getDate() - 30);
-  $('dateTo').valueAsDate = today;
-  $('dateFrom').valueAsDate = thirtyAgo;
+  /* ── Filtros y paginación (en el navegador) ──────────── */
+  const rows = Array.from(document.querySelectorAll('#salesTableBody .sale-row'));
+  let filtered = rows;
+  let page = 1;
 
-  /* ── Filter form ─────────────────────────────────────── */
-  function applyClientFilters() {
-    const dateFrom = $('dateFrom').value;
-    const dateTo = $('dateTo').value;
-    const productFilter = $('productFilter').value.toLowerCase();
-    const vendedorFilter = $('vendedorFilter').value.toLowerCase();
+  const isoDay = date => date.toLocaleDateString('sv-SE'); // AAAA-MM-DD local
 
-    const rows = document.querySelectorAll('#salesTableBody .sale-row');
-    let visibleCount = 0;
-    let totalSales = 0, totalProducts = 0;
-
-    rows.forEach(row => {
-      const saleDate = (row.dataset.date || '').slice(0, 10);
-      const products = row.cells[2].textContent.toLowerCase();
-      const vendedor = row.cells[5].textContent.toLowerCase();
-      const total = parseFloat((row.cells[4].textContent || '').replace(/[$,]/g, '')) || 0;
-      const quantity = parseFloat(row.dataset.qty) || 0;
-
-      let show = true;
-
-      if (dateFrom && saleDate < dateFrom) show = false;
-      if (dateTo && saleDate > dateTo) show = false;
-      if (productFilter && !products.includes(productFilter)) show = false;
-      if (vendedorFilter && !vendedor.includes(vendedorFilter)) show = false;
-
-      row.classList.toggle('hidden', !show);
-
-      if (show) {
-        visibleCount++;
-        totalSales += total;
-        totalProducts += quantity;
-      }
-    });
-
-    // Update stats
-    $('totalSales').textContent = '$' + totalSales.toFixed(2);
-    $('totalTransactions').textContent = visibleCount;
-    $('totalProducts').textContent = totalProducts;
-
-    // Show/hide empty state
-    const emptyRow = $('empty-sales-row');
-    if (emptyRow) emptyRow.classList.toggle('hidden', visibleCount !== 0);
-
-    // Re-init pagination with visible rows
-    initSalesPaginationAfterFilter();
+  function rangeDates(range) {
+    const now = new Date();
+    if (range === 'all') return ['', ''];
+    const from = new Date(now);
+    if (range === 'week') from.setDate(now.getDate() - 6);
+    if (range === 'month') from.setDate(1);
+    return [isoDay(from), isoDay(now)];
   }
 
-  function initSalesPaginationAfterFilter() {
-    const rows = Array.from(document.querySelectorAll('.sale-row'));
-    const visibleRows = rows.filter(r => !r.classList.contains('hidden'));
-    const total = visibleRows.length;
-
-    const paginationEl = $('sales-pagination');
-    const pageInfoEl = $('sales-page-info');
-    const psWrapEl = $('sales-pagesize-wrap');
-    const fromEl = $('sales-from');
-    const toEl = $('sales-to');
-    const totalEl = $('sales-total');
-    const buttonsEl = $('sales-page-buttons');
-    const pageSizeSel = $('sales-page-size');
-
-    let page = 1;
-    let pageSize = 10;
-
-    function renderFilterPagination() {
-      const totalPages = Math.ceil(total / pageSize) || 1;
-      if (page > totalPages) page = totalPages;
-
-      const start = (page - 1) * pageSize;
-      const end = Math.min(start + pageSize, total);
-
-      rows.forEach(row => {
-        const idx = visibleRows.indexOf(row);
-        row.classList.toggle('hidden', !(idx >= start && idx < end));
-      });
-
-      fromEl.textContent = total > 0 ? start + 1 : 0;
-      toEl.textContent = end;
-      totalEl.textContent = total;
-      pageInfoEl.classList.toggle('hidden', total <= 0);
-      psWrapEl.classList.toggle('hidden', total <= 0);
-
-      const showPag = totalPages > 1;
-      paginationEl.classList.toggle('hidden', !showPag);
-      if (showPag) renderPagination(buttonsEl, page, totalPages, function (pg) { page = pg; renderFilterPagination(); });
-    }
-
-    pageSizeSel.onchange = null;
-    pageSizeSel.addEventListener('change', function () { pageSize = parseInt(this.value); page = 1; renderFilterPagination(); });
-    renderFilterPagination();
+  function inDates(row, from, to) {
+    const day = row.dataset.date.slice(0, 10);
+    return (!from || day >= from) && (!to || day <= to);
   }
 
-  $('filterForm').addEventListener('submit', function (e) {
-    e.preventDefault();
-    const dateFrom = $('dateFrom').value;
-    const dateTo = $('dateTo').value;
-    const range = validator.validateDateRange(dateFrom, dateTo);
+  function render() {
+    const size = Number($('sales-page-size').value);
+    const total = filtered.length;
+    const pages = Math.ceil(total / size) || 1;
+    page = Math.min(page, pages);
+    const start = (page - 1) * size;
+    const visible = new Set(filtered.slice(start, start + size));
+    rows.forEach(row => row.classList.toggle('hidden', !visible.has(row)));
+
+    $('empty-sales-row').classList.toggle('hidden', total > 0);
+    $('sales-page-info').classList.toggle('hidden', total === 0);
+    $('sales-pagesize-wrap').classList.toggle('hidden', total === 0);
+    $('sales-from').textContent = start + 1;
+    $('sales-to').textContent = Math.min(start + size, total);
+    $('sales-total').textContent = total;
+    $('sales-pagination').classList.toggle('hidden', pages <= 1);
+    renderPagination($('sales-page-buttons'), page, pages, function (next) { page = next; render(); });
+  }
+
+  function applyFilters() {
+    const from = $('dateFrom').value;
+    const to = $('dateTo').value;
+    const range = validator.validateDateRange(from, to);
     if (range.error) {
       toast.warning(range.error);
       return;
     }
-    applyClientFilters();
+    const product = $('productFilter').value.trim().toLowerCase();
+    const vendor = $('vendedorFilter').value.trim().toLowerCase();
+    filtered = rows.filter(row => inDates(row, from, to) &&
+      row.dataset.products.toLowerCase().includes(product) &&
+      row.dataset.vendor.toLowerCase().includes(vendor));
+
+    const sum = key => filtered.reduce((acc, row) => acc + (Number(row.dataset[key]) || 0), 0);
+    $('totalSales').textContent = '$' + sum('total').toFixed(2);
+    $('totalTransactions').textContent = filtered.length;
+    $('totalProducts').textContent = Math.round(sum('qty') * 1000) / 1000;
+
+    // El período activo es el que coincide con las fechas elegidas
+    document.querySelectorAll('.sx-chip').forEach(chip => {
+      const [a, b] = rangeDates(chip.dataset.range);
+      chip.setAttribute('aria-pressed', String(a === from && b === to));
+    });
+    page = 1;
+    render();
+  }
+
+  document.querySelectorAll('.sx-chip').forEach(chip => {
+    const [from, to] = rangeDates(chip.dataset.range);
+    chip.querySelector('b').textContent = rows.filter(row => inDates(row, from, to)).length;
+    chip.addEventListener('click', () => {
+      [$('dateFrom').value, $('dateTo').value] = rangeDates(chip.dataset.range);
+      applyFilters();
+    });
+  });
+
+  $('filterForm').addEventListener('submit', e => { e.preventDefault(); applyFilters(); });
+  ['productFilter', 'vendedorFilter'].forEach(id => $(id).addEventListener('input', applyFilters));
+  ['dateFrom', 'dateTo'].forEach(id => $(id).addEventListener('change', applyFilters));
+  $('sales-page-size').addEventListener('change', () => { page = 1; render(); });
+  $('salesTableBody').addEventListener('click', e => {
+    if (e.target.closest('a, button')) return;
+    const row = e.target.closest('.sale-row');
+    if (row) window.viewSaleDetail(Number(row.dataset.id));
   });
 
   window.clearFilters = function () {
     $('filterForm').reset();
-    const t = new Date(), tda = new Date(t);
-    tda.setDate(t.getDate() - 30);
-    $('dateTo').valueAsDate = t;
-    $('dateFrom').valueAsDate = tda;
-
-    // Show all rows and recalculate stats
-    document.querySelectorAll('#salesTableBody .sale-row').forEach(row => {
-      row.classList.remove('hidden');
-    });
-
-    // Reinitialize pagination
-    const rows = Array.from(document.querySelectorAll('.sale-row'));
-    const total = rows.length;
-    let totalSales = 0, totalProducts = 0;
-    rows.forEach(row => {
-      totalSales += parseFloat((row.cells[4].textContent || '').replace(/[$,]/g, '')) || 0;
-      totalProducts += parseFloat(row.dataset.qty) || 0;
-    });
-    $('totalSales').textContent = '$' + totalSales.toFixed(2);
-    $('totalTransactions').textContent = total;
-    $('totalProducts').textContent = totalProducts;
-
-    // Reset pagination
-    location.reload();
+    applyFilters();
   };
+
+  applyFilters();
 
   /* ── View detail ─────────────────────────────────────── */
   window.viewSaleDetail = async function (saleId) {
@@ -369,40 +280,25 @@
     }, 150);
   };
 
-  /* ── CSV export ──────────────────────────────────────── */
+  /* ── CSV export: todas las ventas filtradas ──────────── */
   window.exportToCSV = async function () {
+    const table = document.createElement('table');
+    const addRow = values => {
+      const tr = table.insertRow();
+      values.forEach(value => { tr.insertCell().innerText = value; });
+    };
+    addRow(['ID', 'Fecha', 'Productos', 'Cantidad', 'Total', 'Vendedor', 'Pago']);
+    filtered.forEach(row => addRow([row.dataset.id, row.dataset.date, row.dataset.products,
+      row.dataset.quantityLabel, row.dataset.total, row.dataset.vendor, row.dataset.payment]));
+
     try {
-      const table = document.querySelector('.sh-table:not(.sh-table--modal)');
-      if (!table) {
-        toast.error('No se encontró tabla para exportar');
-        return;
-      }
-
-      const filename = 'ventas_' + new Date().toISOString().split('T')[0] + '.csv';
-
-      await window.CSVExporter.exportFromHTMLTable(table, filename, 1);
+      await window.CSVExporter.exportFromHTMLTable(table, 'ventas_' + isoDay(new Date()) + '.csv', 0);
       toast.success('CSV exportado correctamente');
     } catch (err) {
       console.error('Error al exportar CSV:', err);
-      if (err.name !== 'AbortError') {
-        toast.error('Error al exportar: ' + err.message);
-      }
+      if (err.name !== 'AbortError') toast.error('Error al exportar: ' + err.message);
     }
   };
-
-  /* ── Stats ───────────────────────────────────────────── */
-  (function calculateStats() {
-    const rows = document.querySelectorAll('#salesTableBody .sale-row');
-    if (!rows.length) return;
-    let totalSales = 0, totalProducts = 0;
-    rows.forEach(row => {
-      totalSales += parseFloat((row.cells[4].textContent || '').replace(/[$,]/g, '')) || 0;
-      totalProducts += parseFloat(row.dataset.qty) || 0;
-    });
-    $('totalSales').textContent = '$' + totalSales.toFixed(2);
-    $('totalTransactions').textContent = rows.length;
-    $('totalProducts').textContent = totalProducts;
-  })();
 
   /* ── Data-action delegation ──────────────────────────── */
   document.addEventListener('click', function (e) {

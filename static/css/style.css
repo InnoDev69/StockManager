@@ -59,7 +59,8 @@ input, select, textarea { background: var(--panel); border-color: var(--border-s
 input:focus, select:focus, textarea:focus { background: var(--panel); }
 @media (prefers-color-scheme: dark) {
   html { color-scheme: dark; }
-  :root { --bg: #10141c; --panel: #171c26; --panel-2: #1d2430; --card: #171c26; --text: #eef2f7; --text-muted: #a3afbf; --border: #2a3443; --border-strong: #3a4657; }
+  :root {
+    --expired: #c084fc; --bg: #10141c; --panel: #171c26; --panel-2: #1d2430; --card: #171c26; --text: #eef2f7; --text-muted: #a3afbf; --border: #2a3443; --border-strong: #3a4657; }
 }
 
 /* ============== NOTIFICATIONS (Toast/Modal) ============== */

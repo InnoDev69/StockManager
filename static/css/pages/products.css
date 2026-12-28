@@ -1793,49 +1793,76 @@
   }
 
   /* Columnas de la tabla: no se comprimen y la de acciones queda fija a la derecha */
-  .products-table { min-width: 900px; }
+  .products-table { min-width: 760px; }
   .products-table th:nth-child(3),
-  .products-table td:nth-child(3) { min-width: 200px; }
-  .products-table td:nth-child(3) > div:first-child { min-width: 200px; }
+  .products-table td:nth-child(2) { min-width: 170px; }
 
-  .products-table th:last-child,
-  .products-table td:last-child {
-    position: sticky;
-    right: 0;
-    z-index: 2;
-    background: var(--panel);
-    box-shadow: -8px 0 8px -8px rgba(0, 0, 0, 0.35);
-  }
-  .products-table thead th:last-child {
-    background: var(--panel-2);
-    z-index: 3;
-  }
-  .products-table tbody tr:hover td:last-child {
-    background-color: color-mix(in srgb, var(--panel) 100%, white 3%);
-  }
-  .products-table tbody tr.row-selected td:last-child {
-    background-color: color-mix(in srgb, var(--panel) 93%, var(--brand) 7%);
-  }
-
-  @media (max-width: 1100px) {
-    .products-table th:nth-child(8), .products-table td:nth-child(8) { display: none; }
-  }
 
   @media (max-width: 900px) {
     .products-table th,
     .products-table td { padding: 0.75rem 0.6rem !important; }
   }
 
-  @media (max-width: 768px) {
-    .products-table th:nth-child(5), .products-table td:nth-child(5) { display: none; }
-  }
-
   @media (max-width: 640px) {
-    .products-table th:nth-child(2), .products-table td:nth-child(2),
     .pm-preview-table th:nth-child(2), .pm-preview-table td:nth-child(2) { display: none; }
   }
 
   [hidden] {
     display: none !important;
   }
+}
+
+/* ── Rediseño de la lista de productos ───────────────────────── */
+.pm-chips { display: flex; flex-wrap: wrap; gap: var(--spacing-sm); margin-bottom: var(--section-gap); }
+.pm-chip { display: inline-flex; align-items: center; gap: var(--spacing-sm); padding: var(--spacing-sm) var(--spacing-lg); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--panel); color: var(--text); box-shadow: none; cursor: pointer; }
+.pm-chip[aria-pressed="true"] { border-color: var(--brand); background: var(--brand-soft); }
+.pm-chip__count { font-weight: 700; }
+.pm-tone--expired { color: var(--expired); }
+
+/* Las casillas solo existen en modo selección */
+.products-table:not(.pm-selecting) th:first-child,
+.products-table:not(.pm-selecting) td:first-child { display: none; }
+.products-table.pm-selecting tbody tr { cursor: pointer; }
+.products-table.pm-selecting .pm-checkbox { appearance: none; width: 22px; height: 22px; min-height: 0; padding: 0; border: 2px solid var(--text-muted); border-radius: 50%; cursor: pointer; }
+.products-table.pm-selecting .pm-checkbox:checked { border: 7px solid var(--brand); }
+
+.pm-level { display: block; width: 96px; height: 4px; margin-top: var(--spacing-xs); border: 0; border-radius: 2px; overflow: hidden; appearance: none; background: var(--border); }
+.pm-level::-webkit-progress-bar { background: var(--border); }
+.pm-level::-webkit-progress-value { background: currentColor; }
+.pm-level::-moz-progress-bar { background: currentColor; }
+.pm-level--success { color: var(--success); }
+.pm-level--warning { color: var(--warning); }
+.pm-level--danger { color: var(--danger); }
+
+/* Vencimiento: violeta = vencido, ámbar = por vencer. El rojo queda para "Sin stock". */
+.pm-expiry { display: inline-flex; align-items: center; gap: var(--spacing-sm); padding: var(--spacing-sm) var(--spacing-md); border: 1px solid var(--border); border-radius: var(--radius-sm); white-space: nowrap; }
+.pm-expiry strong, .pm-expiry small { display: block; }
+.pm-expiry small { color: var(--text-muted); }
+.pm-expiry--soon { border-color: var(--warning); background: var(--warning-soft); color: var(--warning); }
+.pm-expiry--expired { border: 2px solid var(--expired); background: color-mix(in srgb, var(--expired) 16%, transparent); color: var(--expired); }
+.pm-expiry--soon small, .pm-expiry--expired small { color: inherit; font-weight: 700; }
+.products-table tr.pm-row--expired > td:nth-child(2) { box-shadow: inset 4px 0 0 var(--expired); }
+
+@media (max-width: 640px) {
+  .products-table, .products-table tbody { display: block; }
+  .products-table thead { display: none; }
+  .products-table tbody tr { display: grid; grid-template-columns: 1fr 1fr; padding: var(--spacing-sm) 0; }
+  .products-table.pm-selecting tbody tr { grid-template-columns: 1fr 1fr; }
+  .products-table tbody td { min-width: 0; text-align: left; }
+  .products-table tbody td:nth-child(2) { grid-column: 1 / -1; }
+  .products-table tbody td:last-child { position: static; grid-column: 1 / -1; box-shadow: none; background: transparent; }
+  .products-table:not(.pm-selecting) td:first-child { display: none; }
+}
+
+/* Mismo ancho de contenido que el Dashboard */
+main.shell-main.shell-main--inventory { width: min(100% - 2rem, 1400px); max-width: none; margin-inline: auto; padding-top: var(--spacing-xl); }
+
+/* Tabla compacta para que entren todas las columnas sin superponerse */
+.products-table .pm-th, .products-table .pm-cell { padding-inline: var(--spacing-sm); }
+.products-table .pm-status-badge { white-space: nowrap; }
+.products-table .pm-expiry { padding-inline: var(--spacing-sm); }
+.products-table .pm-row-actions { gap: 0; }
+
+@media (max-width: 640px) {
+  .products-table { min-width: 0; width: 100%; }
 }

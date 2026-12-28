@@ -22,6 +22,7 @@
   let totalPages   = 1;
   let pageSize     = 50;
   let currentProductId = null;
+  let selecting = false;
 
   // ===== SELECCIÓN MASIVA / EDICIÓN DE PRECIOS EN LOTE =====
   // Map<productId, productSnapshot> — persiste la selección entre cambios de página.
@@ -347,17 +348,30 @@
       const price  = (p.price || 0).toFixed(2);
       const isSelected = selectedProducts.has(p.id);
 
+      const tracked = p.track_stock !== false;
+      const expiry = getExpiry(p);
+      const minStock = Number(p.min_stock) || 0;
+      // La barra se llena al llegar al doble del mínimo
+      const level = minStock > 0 ? Math.min(100, (Number(p.stock) || 0) / (minStock * 2) * 100) : 100;
+
       html +=
-        '<tr data-id="' + p.id + '" class="' + (isSelected ? 'row-selected' : '') + '">' +
+        '<tr data-id="' + p.id + '" class="' + (isSelected ? 'row-selected' : '') + (expiry.state === 'expired' ? ' pm-row--expired' : '') + '">' +
           '<td class="pm-cell pm-cell--select"><input type="checkbox" class="row-select-checkbox pm-checkbox" data-select-id="' + p.id + '"' + (isSelected ? ' checked' : '') + ' aria-label="Seleccionar ' + name + '"></td>' +
-          '<td class="pm-cell"><span class="mono pm-barcode">' + (p.barcode || '—') + '</span></td>' +
           '<td class="pm-cell"><div class="pm-cell-name">' + name + '</div>' +
+            '<div class="mono text-muted pm-cell-desc">' + escapeHtml(p.barcode || '—') + '</div>' +
             (desc ? '<div class="text-muted pm-cell-desc">' + desc + '</div>' : '') + '</td>' +
-          '<td class="pm-cell pm-cell--center"><span class="mono pm-qty pm-tone--' + status.tone + '">' + (p.track_stock === false ? '—' : formatQuantity(p.stock || 0, p.sale_unit)) + '</span></td>' +
-          '<td class="pm-cell pm-cell--center"><span class="mono text-muted">' + (p.track_stock === false ? '—' : formatQuantity(p.min_stock || 0, p.sale_unit)) + '</span></td>' +
+          '<td class="pm-cell">' + (tracked
+            ? '<div class="mono pm-qty">' + formatQuantity(p.stock || 0, p.sale_unit) + '</div>' +
+              '<div class="text-muted pm-cell-desc">mínimo ' + formatQuantity(minStock, p.sale_unit) + '</div>' +
+              '<progress class="pm-level pm-level--' + status.tone + '" max="100" value="' + level + '" aria-hidden="true"></progress>'
+            : '—') + '</td>' +
           '<td class="pm-cell pm-cell--right"><span class="mono pm-price">' + (p.allow_custom_price === true ? 'Libre' : '$' + price) + '</span></td>' +
-          '<td class="pm-cell pm-cell--center"><span class="pm-status-badge ' + status.cssClass + '">' + status.text + '</span></td>' +
-          '<td class="pm-cell pm-cell--center"><span class="mono text-muted">' + (p.expiration_date || '—') + '</span></td>' +
+          '<td class="pm-cell">' + (p.expiration_date
+            ? '<div class="pm-expiry pm-expiry--' + expiry.state + '">' + CALENDAR_ICON +
+                '<span><strong class="mono">' + escapeHtml(Stockly.core.format.formatDate(p.expiration_date)) + '</strong>' +
+                '<small>' + expiry.text + '</small></span></div>'
+            : '<span class="text-muted">Sin fecha</span>') + '</td>' +
+          '<td class="pm-cell"><span class="pm-status-badge ' + status.cssClass + '">' + status.text + '</span></td>' +
           '<td class="pm-cell pm-cell--center">' +
             '<div class="pm-row-actions">' +
               (p.track_stock === false ? '' : '<button class="pm-action-btn pm-action-btn--stock" data-action="stock" data-id="' + p.id + '" title="Ajustar stock"><svg class="pm-icon-18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"/></svg></button>') +
@@ -426,18 +440,38 @@
   }
 
   async function loadStats() {
-    try {
-      const d = await http.get('/api/stats');
-      $('stat-total').textContent     = d.products  || 0;
-      $('stat-low-stock').textContent = d.low_stock || 0;
+    const counts = {
+      'stat-total': 'all', 'stat-in-stock': 'in_stock', 'stat-low-stock': 'low_stock',
+      'stat-out-stock': 'out_of_stock', 'stat-expiring': 'expiring_soon', 'stat-expired': 'expired'
+    };
+    // Todos salen del mismo endpoint que la lista, para que los totales coincidan
+    await Promise.allSettled(Object.entries(counts).map(async ([id, view]) => {
+      const d = await http.get('/api/products_all?limit=1&view_mode=' + view);
+      $(id).textContent = d.total || 0;
+    }));
+  }
 
-      const [rIn, rOut] = await Promise.allSettled([
-        http.get('/api/products_all?view_mode=in_stock&limit=1'),
-        http.get('/api/products_all?view_mode=out_of_stock&limit=1'),
-      ]);
-      if (rIn.status === 'fulfilled')  $('stat-in-stock').textContent  = rIn.value.total || 0;
-      if (rOut.status === 'fulfilled') $('stat-out-stock').textContent = rOut.value.total || 0;
-    } catch (_) { /* stats no son críticos */ }
+  function setSelecting(value) {
+    selecting = value;
+    document.querySelector('.products-table').classList.toggle('pm-selecting', value);
+    const btn = $('select-mode-btn');
+    btn.textContent = value ? 'Cancelar selección' : 'Seleccionar';
+    btn.setAttribute('aria-pressed', String(value));
+    if (!value) clearSelection();
+    else updateBulkBar();
+  }
+
+  const CALENDAR_ICON = '<svg class="pm-icon-18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 5h16v16H4zM4 10h16M8 3v4M16 3v4"/></svg>';
+
+  // Vencimiento, aparte del estado de stock. Los días los calcula el servidor.
+  function getExpiry(product) {
+    const days = product.days_to_expiry;
+    if (days === null || days === undefined) return { state: 'ok', text: '' };
+    const plural = n => n + (n === 1 ? ' día' : ' días');
+    if (days < 0)  return { state: 'expired', text: 'Vencido hace ' + plural(-days) };
+    if (days === 0) return { state: 'soon', text: 'Vence hoy' };
+    if (days <= 7) return { state: 'soon', text: 'Vence en ' + plural(days) };
+    return { state: 'ok', text: 'Faltan ' + plural(days) };
   }
 
   function getStockStatus(product) {
@@ -686,10 +720,11 @@
     const bar = $('bulk-actions-bar');
     if (!bar) return;
     const count = selectedProducts.size;
-    if (count === 0) {
+    if (!selecting) {
       hide(bar);
       return;
     }
+    $('bulk-price-btn').disabled = count === 0;
     const countEl = $('bulk-selected-count');
     const labelEl = $('bulk-selected-label');
     if (countEl) countEl.textContent = count;
@@ -1151,8 +1186,23 @@
       });
     }
 
+    $('select-mode-btn').addEventListener('click', () => setSelecting(!selecting));
+
+    const chips = document.querySelectorAll('.pm-chip');
+    chips.forEach(chip => chip.addEventListener('click', () => {
+      chips.forEach(c => c.setAttribute('aria-pressed', String(c === chip)));
+      $('filter-stock').value = chip.dataset.view;
+      applyFilters();
+    }));
+
     const tableBody = $('products-table-body');
     if (tableBody) {
+      // En modo selección, tocar cualquier parte de la fila la marca
+      tableBody.addEventListener('click', e => {
+        if (!selecting || e.target.closest('button, input, a')) return;
+        const row = e.target.closest('tr[data-id]');
+        if (row) setRowSelected(Number(row.dataset.id), !selectedProducts.has(Number(row.dataset.id)));
+      });
       tableBody.addEventListener('click', handleTableClick);
       tableBody.addEventListener('change', handleTableChange);
     }

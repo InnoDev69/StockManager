@@ -1,201 +1,92 @@
 {% extends "base.html" %}
+{% import View.COMPONENTS.value as comp %}
+
+{% block title %}Ventas - Stockly{% endblock %}
+{% block topbar_title %}Ventas{% endblock %}
+{% block main_class %}sb-main shell-main shell-main--sales{% endblock %}
+
+{% block topbar_actions %}
+  {% if has_permission(PERMS.SALES_CREATE) %}
+    {{ comp.btn('Nueva venta', href=url_for('sales.sale_new'), variant='primary', icon='cart', size='sm') }}
+  {% endif %}
+  <button type="button" class="btn btn-ghost" data-action="export-csv">Exportar CSV</button>
+{% endblock %}
 
 {% block content %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/pages/sales.css') }}">
 
-<div class="container sh-root">
-    <header class="sh-page-header">
-        <div class="sh-page-header__left">
-            <div class="sh-page-header__eyebrow">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
-                Reporte de ventas
-            </div>
-            <h1 class="sh-page-header__title">Historial de Ventas</h1>
-        </div>
-        <div class="sh-page-header__right">
-            <button type="button" class="btn btn-ghost sh-export-btn" data-action="export-csv">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-                    <polyline points="7 10 12 15 17 10"/>
-                    <line x1="12" y1="15" x2="12" y2="3"/>
-                </svg>
-                Exportar CSV
-            </button>
-        </div>
-    </header>
+<div class="sx-page">
+  <div class="sx-stats">
+    <div class="sx-stat"><span>Total vendido</span><strong class="mono" id="totalSales">$0.00</strong></div>
+    <div class="sx-stat"><span>Ventas</span><strong class="mono" id="totalTransactions">0</strong></div>
+    <div class="sx-stat"><span>Productos vendidos</span><strong class="mono" id="totalProducts">0</strong></div>
+  </div>
 
-    {% if sales %}
-        <div class="sh-stats-grid">
-            <div class="sh-stat">
-                <div class="sh-stat__icon sh-stat__icon--blue">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
-                    </svg>
-                </div>
-                <div class="sh-stat__body">
-                    <span class="sh-stat__label">Total Ventas</span>
-                    <span class="sh-stat__value" id="totalSales">$0.00</span>
-                </div>
-                <div class="sh-stat__glow sh-stat__glow--blue"></div>
-            </div>
+  <div class="sx-chips" role="group" aria-label="Filtrar por período">
+    <button type="button" class="sx-chip" data-range="all" aria-pressed="true">Todas <b class="mono"></b></button>
+    <button type="button" class="sx-chip" data-range="today" aria-pressed="false">Hoy <b class="mono"></b></button>
+    <button type="button" class="sx-chip" data-range="week" aria-pressed="false">Últimos 7 días <b class="mono"></b></button>
+    <button type="button" class="sx-chip" data-range="month" aria-pressed="false">Este mes <b class="mono"></b></button>
+  </div>
 
-            <div class="sh-stat">
-                <div class="sh-stat__icon sh-stat__icon--green">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/>
-                    </svg>
-                </div>
-                <div class="sh-stat__body">
-                    <span class="sh-stat__label">Transacciones</span>
-                    <span class="sh-stat__value" id="totalTransactions">0</span>
-                </div>
-                <div class="sh-stat__glow sh-stat__glow--green"></div>
-            </div>
+  <section class="card sx-panel">
+    <form id="filterForm" class="sx-filters" role="search">
+      <label class="sx-grow">Producto<input type="search" id="productFilter" maxlength="{{ Limits.PRODUCT_NAME_MAX }}" class="input" placeholder="Buscar por producto..."></label>
+      <label class="sx-grow">Vendedor<input type="search" id="vendedorFilter" class="input" placeholder="Buscar por vendedor..."></label>
+      <label>Desde<input type="date" id="dateFrom" class="input"></label>
+      <label>Hasta<input type="date" id="dateTo" class="input"></label>
+      <button type="button" class="btn btn-ghost" data-action="clear-filters">Limpiar</button>
+    </form>
 
-            <div class="sh-stat">
-                <div class="sh-stat__icon sh-stat__icon--red">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
-                        <polyline points="3.27 6.96 12 12.01 20.73 6.96"/>
-                        <line x1="12" y1="22.08" x2="12" y2="12"/>
-                    </svg>
-                </div>
-                <div class="sh-stat__body">
-                    <span class="sh-stat__label">Productos Vendidos</span>
-                    <span class="sh-stat__value" id="totalProducts">0</span>
-                </div>
-                <div class="sh-stat__glow sh-stat__glow--red"></div>
-            </div>
-        </div>
-    {% endif %}
-
-    <div class="card sh-filters-card">
-        <div class="sh-filters-card__header">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
-            <span>Filtros de búsqueda</span>
-        </div>
-        <form id="filterForm" class="sh-filter-grid">
-            <div class="sh-field">
-                <label class="sh-label" for="dateFrom">Fecha desde</label>
-                <input type="date" id="dateFrom" name="date_from" class="input sh-input">
-            </div>
-            <div class="sh-field">
-                <label class="sh-label" for="dateTo">Fecha hasta</label>
-                <input type="date" id="dateTo" name="date_to" class="input sh-input">
-            </div>
-            <div class="sh-field">
-                <label class="sh-label" for="productFilter">Producto</label>
-                <input type="text" id="productFilter" max="{{Limits.PRODUCT_NAME_MAX}}" name="product" class="input sh-input" placeholder="Buscar por producto...">
-            </div>
-            <div class="sh-field">
-                <label class="sh-label" for="vendedorFilter">Vendedor</label>
-                <input type="text" id="vendedorFilter" name="vendedor" class="input sh-input" placeholder="Buscar por vendedor...">
-            </div>
-            <div class="sh-filter-actions">
-                <button type="submit" class="btn">Filtrar</button>
-                <button type="button" class="btn btn-ghost" data-action="clear-filters">Limpiar</button>
-            </div>
-        </form>
-    </div>
-
-    <div class="card sh-table-card">
-        <div class="sh-table-card__header">
-            <div class="sh-table-card__title-row">
-                <h3 class="sh-table-card__title">Detalle de Ventas</h3>
-                <div id="sales-page-info" class="sh-page-info hidden">
-                    Mostrando <strong><span id="sales-from">0</span>–<span id="sales-to">0</span></strong>
-                    de <strong><span id="sales-total">0</span></strong> ventas
-                </div>
-            </div>
-            <div class="sh-table-card__controls">
-                <div class="sh-page-size-wrap hidden" id="sales-pagesize-wrap">
-                    <label class="sh-label-inline">Por página:</label>
-                    <select id="sales-page-size" class="sh-select-sm">
-                        <option value="10" selected>10</option>
-                        <option value="20">20</option>
-                        <option value="50">50</option>
-                    </select>
-                </div>
-            </div>
-        </div>
-
-        <div class="sh-table-wrap">
-            <table class="sh-table">
-                <thead>
-                    <tr>
-                        <th>ID</th>
-                        <th>Fecha</th>
-                        <th>Productos</th>
-                        <th class="sh-th--num">Cant.</th>
-                        <th class="sh-th--num">Total</th>
-                        <th>Vendedor</th>
-                        <th>Pago</th>
-                        <th></th>
-                    </tr>
-                </thead>
-                <tbody id="salesTableBody">
-                    {% if sales %}
-                        {% for sale in sales %}
-                        <tr class="sale-row" data-index="{{ loop.index0 }}" data-date="{{ sale.date }}" data-qty="{{ sale.total_quantity }}">
-                            <td><span class="sh-id">#{{ sale.id }}</span></td>
-                            <td class="sh-td--date">{{ sale.date | datetime_ar }}</td>
-                            <td>
-                                <div class="sh-badge-list">
-                                    {% for product in sale.products %}
-                                    <span class="sh-badge">{{ product.name }}</span>
-                                    {% endfor %}
-                                </div>
-                            </td>
-                            <td class="sh-td--num">{{ sale.total_quantity_label }}</td>
-                            <td class="sh-td--num sh-td--total">${{ "%.2f"|format(sale.total) }}</td>
-                            <td class="sh-td--vendedor">{{ sale.vendedor or '—' }}</td>
-                            <td>
-                                <span class="sh-badge sh-badge--payment">
-                                    {{ sale.payment_method or 'Efectivo' }}
-                                </span>
-                            </td>
-                            <td class="sh-td--action">
-                                <div class="sh-row-actions">
-                                    <button type="button" class="sh-btn-icon" data-action="view-sale-detail" data-sale-id="{{ sale.id }}" title="Ver detalle">
-                                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+    <div class="sx-scroll">
+      <table class="sx-table">
+        <thead>
+          <tr><th>Venta</th><th>Productos</th><th>Cantidad</th><th class="sx-num">Total</th><th>Vendedor</th><th>Pago</th><th>Acciones</th></tr>
+        </thead>
+        <tbody id="salesTableBody">
+          {% for sale in sales or [] %}
+          <tr class="sale-row hidden" data-id="{{ sale.id }}" data-date="{{ sale.date }}" data-qty="{{ sale.total_quantity }}"
+              data-total="{{ '%.2f'|format(sale.total) }}" data-vendor="{{ sale.vendedor or '' }}"
+              data-payment="{{ sale.payment_method or 'Efectivo' }}" data-quantity-label="{{ sale.total_quantity_label }}"
+              data-products="{{ sale.products|map(attribute='name')|join(' · ') }}">
+            <td><strong>#{{ sale.id }}</strong><small>{{ sale.date | datetime_ar }}</small></td>
+            <td class="sx-products">
+              {% for product in sale.products[:2] %}<span>{{ product.name }}</span>{% endfor %}
+              {% if sale.products|length > 2 %}<small>+{{ sale.products|length - 2 }} más</small>{% endif %}
+            </td>
+            <td>{{ sale.total_quantity_label }}</td>
+            <td class="sx-num"><strong class="mono">${{ "%.2f"|format(sale.total) }}</strong></td>
+            <td>{{ sale.vendedor or '—' }}</td>
+            <td><span class="sx-pay">{{ sale.payment_method or 'Efectivo' }}</span></td>
+            <td>
+              <div class="sx-actions">
+                <button type="button" class="sx-icon" data-action="view-sale-detail" data-sale-id="{{ sale.id }}" title="Ver detalle" aria-label="Ver detalle de la venta {{ sale.id }}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                             <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
                                             <circle cx="12" cy="12" r="3"/>
-                                        </svg>
-                                    </button>
-                                    {% if has_permission(PERMS.SALES_EDIT) %}
-                                    <a href="/sales/{{ sale.id }}/edit" class="sh-btn-icon" title="Editar venta">
-                                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        </svg></button>
+                {% if has_permission(PERMS.SALES_EDIT) %}
+                <a href="/sales/{{ sale.id }}/edit" class="sx-icon" title="Editar venta" aria-label="Editar la venta {{ sale.id }}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                             <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
                                             <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
-                                        </svg>
-                                    </a>
-                                    {% endif %}
-                                </div>
-                            </td>
-                        </tr>
-                        {% endfor %}
-                    {% endif %}
-                    <tr id="empty-sales-row"{% if sales %} class="hidden"{% endif %}>
-                        <td colspan="8">
-                            <div class="sh-empty">
-                                <div class="sh-empty__icon">
-                                    <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2">
-                                        <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
-                                    </svg>
-                                </div>
-                                <p class="sh-empty__title">Sin resultados</p>
-                                <p class="sh-empty__sub">Intenta ajustar los filtros de búsqueda</p>
-                            </div>
-                        </td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
-
-        <div id="sales-pagination" class="sh-pagination hidden">
-            <div id="sales-page-buttons" class="sh-pg-buttons"></div>
-        </div>
+                                        </svg></a>
+                {% endif %}
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
     </div>
+    <p id="empty-sales-row" class="sx-empty hidden">No hay ventas con estos filtros.</p>
+
+    <footer class="sx-footer">
+      <span id="sales-page-info" class="hidden">Mostrando <span id="sales-from">0</span>–<span id="sales-to">0</span> de <span id="sales-total">0</span> ventas</span>
+      <label id="sales-pagesize-wrap" class="hidden">Por página:
+        <select id="sales-page-size"><option value="10" selected>10</option><option value="20">20</option><option value="50">50</option></select>
+      </label>
+      <div id="sales-pagination" class="hidden"><div id="sales-page-buttons" class="sh-pg-buttons"></div></div>
+    </footer>
+  </section>
 </div>
 
 <div id="saleModalStaging" class="sale-modal-staging" hidden>

@@ -78,12 +78,6 @@
 
       {% if show_tools %}
       <div class="sb__section">
-        {% if has_permission(PERMS.SALES_VIEW_ALL) %}
-        <a href="{{ url_for('sales.sales') }}" class="sb__action" data-match="/sales">
-          <span class="sb__action-icon sb__action-icon--brand">{{ comp.icon('history', 13) }}</span>
-          Historial
-        </a>
-        {% endif %}
         {% if has_permission(PERMS.PRODUCTS_MANAGE) %}
         <a href="{{ url_for('products.import_preview') }}" class="sb__action" data-match="/import">
           <span class="sb__action-icon sb__action-icon--brand">{{ comp.icon('import', 13) }}</span>
@@ -183,7 +177,7 @@
         <span class="sb__toggle-bar"></span>
       </button>
 
-      <h1 class="shell-topbar__title">{% block topbar_title %}Stockly{% endblock %}</h1>
+      <h1 class="shell-topbar__title">{% block topbar_title %} {% endblock %}</h1>
 
       <div class="shell-topbar__actions">
         {% block topbar_actions %}{% endblock %}

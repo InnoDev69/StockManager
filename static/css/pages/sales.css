@@ -1986,3 +1986,44 @@
     .sale-form-page .total-amount { font-size: 1.6rem; }
   }
 }
+
+/* ── Rediseño del historial de ventas (misma línea que Inventario) ── */
+main.shell-main.shell-main--sales { width: min(100% - 2rem, 1400px); max-width: none; margin-inline: auto; padding-top: var(--spacing-xl); }
+.sx-page { display: flex; flex-direction: column; gap: var(--section-gap); }
+.sx-page .hidden { display: none; }
+.sx-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--spacing-md); }
+.sx-stat { padding: var(--spacing-lg) var(--spacing-xl); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--panel); }
+.sx-stat span { display: block; color: var(--text-muted); font-size: .85rem; }
+.sx-stat strong { font-size: 1.6rem; }
+.sx-chips { display: flex; flex-wrap: wrap; gap: var(--spacing-sm); }
+.sx-chip { display: inline-flex; gap: var(--spacing-sm); padding: var(--spacing-sm) var(--spacing-lg); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--panel); color: var(--text); box-shadow: none; cursor: pointer; }
+.sx-chip[aria-pressed="true"] { border-color: var(--brand); background: var(--brand-soft); }
+.sx-chip b { color: var(--brand); }
+.sx-panel { padding: 0; overflow: hidden; }
+.sx-filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--spacing-md); padding: var(--spacing-lg); border-bottom: 1px solid var(--border); }
+.sx-filters label { display: flex; flex-direction: column; gap: var(--spacing-xs); color: var(--text-muted); font-size: .85rem; }
+.sx-filters .sx-grow { flex: 1 1 180px; }
+.sx-scroll { overflow-x: auto; }
+.sx-table { width: 100%; border-collapse: collapse; }
+.sx-table th { color: var(--text-muted); font-size: .75rem; text-transform: uppercase; letter-spacing: .04em; }
+.sx-table th, .sx-table td { padding: var(--spacing-md); border-bottom: 1px solid var(--border); text-align: left; vertical-align: middle; }
+.sx-table .sx-num { text-align: right; }
+.sx-table td small { display: block; color: var(--text-muted); white-space: nowrap; }
+.sx-table tbody tr { cursor: pointer; }
+.sx-table tbody tr:hover { background: var(--brand-soft); }
+.sx-products span { display: block; }
+.sx-pay { display: inline-block; padding: var(--spacing-xs) var(--spacing-md); border: 1px solid var(--border); border-radius: var(--radius-sm); white-space: nowrap; }
+.sx-actions { display: flex; gap: var(--spacing-xs); }
+.sx-icon { display: inline-flex; padding: var(--spacing-sm); border: 1px solid transparent; border-radius: var(--radius-sm); background: transparent; color: var(--brand); box-shadow: none; cursor: pointer; }
+.sx-icon:hover { border-color: var(--brand); background: var(--brand-soft); }
+.sx-empty { margin: 0; padding: var(--spacing-4xl); color: var(--text-muted); text-align: center; }
+.sx-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--spacing-md); padding: var(--spacing-md) var(--spacing-lg); color: var(--text-muted); font-size: .85rem; }
+
+@media (max-width: 700px) {
+  .sx-table, .sx-table tbody { display: block; }
+  .sx-table thead { display: none; }
+  .sx-table tbody tr { display: grid; grid-template-columns: 1fr auto; padding: var(--spacing-sm) 0; border-bottom: 1px solid var(--border); }
+  .sx-table tbody tr.hidden { display: none; }
+  .sx-table td { border: 0; padding: var(--spacing-xs) var(--spacing-md); }
+  .sx-table .sx-products { grid-column: 1 / -1; }
+}

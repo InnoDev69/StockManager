@@ -1,28 +1,22 @@
 {% extends "base.html" %}
+{% import View.COMPONENTS.value as comp %}
 
 {% block title %}Administrar Productos - Stockly{% endblock %}
+
+{% block topbar_title %}Inventario{% endblock %}
+{% block main_class %}sb-main shell-main shell-main--inventory{% endblock %}
+
+{% block topbar_actions %}
+  {% if has_permission(PERMS.PRODUCTS_MANAGE) %}
+    {{ comp.btn('Nuevo producto', href=url_for('products.product_new'), variant='primary', icon='plus', size='sm') }}
+  {% endif %}
+{% endblock %}
 
 {% block content %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/pages/products.css') }}">
 
 {% set flash_messages = get_flashed_messages(with_categories=True) %}
 <div id="flash-messages" hidden data-messages='{{ flash_messages|tojson }}'></div>
-
-<!-- Header -->
-<header class="pm-page-header">
-  <div>
-    <div class="pm-title-row">
-      <span class="pm-title-icon">
-        <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
-          <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
-          <polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/>
-        </svg>
-      </span>
-      <h1 class="pm-page-title">Administrar Productos</h1>
-    </div>
-    <p class="text-muted pm-page-subtitle">Edita, elimina o gestiona el inventario completo</p>
-  </div>
-</header>
 
 <!-- Barra de búsqueda y filtros -->
 <section class="card pm-panel">
@@ -42,16 +36,6 @@
       </div>
     </div>
 
-    <div class="pm-filter-stock">
-      <label for="filter-stock" class="text-muted pm-field-label">Estado de stock</label>
-      <select id="filter-stock">
-        <option value="all">Todos</option>
-        <option value="in_stock">En stock</option>
-        <option value="low_stock">Stock bajo</option>
-        <option value="out_of_stock">Sin stock</option>
-      </select>
-    </div>
-
     <div class="pm-filter-sort">
       <label for="sort-by" class="text-muted pm-field-label">Ordenar por</label>
       <select id="sort-by">
@@ -65,37 +49,33 @@
     </div>
 
     <div class="pm-filter-actions">
-      <a href="{{ url_for('products.product_new') }}" class="btn">
-        <svg class="pm-icon-16 pm-icon-mr" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
-        </svg>
-        Nuevo producto
-      </a>
+      <button type="button" class="btn btn-ghost" id="select-mode-btn" aria-pressed="false">Seleccionar</button>
     </div>
   </div>
 </section>
 
-<!-- Stats rápidos -->
-<section class="card pm-panel">
-  <div class="pm-stats">
-    <div class="pm-stat">
-      <div class="text-muted pm-stat-label">Total Productos</div>
-      <div id="stat-total" class="mono pm-stat-value pm-tone--brand">0</div>
-    </div>
-    <div class="pm-stat">
-      <div class="text-muted pm-stat-label">En Stock</div>
-      <div id="stat-in-stock" class="mono pm-stat-value pm-tone--success">0</div>
-    </div>
-    <div class="pm-stat">
-      <div class="text-muted pm-stat-label">Stock Bajo</div>
-      <div id="stat-low-stock" class="mono pm-stat-value pm-tone--warning">0</div>
-    </div>
-    <div class="pm-stat">
-      <div class="text-muted pm-stat-label">Sin Stock</div>
-      <div id="stat-out-stock" class="mono pm-stat-value pm-tone--danger">0</div>
-    </div>
-  </div>
-</section>
+<!-- Filtros por estado (con sus contadores) -->
+<div class="pm-chips" role="group" aria-label="Filtrar por estado">
+  <button type="button" class="pm-chip" data-view="all" aria-pressed="true">
+    Todos <span id="stat-total" class="mono pm-chip__count pm-tone--brand">0</span>
+  </button>
+  <button type="button" class="pm-chip" data-view="in_stock" aria-pressed="false">
+    En stock <span id="stat-in-stock" class="mono pm-chip__count pm-tone--success">0</span>
+  </button>
+  <button type="button" class="pm-chip" data-view="low_stock" aria-pressed="false">
+    Stock bajo <span id="stat-low-stock" class="mono pm-chip__count pm-tone--warning">0</span>
+  </button>
+  <button type="button" class="pm-chip" data-view="out_of_stock" aria-pressed="false">
+    Sin stock <span id="stat-out-stock" class="mono pm-chip__count pm-tone--danger">0</span>
+  </button>
+  <button type="button" class="pm-chip" data-view="expiring_soon" aria-pressed="false">
+    Vence pronto <span id="stat-expiring" class="mono pm-chip__count pm-tone--warning">0</span>
+  </button>
+  <button type="button" class="pm-chip" data-view="expired" aria-pressed="false">
+    Vencidos <span id="stat-expired" class="mono pm-chip__count pm-tone--expired">0</span>
+  </button>
+  <input type="hidden" id="filter-stock" value="all">
+</div>
 
 <!-- Tabla de productos -->
 <section data-feature-id="price-new-feature"
@@ -136,13 +116,11 @@ class="card pm-table-card">
           <th class="pm-th pm-th--select">
             <input type="checkbox" id="select-all-checkbox" class="pm-checkbox" title="Seleccionar todos los productos de esta página" aria-label="Seleccionar todos los productos de esta página">
           </th>
-          <th class="pm-th pm-th--left">Código</th>
           <th class="pm-th pm-th--left">Producto</th>
-          <th class="pm-th pm-th--center">Stock</th>
-          <th class="pm-th pm-th--center">Mín.</th>
+          <th class="pm-th pm-th--left">Stock</th>
           <th class="pm-th pm-th--right">Precio</th>
-          <th class="pm-th pm-th--center">Estado</th>
-          <th class="pm-th pm-th--center">Fecha de expiración</th>
+          <th class="pm-th pm-th--left">Vencimiento</th>
+          <th class="pm-th pm-th--left">Estado de stock</th>
           <th class="pm-th pm-th--center">Acciones</th>
         </tr>
       </thead>

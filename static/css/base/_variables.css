@@ -41,6 +41,7 @@
   --success: #15803d;
   --warning: #b45309;
   --danger: #b91c1c;
+  --expired: #7e22ce;
   --info: #0369a1;
 
   /* Brand system: one visual language for every Stockly surface */
@@ -74,5 +75,6 @@
     --success: #059669;
     --warning: #d97706;
     --danger: #dc2626;
+    --expired: #7e22ce;
   }
 }
