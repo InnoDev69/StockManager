@@ -70,6 +70,7 @@
         </ol>
         <div class="callout callout--warning">
           <strong>Importante:</strong> si no recibís el correo, puede ser que el email registrado en tu cuenta sea incorrecto. Pedile a un administrador que lo revise.
+          Si el sistema muestra que <em>el envío de correos no está configurado</em>, la recuperación automática no está disponible: pedile a un administrador que restablezca tu contraseña desde Administración.
         </div>
 
         <h4>Roles y qué puede hacer cada uno</h4>
@@ -94,19 +95,20 @@
               <tr><td>Forzar un fiado que supera el límite de crédito</td><td class="c">—</td><td class="c">✔</td><td class="c">✔</td></tr>
               <tr><td>Métricas</td><td class="c">—</td><td class="c">✔</td><td class="c">✔</td></tr>
               <tr><td>Gestión de usuarios y solicitudes de registro</td><td class="c">—</td><td class="c">✔</td><td class="c">✔</td></tr>
-              <tr><td>Crear usuarios Admin / Root o modificar a un Root</td><td class="c">—</td><td class="c">—</td><td class="c">✔</td></tr>
+              <tr><td>Crear usuarios administradores o modificar cuentas Root</td><td class="c">—</td><td class="c">—</td><td class="c">✔</td></tr>
               <tr><td>Configuración del sistema</td><td class="c">—</td><td class="c">✔</td><td class="c">✔</td></tr>
             </tbody>
           </table>
         </div>
         <p class="help-note">
           Si no ves una opción en el menú, tu rol no tiene ese permiso. Un administrador puede cambiarlo desde la matriz de permisos de Configuración.
+          En la práctica, desde la pantalla de Administración un Admin solo puede crear usuarios Vendedores; Root puede crear Administradores y Vendedores (el rol Root no se ofrece como opción al crear).
         </p>
 
         <h4>Cómo moverte por el sistema</h4>
         <ul>
-          <li><strong>Menú lateral:</strong> en pantallas anchas (más de 1100 px) queda fijo a la izquierda. En pantallas más chicas se abre con el botón de tres rayas arriba a la izquierda. Tiene el menú principal (Dashboard, Inventario, Ventas, Métricas, Administración), una segunda sección (Historial, Importar CSV, Exportar CSV, Códigos de barras, Escanear stock, Créditos, Configuración) según tus permisos, y el Centro de Ayuda abajo.</li>
-          <li><strong>Campana 🔔:</strong> arriba a la derecha, con el contador de notificaciones sin leer.</li>
+          <li><strong>Menú lateral:</strong> en pantallas anchas queda fijo a la izquierda. En pantallas más chicas se abre con el botón de tres rayas arriba a la izquierda. Tiene el menú principal (Dashboard, Inventario, Ventas, Métricas, Administración), una sección de herramientas con accesos directos (Importar CSV, Exportar CSV, Códigos de barras, Escanear stock, Créditos y Configuración) según tus permisos, y el <em>Centro de Ayuda</em> al pie.</li>
+          <li><strong>Campana 🔔:</strong> arriba a la derecha, con el contador de notificaciones sin leer (muestra 9+ si hay más de 9).</li>
           <li><strong>Menú de usuario:</strong> al pie del menú lateral (tu nombre). Ahí están <em>Configuración</em> (Admin/Root), <em>Novedades</em> y <em>Cerrar sesión</em>.</li>
         </ul>
         <div class="callout callout--danger">
@@ -137,18 +139,18 @@
             <li>
               <strong>Indicadores (son clickeables):</strong>
               <ul>
-                <li><strong>Productos:</strong> muestra todo el inventario activo.</li>
+                <li><strong>Productos:</strong> muestra el <em>inventario activo</em> (no incluye los deshabilitados). Al hacer clic deja el filtro en <em>Todos</em>.</li>
                 <li><strong>Expiran pronto:</strong> productos que vencen hoy o dentro de los próximos 7 días. Los ya vencidos aparecen con el estado <em>Vencido</em> en la lista.</li>
                 <li><strong>Stock bajo:</strong> productos con stock mayor a cero pero igual o menor al mínimo.</li>
                 <li><strong>Agotados:</strong> productos con cero unidades (solo los que controlan stock).</li>
-                <li><strong>Ventas hoy:</strong> <em>cantidad</em> de ventas del día (no el monto). Abre el historial de ventas si tenés permiso para verlo.</li>
+                <li><strong>Ventas hoy:</strong> <em>cantidad</em> de ventas del día (no el monto). Si tenés permiso para ver el historial, abre Ventas; si no, se muestra deshabilitado.</li>
               </ul>
             </li>
             <li>
-              <strong>Inventario:</strong> búsqueda por nombre o SKU y filtro de estado. Cada fila muestra cantidad, precio, vencimiento y estado; al hacer clic en el nombre se abre el detalle del producto. Podés elegir 12, 24, 48 o 96 por página.
+              <strong>Inventario:</strong> búsqueda por nombre o SKU y filtro de estado con las opciones <em>Todos</em>, <em>En stock</em>, <em>Stock bajo</em>, <em>Agotados</em>, <em>Requieren reposición</em>, <em>Vencidos</em>, <em>Expiran pronto</em> y <em>Descatalogados</em> (esta última solo si tu rol puede administrar productos; muestra los deshabilitados). También indica cuántos productos coinciden (<em>Mostrando X–Y de Z</em>). Cada fila muestra nombre y SKU, stock, precio, vencimiento y estado; al hacer clic en el nombre se abre el detalle del producto. Podés elegir 5, 10, 20 o 40 por página (por defecto, 5).
             </li>
             <li>
-              <strong>Reposición prioritaria:</strong> los productos que necesitan reposición, primero los agotados y después los de menor stock. Muestra cuántos días durarían según las ventas del período; si no hubo ventas, dice <em>Sin datos</em>. "Ver todos" filtra el inventario con esos productos.
+              <strong>Reposición prioritaria:</strong> los productos activos con control de stock que necesitan reposición (agotados o con stock igual o menor al mínimo), primero los agotados y después los de menor stock. Muestra cuántos días durarían según las ventas del período; si no hubo ventas, dice <em>Sin datos</em>. <em>"Configurar mínimos"</em> (solo Admin/Root) abre el inventario, y <em>"Ver todos"</em> aplica el filtro <em>Requieren reposición</em> en este mismo Dashboard; el enlace de cada producto abre su detalle.
             </li>
           </ul>
         </div>
@@ -181,35 +183,36 @@
         <h4>Paso a paso</h4>
         <ol>
           <li>
-            <strong>Agregar productos:</strong> escaneá el código de barras y presioná <kbd class="hs-kbd">Enter</kbd> (los lectores suelen enviarlo solos), o escribí parte del nombre y elegí el producto de la lista de sugerencias.
+            <strong>Agregar productos:</strong> escaneá el código de barras y presioná <kbd class="hs-kbd">Enter</kbd> (los lectores suelen enviarlo solos), o escribí parte del nombre y elegí el producto de la lista de sugerencias. Con <kbd class="hs-kbd">Enter</kbd> también se agrega la coincidencia exacta o única.
             El último producto agregado se resalta en una barra de confirmación.
           </li>
           <li>
-            <strong>Cantidad:</strong> podés cambiarla en el carrito, o escribir el código seguido de <code>*</code> y la cantidad antes de confirmar. Ejemplo: <code>PRD000012*3</code> agrega 3 unidades.
+            <strong>Cantidad:</strong> podés cambiarla en el carrito, o escribir el código seguido de <code>*</code>, <code>x</code>, <code>X</code> o <code>-</code> y la cantidad antes de confirmar. Ejemplo: <code>PRD000012*3</code> agrega 3 unidades. En productos que se venden por kilogramo se aceptan decimales (con coma o punto) y el carrito muestra hasta 3 decimales.
           </li>
           <li>
-            <strong>Productos de precio libre:</strong> si el producto fue creado con "Precio libre" (por ejemplo, un servicio técnico), el precio se escribe en el carrito en cada venta.
+            <strong>Productos de precio libre:</strong> si el producto fue creado con "Precio libre" (por ejemplo, un servicio técnico), el precio se escribe en el carrito en cada venta. Es obligatorio y debe ser mayor a cero: si falta, el sistema no te deja confirmar la venta.
           </li>
           <li>
             <strong>Revisar:</strong> el carrito muestra cuántos productos y unidades llevás, y el <strong>TOTAL</strong> en grande.
             El sistema no te deja vender más unidades que el stock disponible (salvo en productos sin control de stock).
           </li>
           <li>
-            <strong>Cobrar:</strong> presioná <strong>"Cobrar Venta"</strong> (o <kbd class="hs-kbd">Alt</kbd>+<kbd class="hs-kbd">V</kbd>). Se abre una ventana de confirmación con el resumen, el total y el método de pago.
+            <strong>Cobrar:</strong> presioná <strong>"Cobrar Venta"</strong> (o <kbd class="hs-kbd">Alt</kbd>+<kbd class="hs-kbd">V</kbd>). Se abre la ventana <strong>"Confirmar Venta"</strong> con el resumen, el total y el método de pago.
           </li>
           <li>
-            <strong>Confirmar:</strong> elegí el método de pago y presioná <strong>"Procesar Venta"</strong>. El stock se descuenta automáticamente y abajo aparece la <em>Última venta registrada</em> como comprobante rápido.
+            <strong>Confirmar:</strong> elegí el método de pago y presioná <strong>"Procesar Venta"</strong>. El stock se descuenta automáticamente y abajo aparece la <em>Última venta registrada</em> como comprobante rápido; si quedó un saldo a deber (fiado o mixto), muestra la etiqueta <em>Pendiente $…</em>.
           </li>
         </ol>
 
         <h4>Métodos de pago</h4>
         <div class="callout">
           <ul>
-            <li><strong>Efectivo:</strong> pago completo en el momento. Antes de confirmar podés abrir la <em>Calculadora de cambio</em> (<kbd class="hs-kbd">Alt</kbd>+<kbd class="hs-kbd">C</kbd>): escribí con cuánto paga el cliente (o usá los botones de billetes rápidos) y te muestra el vuelto.</li>
+            <li><strong>Efectivo:</strong> pago completo en el momento. En el carrito podés abrir o cerrar la <em>Calculadora de Cambio</em> (<kbd class="hs-kbd">Alt</kbd>+<kbd class="hs-kbd">C</kbd>): escribí cuánto paga el cliente en <em>"Cliente paga con"</em>, usá un botón rápido o <em>"Exacto"</em>, y te muestra si hay <em>Cambio</em> o si <em>Falta</em> dinero.</li>
             <li><strong>Tarjeta</strong> y <strong>Transferencia:</strong> pago completo en el momento, sin vuelto.</li>
             <li><strong>Fiado:</strong> el cliente se lleva la mercadería y <em>todo el total</em> queda como deuda en su cuenta corriente. Hay que elegir un cliente.</li>
-            <li><strong>Mixto:</strong> el cliente paga <em>una parte ahora</em> (campo "Monto abonado ahora") y el resto queda como deuda. También requiere elegir un cliente.</li>
+            <li><strong>Mixto:</strong> el cliente paga <em>una parte ahora</em> (campo "Monto abonado ahora") y el resto queda como deuda. El monto abonado tiene que ser mayor a cero y menor que el total, y también requiere elegir un cliente.</li>
           </ul>
+          <p class="help-paragraph--tight">En la ventana de confirmación podés cambiar de método con los botones, con <kbd class="hs-kbd">Alt</kbd>+<kbd class="hs-kbd">E</kbd> / <kbd class="hs-kbd">T</kbd> / <kbd class="hs-kbd">R</kbd> / <kbd class="hs-kbd">O</kbd> / <kbd class="hs-kbd">M</kbd>, o recorriéndolos con <kbd class="hs-kbd">Tab</kbd> y <kbd class="hs-kbd">Shift</kbd>+<kbd class="hs-kbd">Tab</kbd>.</p>
         </div>
 
         <h4>Vender a cuenta corriente (Fiado y Mixto)</h4>
@@ -218,7 +221,7 @@
           <li>Escribí el nombre del cliente y seleccionalo de la lista. Si todavía no existe, primero crealo en <a href="/customers">Créditos</a>.</li>
           <li>Vas a ver su <strong>saldo actual</strong>, su <strong>límite de crédito</strong> (si tiene) y el <strong>nuevo saldo proyectado</strong> con esta venta.</li>
           <li>En Mixto, completá cuánto abona ahora.</li>
-          <li>Si el saldo proyectado supera el límite, el sistema te avisa y no deja continuar. Un <strong>administrador</strong> puede usar el botón <em>"Forzar de todas formas (admin)"</em>.</li>
+          <li>Si el saldo proyectado supera el límite, el sistema te avisa y bloquea la confirmación. Un usuario <strong>Admin o Root</strong> puede usar el botón <em>"Forzar de todas formas (admin)"</em>.</li>
         </ol>
 
         <h4>Atajos de teclado en la caja</h4>
@@ -241,26 +244,27 @@
         <h4>Qué muestra</h4>
         <div class="callout">
           <ul>
-            <li><strong>3 tarjetas de resumen</strong> (según los filtros aplicados): <em>Total Ventas</em> (dinero), <em>Transacciones</em> (cantidad de ventas) y <em>Productos Vendidos</em> (unidades).</li>
-            <li><strong>Tabla "Detalle de Ventas":</strong> número de venta, fecha, productos, cantidad, total, vendedor y método de pago. Se pagina de a 10, 20 o 50.</li>
-            <li><strong>Ver detalle (ícono de ojo):</strong> abre una ventana con fecha, ID, vendedor, método de pago y cada producto con cantidad, precio unitario y subtotal.</li>
-            <li><strong>Exportar CSV:</strong> descarga el historial para abrirlo en Excel o Google Sheets.</li>
+            <li><strong>3 tarjetas de resumen</strong> (según los filtros aplicados): <em>Total vendido</em> (dinero), <em>Ventas</em> (cantidad de ventas) y <em>Productos vendidos</em> (unidades).</li>
+            <li><strong>Chips de período:</strong> <em>Todas</em>, <em>Hoy</em>, <em>Últimos 7 días</em> y <em>Este mes</em>, cada uno con su contador de ventas. Al elegir uno se actualizan las tarjetas y la tabla.</li>
+            <li><strong>Tabla:</strong> venta (número y fecha), productos, cantidad, total, vendedor, método de pago y acciones. Se pagina de a 10, 20 o 50.</li>
+            <li><strong>Ver detalle (ícono de ojo o clic en la fila):</strong> abre una ventana con fecha, ID, vendedor, método de pago y cada producto con cantidad, precio unitario y subtotal, paginado de a 5, 10 o 20. Muestra el total y tiene botones <em>Imprimir</em> y <em>Cerrar</em>.</li>
+            <li><strong>Exportar CSV:</strong> botón en la barra superior para descargar el historial y abrirlo en Excel o Google Sheets.</li>
           </ul>
         </div>
 
         <h4>Buscar y filtrar</h4>
         <ol>
-          <li>Completá uno o más filtros: <strong>Fecha desde / hasta</strong>, <strong>Producto</strong> (por nombre) o <strong>Vendedor</strong> (por usuario o correo).</li>
-          <li>Presioná <strong>"Filtrar"</strong>. Las tarjetas y la tabla se actualizan con ese recorte.</li>
+          <li>Completá uno o más filtros: <strong>Producto</strong> (por nombre), <strong>Vendedor</strong> (por usuario o correo), <strong>Desde</strong> y <strong>Hasta</strong>. También podés usar los chips de período.</li>
+          <li>Los filtros se aplican <strong>automáticamente</strong> al escribir o cambiar la fecha; no hay que presionar ningún botón para filtrar. Las tarjetas y la tabla se actualizan con ese recorte.</li>
           <li>Con <strong>"Limpiar"</strong> volvés a ver todas las ventas.</li>
         </ol>
 
         <h4>Editar una venta registrada <span class="role-tag">Admin</span></h4>
         <p>Si se cargó mal un producto, una cantidad, el vendedor o el método de pago, podés corregirla con el ícono de lápiz de la fila:</p>
         <ol>
-          <li>Se abre la venta con su carrito cargado y los datos originales (fecha, vendedor y método) arriba como referencia.</li>
-          <li>Modificá productos y cantidades, el <strong>vendedor</strong> (con buscador) o el <strong>método de pago</strong>.</li>
-          <li>Presioná <strong>"Guardar Cambios"</strong>. No se puede guardar una venta sin productos.</li>
+          <li>Se abre una pantalla de edición con la venta cargada y los datos originales (fecha, vendedor y método) como referencia.</li>
+          <li>Modificá productos y cantidades, el precio de productos de precio libre, el <strong>vendedor</strong> (con buscador y sugerencias) o el <strong>método de pago</strong>. Los métodos disponibles para editar son <em>Efectivo</em>, <em>Tarjeta</em> y <em>Transferencia</em>.</li>
+          <li>Presioná <strong>"Guardar Cambios"</strong> y confirmá en la ventana <strong>"Confirmar Cambios"</strong>. No se puede guardar una venta sin productos.</li>
         </ol>
         <div class="callout callout--warning">
           <ul>
@@ -285,17 +289,19 @@
         <h4>La pantalla "Administrar Productos"</h4>
         <div class="callout">
           <ul>
-            <li><strong>Filtros:</strong> buscador (nombre, código de barras o descripción), estado de stock (Todos, En stock, Stock bajo, Sin stock) y orden (nombre, stock o precio, ascendente o descendente).</li>
-            <li><strong>4 contadores:</strong> Total de productos, En stock, Stock bajo y Sin stock.</li>
-            <li><strong>Tabla:</strong> código, producto, stock, mínimo, precio, estado y fecha de expiración, con paginación de 25, 50, 100 o 250 por página.</li>
-            <li><strong>Acciones por producto:</strong> editar, ajustar stock rápido y deshabilitar / reactivar.</li>
+            <li><strong>Búsqueda y orden:</strong> buscá por <em>nombre, código de barras o descripción</em>. Podés ordenar por <em>Nombre A-Z / Z-A</em>, <em>Stock (menor / mayor)</em> o <em>Precio (menor / mayor)</em>.</li>
+            <li><strong>6 filtros con contadores:</strong> <em>Todos</em>, <em>En stock</em>, <em>Stock bajo</em>, <em>Sin stock</em>, <em>Vence pronto</em> y <em>Vencidos</em>. Al hacer clic en uno se filtra la lista y se actualiza el contador.</li>
+            <li><strong>Tabla "Lista de Productos":</strong> casilla de selección, producto (nombre, código y descripción), stock (con el mínimo y una barra), precio (o <em>Libre</em>), vencimiento (o <em>Sin fecha</em>), estado de stock y acciones. Se pagina de a 25, 50, 100 o 250 (por defecto, 50).</li>
+            <li><strong>Acciones por producto:</strong> ajustar stock, editar, deshabilitar (con confirmación) o reactivar (con confirmación). En productos sin control de stock no aparece el ajuste de stock; el botón de editar abre la pantalla completa de edición.</li>
+            <li><strong>Detalle del producto:</strong> al hacer clic en un producto desde el Dashboard (o desde los enlaces <em>Ver</em> de Métricas) se abre su ficha con estado Activo/Inactivo, SKU, fecha de alta y última actualización, precio (o <em>Precio libre</em>), stock (o <em>Sin control de stock</em>), mínimo, diferencia, vencimiento, valor en stock y un botón <em>Editar</em>.</li>
           </ul>
         </div>
 
         <h4>Crear un producto nuevo</h4>
-        <p>Usá <strong>"Nuevo producto"</strong> (menú lateral, Dashboard o esta pantalla). Los campos son:</p>
+        <p>Usá <strong>"Nuevo producto"</strong> en la barra superior de Inventario o del Dashboard. Los campos son:</p>
         <ul>
-          <li><strong>Código de barras (opcional):</strong> escribí el EAN/UPC del producto o presioná <em>"Generar"</em>. Si lo dejás vacío, el sistema le asigna uno automático con formato <code>PRD######</code>. Máximo 20 caracteres y no puede repetirse.</li>
+          <li><strong>Código de barras (opcional):</strong> escribí el EAN/UPC del producto o presioná <em>"Generar"</em>. Si lo dejás vacío, el sistema le asigna uno automático con formato <code>PRD######</code>. Máximo 20 caracteres y no puede repetirse.
+            Al salir del campo, el sistema busca el código en Open Food Facts y, si encuentra datos, muestra <em>"Información encontrada"</em> y completa el nombre y la descripción solo si esos campos están vacíos.</li>
           <li><strong>Nombre *:</strong> hasta 25 caracteres. Sé específico ("Tornillo M8x25 inox", no "Tornillo").</li>
           <li><strong>Descripción:</strong> opcional, hasta 200 caracteres.</li>
           <li>
@@ -305,10 +311,11 @@
               <li><strong>Precio libre:</strong> el precio no es fijo; se escribe en cada venta (por ejemplo, instalación o servicio técnico).</li>
             </ul>
           </li>
-          <li><strong>Stock inicial *:</strong> unidades que tenés hoy (máximo 10.000).</li>
-          <li><strong>Stock mínimo *:</strong> nivel de alerta (máximo 1.000). Cuando el stock baja de ese número, el producto se marca como "Stock bajo" y recibís una notificación.</li>
-          <li><strong>Precio *:</strong> precio de venta de una unidad (hasta 1.000.000).</li>
+          <li><strong>Stock inicial *:</strong> cantidad que tenés hoy (máximo 10.000; no puede ser menor que el stock mínimo).</li>
+          <li><strong>Stock mínimo *:</strong> nivel de alerta (máximo 1.000). Cuando el stock queda por debajo del mínimo se envía una notificación de stock bajo, y la tabla lo marca como "Stock bajo" cuando el stock es igual o menor al mínimo.</li>
+          <li><strong>Precio *:</strong> precio de venta (hasta 1.000.000), por unidad o por kilogramo según la unidad de venta. Se permite guardar $0, pero muestra una advertencia para confirmar que es intencional.</li>
           <li><strong>Fecha de expiración (opcional):</strong> con formato <code>dd/mm/aaaa</code>, por ejemplo <code>14/05/2027</code>. Podés usar el calendario.</li>
+          <li><strong>Unidad de venta *:</strong> <em>Por unidad</em> o <em>Por kilogramo</em>. Los productos por kilogramo aceptan hasta 3 decimales en el stock y en las cantidades de venta.</li>
         </ul>
         <div class="callout callout--success">
           <strong>¿Cómo elegir el stock mínimo?</strong> Multiplicá lo que vendés por día por los días que tarda tu proveedor en entregar.
@@ -317,28 +324,25 @@
 
         <h4>Editar un producto</h4>
         <ol>
-          <li>En la tabla, presioná el botón de editar de su fila.</li>
-          <li>Cambiá lo que necesites: nombre, descripción, stock, stock mínimo, fecha de expiración y precio. El código de barras se muestra en solo lectura (se cambia desde <a href="#barcodes">Códigos de barras</a>).</li>
-          <li>Con el interruptor <strong>"Producto habilitado"</strong> lo activás o desactivás.</li>
-          <li>Guardá con <strong>"Guardar cambios"</strong>.</li>
+          <li>En la tabla, presioná el botón de editar de su fila. Se abre la pantalla <strong>"Editar Producto"</strong> (con migas de pan para volver), no una ventana emergente.</li>
+          <li>Cambiá lo que necesites: nombre, descripción, tipo de producto (sin control de stock / precio libre), stock, stock mínimo, precio, fecha de expiración, <strong>Estado</strong> (<em>Activo</em> o <em>Deshabilitado</em>) y <strong>Unidad de venta</strong>. También se muestran las fechas de creación y última actualización.</li>
+          <li><strong>Código de barras:</strong> usá <em>"Generar automático"</em> (confirmás y genera un <code>PRD######</code>) o <em>"Editar manual"</em> (se abre una ventana para escribir el EAN/UPC; si la dejás vacía, se regenera automáticamente). El cambio de código se guarda al instante, sin esperar al botón de guardar.</li>
+          <li>Guardá con <strong>"Guardar cambios"</strong>. Si intentás salir con cambios sin guardar, el sistema te avisa y pide confirmación. Al guardar volvés al detalle del producto con el mensaje <em>"Producto actualizado exitosamente"</em>.</li>
         </ol>
-
-        <h4>Atributos adicionales</h4>
-        <p>
-          Dentro de la edición de un producto podés agregar <strong>atributos propios</strong> (por ejemplo, Talle, Color o Marca) con <em>"Agregar atributo"</em>: elegís un nombre y si es obligatorio.
-          Los atributos se pueden eliminar; al hacerlo se eliminan también sus valores.
-        </p>
+        <div class="callout callout--warning">
+          <strong>Ojo:</strong> el campo de código de barras que se ve en el formulario de edición no se guarda con el botón general. Para cambiarlo, usá siempre los botones <em>"Generar automático"</em> o <em>"Editar manual"</em>.
+        </div>
 
         <h4>Ajustar el stock rápidamente</h4>
         <p>
-          Con el botón de ajuste de stock de la fila se abre una ventana con el stock actual y un campo <strong>"Nuevo stock"</strong>: escribí la cantidad final real (no la diferencia) y presioná <em>Actualizar</em>.
-          Si estás recibiendo mercadería con lector, es más cómodo usar la <a href="#escaner">Reposición por escáner</a>.
+          Con el botón de ajuste de stock de la fila se abre la ventana <strong>"Ajustar Stock"</strong> con el stock actual y un campo <strong>"Nuevo stock"</strong>: escribí la cantidad final real (no la diferencia) y presioná <em>Actualizar</em>.
+          En productos por kilogramo se aceptan decimales hasta 3 lugares. Si estás recibiendo mercadería con lector, es más cómodo usar la <a href="#escaner">Reposición por escáner</a>.
         </p>
 
         <h4>Ajustar precios en lote</h4>
         <ol>
-          <li>Tildá la casilla de los productos que querés modificar (podés seguir seleccionando en otras páginas). Aparece una barra con el contador de seleccionados.</li>
-          <li>Presioná <strong>"Ajustar precios en lote"</strong>.</li>
+          <li>Presioná el botón <strong>"Seleccionar"</strong> y tildá la casilla de los productos que querés modificar (podés seguir seleccionando en otras páginas; la selección se conserva). Aparece una barra con el contador de seleccionados y el botón <strong>"Deseleccionar todo"</strong>.</li>
+          <li>Presioná <strong>"Ajustar precios en lote"</strong> (se abre la ventana <em>"Ajuste masivo de precios"</em>).</li>
           <li>Elegí el tipo de ajuste:
             <ul>
               <li><strong>Porcentaje (%):</strong> aumentar o disminuir en un porcentaje (ej.: subir 10%).</li>
@@ -346,25 +350,30 @@
               <li><strong>Precio exacto:</strong> poner el mismo precio a todos los seleccionados.</li>
             </ul>
           </li>
-          <li>Opcionalmente, activá <em>"Incluir productos deshabilitados"</em>; si no, los deshabilitados se omiten.</li>
+          <li>Elegí si el ajuste es para <strong>aumentar</strong> o <strong>disminuir</strong> (en porcentaje o monto fijo) y opcionalmente activá <em>"Incluir productos deshabilitados"</em>; si no, los deshabilitados se omiten.</li>
           <li>Revisá la <strong>vista previa</strong> (precio actual → nuevo precio de cada producto) y presioná <strong>"Revisar y aplicar"</strong>.</li>
-          <li>Confirmá con <strong>"Sí, aplicar cambios"</strong>. Los precios se actualizan de inmediato.</li>
+          <li>Confirmá con <strong>"Sí, aplicar cambios"</strong>. Los precios se actualizan de inmediato; el sistema no permite dejar precios negativos ni superar el máximo permitido.</li>
         </ol>
 
         <h4>Deshabilitar y reactivar (no se eliminan)</h4>
         <div class="callout callout--warning">
           <p>
             Los productos <strong>no se borran</strong>: se <strong>deshabilitan</strong>. Un producto deshabilitado deja de estar disponible para vender, pero conserva su historial de ventas.
-            Para volver a usarlo, usá <strong>"Reactivar"</strong> (o el interruptor "Producto habilitado" al editarlo).
+            Para deshabilitarlo, usá el botón de la fila y confirmá en la ventana <em>"Deshabilitar producto"</em>; para volver a usarlo, usá <strong>"Reactivar"</strong> (o cambiá su <strong>Estado</strong> a <em>Activo</em> al editarlo).
           </p>
         </div>
 
         <h4>Significado de los estados de stock</h4>
         <ul>
           <li><strong class="text-success">En stock:</strong> hay más unidades que el mínimo.</li>
-          <li><strong class="text-warning">Stock bajo:</strong> las unidades están por debajo del mínimo. Hay que reponer.</li>
+          <li><strong class="text-warning">Stock bajo:</strong> hay unidades, pero están en el mínimo o por debajo. Hay que reponer.</li>
           <li><strong class="text-danger">Sin stock:</strong> cero unidades. No se puede vender hasta reponer.</li>
+          <li><strong>Sin control:</strong> el producto no controla stock (servicios o productos que no se cuentan). Se puede vender siempre y no genera alertas.</li>
+          <li><strong>Deshabilitado:</strong> el producto está inactivo; no aparece para vender ni en el inventario activo.</li>
         </ul>
+        <p>
+          En la columna de vencimiento, según la fecha, vas a ver <em>Vencido hace N días</em>, <em>Vence hoy</em>, <em>Vence en N días</em> o <em>Faltan N días</em>; si no tiene fecha, dice <em>Sin fecha</em>.
+        </p>
       </div>
     </details>
 
@@ -378,19 +387,19 @@
         <h3>Cargar muchos productos de una sola vez</h3>
         <p>
           Si tenés una lista de productos en Excel o Google Sheets, guardala como <strong>CSV</strong> y subila. No hace falta que las columnas estén en un orden fijo: vos le indicás al sistema qué columna es cada dato.
-          Se accede desde <em>Acciones rápidas → Importar CSV</em> o desde el Dashboard.
+          Se accede desde <em>Importar CSV</em> en el menú lateral (sección de herramientas).
         </p>
 
         <h4>Paso 1 - Seleccionar el archivo</h4>
         <ul>
           <li>Arrastrá tu archivo <code>.csv</code> o usá <strong>"Seleccionar archivo"</strong>.</li>
-          <li><strong>Delimitador:</strong> el carácter que separa las columnas. Es <code>,</code> por defecto; si tu Excel exporta con punto y coma, escribí <code>;</code>.</li>
-          <li><strong>"Primera fila tiene encabezados":</strong> dejalo tildado si la primera fila tiene los nombres de las columnas. Si lo destildás, las columnas se identifican por su número.</li>
+          <li><strong>Delimitador:</strong> el carácter que separa las columnas (un solo carácter). Es <code>,</code> por defecto; si tu Excel exporta con punto y coma, escribí <code>;</code>.</li>
+          <li><strong>"Primera fila tiene encabezados":</strong> viene tildado; dejalo así si la primera fila tiene los nombres de las columnas. Si lo destildás, las columnas se identifican por su número.</li>
           <li>Presioná <strong>"Previsualizar"</strong>.</li>
         </ul>
 
         <h4>Paso 2 - Revisar la previsualización</h4>
-        <p>Verás las primeras filas del archivo para confirmar que se leyó bien. Si todo aparece en una sola columna, probablemente el delimitador es incorrecto.</p>
+        <p>Verás hasta 10 filas del archivo para confirmar que se leyó bien. Si todo aparece en una sola columna, probablemente el delimitador es incorrecto.</p>
 
         <h4>Paso 3 - Mapear las columnas</h4>
         <div class="callout">
@@ -399,12 +408,13 @@
             <li><strong>Opcionales:</strong> Descripción, Cantidad mínima y Fecha de vencimiento.</li>
           </ul>
         </div>
-        <p>Para cada campo, elegí en la lista desplegable la columna de tu archivo que corresponde. Cuando esté todo asignado, presioná <strong>"Importar productos"</strong>.</p>
+        <p>El sistema intenta detectar automáticamente qué columna corresponde a cada campo; revisá la asignación y corregila en las listas desplegables si hace falta. Podés volver atrás con <strong>"Cancelar"</strong>. Cuando esté todo asignado, presioná <strong>"Importar productos"</strong>.</p>
 
         <h4>Después de importar</h4>
         <ul>
-          <li>Revisá en Administrar Productos que estén todos los que esperabas.</li>
-          <li>Si hubo filas con problemas (por ejemplo, un código de barras repetido), el sistema te lo informa. Corregí el archivo e importá nuevamente solo esas filas.</li>
+          <li>Al terminar volvés al Dashboard con el mensaje <em>"N productos importados correctamente"</em>.</li>
+          <li>Revisá en Inventario que estén todos los productos que esperabas.</li>
+          <li>Si alguna fila tenía una cantidad inválida (las cantidades por unidad deben ser enteras), el mensaje agrega <em>"N filas omitidas por cantidades inválidas"</em>. Corregí esas filas en tu archivo y volvé a importarlas. El sistema no muestra un detalle aparte de otros errores, así que revisá también que los códigos de barras no estén repetidos.</li>
         </ul>
         <div class="callout callout--success">
           <strong>Ejemplo de fila válida</strong> (con encabezados <code>barcode,name,description,quantity,min_quantity,price,expiration_date</code>):
@@ -422,17 +432,17 @@
       <div class="hs-body">
         <h3>Sumá mercadería al stock escaneando códigos uno tras otro</h3>
         <p>
-          Cuando llega un pedido, en vez de editar producto por producto, abrí <strong>"Scanear stock"</strong> (menú lateral → Acciones rápidas) y escaneá cada artículo.
+          Cuando llega un pedido, en vez de editar producto por producto, abrí <strong>"Escanear stock"</strong> en el menú lateral y escaneá cada artículo. La pantalla se llama <em>"Reposición de stock por escáner"</em>.
         </p>
 
         <h4>Cómo usarla</h4>
         <ol>
           <li>El cursor queda siempre en el campo <em>"Escaneá o escribí un código de barras"</em>: después de cada lectura vuelve solo, así que no tenés que hacer clic.</li>
           <li><strong>Cada lectura</strong> agrega el producto a la lista o, si ya estaba, le suma una unidad. También podés escribir el código y presionar <kbd class="hs-kbd">Enter</kbd>.</li>
-          <li>La tabla muestra <strong>Código, Producto, Stock actual, Cantidad</strong> (editable) y <strong>Stock resultante</strong>. Podés corregir la cantidad a mano o quitar una fila.</li>
+          <li>La tabla muestra <strong>Código, Producto, Stock actual, Cantidad</strong> (editable, con botones <kbd class="hs-kbd">+</kbd> y <kbd class="hs-kbd">−</kbd>) y <strong>Stock resultante</strong>. Podés corregir la cantidad a mano o quitar una fila. En productos por kilogramo la cantidad acepta decimales con paso de 0,001.</li>
           <li>Arriba ves cuántos <em>productos distintos</em> y <em>unidades totales</em> llevás.</li>
           <li>Si un código no existe, aparece un aviso en rojo y no se agrega nada.</li>
-          <li>Cuando termines, presioná <strong>"Confirmar reposición"</strong>.</li>
+          <li>Cuando termines, presioná <strong>"Confirmar reposición"</strong>. La lista se limpia y aparece el mensaje <em>"Stock actualizado correctamente."</em>.</li>
         </ol>
         <div class="callout callout--warning">
           <strong>Importante:</strong> los cambios se aplican <u>recién al confirmar</u>. Si cerrás la página antes, no se guarda nada. La operación queda registrada en la auditoría y genera una notificación.
@@ -448,17 +458,17 @@
       </summary>
       <div class="hs-body">
         <h3>Administrá las etiquetas de tus productos</h3>
-        <p>Se accede desde <em>Acciones rápidas → Códigos de barras</em>.</p>
+        <p>Se accede desde <em>Códigos de barras</em> en el menú lateral. La pantalla se llama <strong>"Gestión de Códigos de Barras"</strong>.</p>
 
         <h4>Qué podés hacer</h4>
         <ul>
           <li>
-            <strong>Asignar códigos faltantes:</strong> si hay productos sin código, aparece un aviso con la lista. Con el botón de cada uno se genera automáticamente un código único <code>PRD</code> + 6 dígitos (por ejemplo, <code>PRD000042</code>).
+            <strong>Asignar códigos faltantes:</strong> si hay productos sin código, aparece un aviso con la lista de cada producto (nombre e ID) y un botón para generarlo. Al confirmar en <em>"Generar Código"</em> se asigna automáticamente un código <code>PRD</code> + el ID del producto con 6 dígitos (por ejemplo, <code>PRD000042</code>).
           </li>
-          <li><strong>Ver los códigos registrados:</strong> tabla paginada con el código en texto y una vista previa de la imagen.</li>
-          <li><strong>Editar un código:</strong> con el botón de edición de la fila, para poner el EAN/UPC real del producto. No puede quedar vacío ni repetirse.</li>
+          <li><strong>Ver los códigos registrados:</strong> tabla paginada con ID, producto, código en texto (o <em>"Sin asignar"</em>) y vista previa de la imagen. Incluye una casilla general para seleccionar los productos de la página.</li>
+          <li><strong>Editar un código:</strong> con el botón de edición de la fila se abre la ventana <em>"Editar Código de Barras"</em>, disponible incluso para productos sin código. Ahí podés escribir el EAN/UPC real, usar <em>"Regenerar"</em> (pide confirmación) o guardar. Si ya tenía un código y dejás el campo vacío, se conserva el actual; si no tenía, sigue sin código. Un código no puede repetirse.</li>
           <li><strong>Descargar la imagen (PNG)</strong> de un código o <strong>imprimirlo</strong> directamente desde su fila.</li>
-          <li><strong>Descargar un PDF</strong> con varias etiquetas: tildá los productos (o "seleccionar todos") y presioná <em>"Descargar PDF"</em>. El PDF está armado para aprovechar el papel al imprimir.</li>
+          <li><strong>Descargar un PDF</strong> con varias etiquetas: tildá los productos (o "seleccionar todos") y presioná <em>"Descargar PDF"</em>; el PDF incluye los productos seleccionados que tengan código. Está armado para aprovechar el papel al imprimir.</li>
         </ul>
         <div class="callout callout--success">
           <strong>Recomendación:</strong> si tu proveedor ya trae código de barras en el envase, usá ese código en lugar de generar uno propio: así el lector funciona directo con el producto sin pegar etiquetas.
@@ -474,13 +484,13 @@
       </summary>
       <div class="hs-body">
         <h3>Bajá solo lo que necesitás, con vista previa</h3>
-        <p>Se accede desde <em>Acciones rápidas → Exportar CSV</em>. El archivo se abre directo en Excel o Google Sheets.</p>
+        <p>Se accede desde <em>Exportar CSV</em> en el menú lateral. El archivo se abre directo en Excel o Google Sheets.</p>
 
         <h4>Cómo usarla</h4>
         <ol>
-          <li><strong>Elegí los filtros:</strong> <em>Buscar</em> (nombre o código), <em>Estado de stock</em> (todos, solo con stock o solo sin stock), <em>Ordenar por</em> (nombre, stock o precio) y <em>Orden</em> (ascendente o descendente).</li>
-          <li><strong>Elegí las columnas</strong> que querés incluir en el CSV. Tenés que dejar al menos una tildada.</li>
-          <li><strong>Revisá la vista previa:</strong> te dice cuántos productos coinciden y muestra una muestra de los primeros. Se actualiza sola cada vez que cambiás algo.</li>
+          <li><strong>Elegí los filtros:</strong> <em>Buscar</em> (nombre o código), <em>Estado de stock</em> (<em>Todos</em>, <em>Solo con stock</em> o <em>Solo sin stock</em>), <em>Ordenar por</em> (Nombre, Stock o Precio) y <em>Orden</em> (Ascendente o Descendente).</li>
+          <li><strong>Elegí las columnas</strong> que querés incluir. Por defecto vienen tildadas <em>Código de barras</em>, <em>Nombre</em>, <em>Stock</em> y <em>Precio</em>; también podés sumar <em>Stock mínimo</em>, <em>Descripción</em>, <em>Vencimiento</em>, <em>Estado</em>, <em>ID</em>, <em>Creado</em> y <em>Actualizado</em>. Tenés que dejar al menos una tildada (si no, el sistema muestra un error).</li>
+          <li><strong>Revisá la vista previa:</strong> muestra hasta 8 filas de ejemplo y el total de productos que coinciden. Se actualiza sola cada vez que cambiás algo.</li>
           <li>Si querés empezar de cero, usá <strong>"Limpiar filtros"</strong>.</li>
           <li>Presioná <strong>"Descargar CSV"</strong> y tu navegador te pedirá dónde guardarlo.</li>
         </ol>
@@ -507,31 +517,32 @@
         <div class="callout">
           <ul>
             <li><strong>3 indicadores:</strong> cantidad de <em>Clientes</em>, <em>Deuda total</em> y cuántos están <em>Sobre el límite</em> de crédito.</li>
-            <li><strong>Lista de clientes (izquierda):</strong> nombre, saldo y límite. Se busca por nombre o teléfono.</li>
-            <li><strong>Estado de cuenta (derecha):</strong> al elegir un cliente ves su <em>Deuda pendiente</em>, <em>Límite asignado</em> (o "Ilimitado") y lo <em>Disponible</em>, además de sus <em>últimos movimientos</em>.</li>
+            <li><strong>Lista de clientes (izquierda):</strong> nombre (con teléfono o <code>#ID</code>), saldo (o <em>"Al día"</em> si debe $0) y límite (o <em>"Ilimitado"</em>). El buscador filtra por nombre (aunque el campo sugiere "Nombre o teléfono", hoy solo busca por nombre).</li>
+            <li><strong>Estado de cuenta (derecha):</strong> al elegir un cliente ves su <em>Deuda pendiente</em>, <em>Límite asignado</em> (o "Ilimitado") y lo <em>Disponible</em> (o "Sin tope" si no tiene límite), además de sus <em>últimos movimientos</em> (venta, abono o ajuste, con fecha, detalle/nota y monto). El botón <strong>"Actualizar"</strong> recarga el historial de movimientos.</li>
           </ul>
         </div>
 
         <h4>Registrar un cliente nuevo</h4>
         <ol>
           <li>Presioná <strong>"Nuevo Cliente"</strong> (o <kbd class="hs-kbd">F3</kbd>).</li>
-          <li>Completá el <strong>nombre</strong> (obligatorio), el <strong>teléfono</strong> (opcional) y el <strong>límite de crédito</strong>. Si dejás el límite vacío, el cliente puede deber sin tope.</li>
-          <li>El cliente se crea con saldo $0,00. Más adelante podés cambiar sus datos con el botón <strong>"Editar"</strong> de su cuenta.</li>
+          <li>Completá el <strong>nombre</strong> (obligatorio, hasta 60 caracteres), el <strong>teléfono</strong> (opcional, hasta 30 caracteres; admite números, espacios, <code>+</code>, <code>-</code> y paréntesis) y el <strong>límite de crédito</strong> (hasta 10.000.000). Si dejás el límite vacío, el cliente puede deber sin tope.</li>
+          <li>El cliente se crea con saldo $0,00. Más adelante podés cambiar sus datos con el botón <strong>"Editar"</strong> de su cuenta, que abre la ventana <em>"Editar Cliente"</em>.</li>
         </ol>
 
         <h4>Cobrar una deuda</h4>
         <ol>
           <li>Seleccioná al cliente de la lista.</li>
-          <li>Con el modo <strong>"Cobrar abono"</strong> activo, escribí el monto (o tocá un monto rápido: +500, +1.000, +2.000, +5.000).</li>
-          <li>Para cancelar toda la deuda usá <strong>"Saldar deuda total"</strong>.</li>
-          <li>Podés agregar una <strong>nota o referencia</strong> (por ejemplo, "pago en efectivo") y presionar <strong>"Confirmar"</strong>.</li>
+          <li>Con el modo <strong>"Cobrar abono"</strong> activo, escribí el monto (hasta 10.000.000; no puede superar la deuda pendiente) o tocá un monto rápido: +500, +1.000, +2.000 o +5.000.</li>
+          <li>Para cancelar toda la deuda usá <strong>"Saldar deuda total"</strong>; para vaciar el campo, <strong>"Borrar"</strong>.</li>
+          <li>Podés agregar una <strong>nota o referencia</strong> de hasta 100 caracteres (por ejemplo, "pago en efectivo") y presionar <strong>"Confirmar"</strong> (o <kbd class="hs-kbd">Ctrl</kbd>+<kbd class="hs-kbd">Enter</kbd>).</li>
         </ol>
         <p>El saldo se actualiza al instante y el cobro queda en los movimientos de la cuenta.</p>
 
         <h4>Ajuste manual <span class="role-tag">Admin</span></h4>
         <p>
-          Para corregir un error (una deuda mal cargada, un descuento acordado) existe el modo <strong>"Ajuste manual"</strong>. Requiere un permiso especial (por defecto lo tienen Admin y Root), el monto puede ser negativo y
-          <strong>la nota es obligatoria</strong> para dejar constancia del motivo.
+          Para corregir una deuda que quedó corta (por ejemplo, un cargo que faltó cargar) existe el modo <strong>"Ajuste manual"</strong>. Requiere el permiso especial de ajuste (por defecto lo tienen Admin y Root).
+          En la pantalla el monto se ingresa <strong>en positivo</strong> (mayor a cero y hasta 10.000.000) y se suma a la deuda; hoy no permite cargar ajustes negativos desde el formulario. Además,
+          <strong>la nota es obligatoria</strong> (hasta 100 caracteres) para dejar constancia del motivo.
         </p>
 
         <h4>Consejos</h4>
@@ -568,11 +579,11 @@
           <ul>
             <li><strong>Total Ventas:</strong> cuántas ventas hiciste en el período.</li>
             <li><strong>Ticket Promedio:</strong> cuánto gasta en promedio cada cliente por venta.</li>
-            <li><strong>Vendedor Top:</strong> quién más cobró, con el monto.</li>
+            <li><strong>Vendedor Top:</strong> quién más cobró, con el monto cobrado.</li>
             <li><strong>Unidades Vendidas:</strong> total de artículos que salieron.</li>
             <li><strong>Cobro real:</strong> dinero efectivamente cobrado (no incluye lo que quedó fiado).</li>
             <li><strong>Deuda pendiente:</strong> total que te deben en cuentas corrientes y cuántos clientes deben.</li>
-            <li><strong>Proyección a fin de mes:</strong> estimación de cómo cerrarías el mes según el ritmo actual, con una barra de progreso de días.</li>
+            <li><strong>Proyección a fin de mes:</strong> estimación de cómo cerrarías el mes según el ritmo actual, con los días transcurridos del mes y una barra de progreso.</li>
           </ul>
         </div>
         <p>
@@ -582,13 +593,18 @@
 
         <h4>Gráficos y tablas</h4>
         <ul>
-          <li><strong>Evolución de ventas:</strong> ingresos o cantidad de ventas a lo largo del tiempo (alternás con los botones).</li>
+          <li><strong>Evolución de ventas:</strong> ingresos o cantidad de ventas a lo largo del tiempo (alternás con los botones) y su media móvil.</li>
           <li><strong>Top 10 productos:</strong> los de más unidades vendidas.</li>
           <li><strong>Ventas por día de la semana</strong> y <strong>por hora:</strong> para saber cuándo hay más movimiento.</li>
           <li><strong>Comparativa mensual:</strong> este mes contra el anterior, día a día.</li>
           <li><strong>Mapa de calor:</strong> ventas cruzando día y hora.</li>
-          <li><strong>Salud del inventario:</strong> para cada producto, stock actual, venta diaria estimada, <em>días restantes</em>, rotación y estado. Sirve para saber qué reponer primero.</li>
-          <li><strong>Exportar CSV:</strong> hay botones para descargar el listado de productos rentables y el de productos que nunca se vendieron.</li>
+          <li><strong>Salud del inventario:</strong> tabla paginada de a 8 con producto, stock actual, venta diaria, <em>días restantes</em> (o <em>"Sin datos"</em>), rotación y estado (<em>Crítico</em>, <em>Bajo</em> o <em>Normal</em>). Sirve para saber qué reponer primero.</li>
+          <li><strong>Productos más rentables:</strong> top 10 con unidades, valor, porcentaje de participación y botón <strong>"Exportar CSV"</strong>.</li>
+          <li><strong>Ranking de vendedores:</strong> tabla paginada de a 5 con ventas, cobrado, ticket promedio y cambio respecto del período anterior.</li>
+          <li><strong>Clientes deudores:</strong> cliente, teléfono, límite (o —), deuda y uso del límite en porcentaje (o <em>"Sin límite"</em>).</li>
+          <li><strong>Alertas de stock:</strong> productos con stock agotado, stock bajo o sin movimiento, con un enlace <em>"Ver"</em> que abre el inventario filtrado.</li>
+          <li><strong>Productos nunca vendidos:</strong> tabla paginada de a 8 con SKU, stock, precio, capital inmovilizado, acción <em>"Ver"</em>, total de capital inmovilizado y botón <strong>"Exportar CSV"</strong>.</li>
+          <li><strong>Insights automáticos:</strong> mejor día, hora pico, producto estrella, tendencia y alertas inteligentes sobre el período.</li>
         </ul>
 
         <h4>Cómo usar estos datos</h4>
@@ -615,29 +631,33 @@
         <div class="callout">
           <ul>
             <li><strong class="help-color-primary">Info (azul):</strong> novedades generales sin urgencia.</li>
-            <li><strong class="text-success">Éxito (verde):</strong> una operación salió bien (venta actualizada, producto agregado, stock actualizado).</li>
-            <li><strong class="text-warning">Aviso (amarillo):</strong> requiere atención pronto, como un producto con stock bajo o un producto deshabilitado.</li>
-            <li><strong class="text-danger">Error (rojo):</strong> algo falló, por ejemplo un error al registrar una venta.</li>
+            <li><strong class="text-success">Éxito (verde):</strong> una operación salió bien (producto agregado, precios actualizados, stock actualizado).</li>
+            <li><strong class="text-warning">Aviso (amarillo):</strong> requiere atención pronto, como un producto con stock bajo.</li>
+            <li><strong class="text-danger">Error (rojo):</strong> un problema informado por el sistema.</li>
           </ul>
         </div>
 
         <h4>Ejemplos de lo que vas a recibir</h4>
         <ul>
-          <li><strong>Stock bajo:</strong> "El producto X tiene stock bajo (N unidades)". Se avisa una vez cuando baja del mínimo y se vuelve a habilitar el aviso cuando lo reponés.</li>
+          <li><strong>Stock bajo:</strong> se avisa una vez cuando el stock queda por debajo del mínimo y se vuelve a habilitar el aviso cuando lo reponés hasta el mínimo o más. Los productos sin control de stock no generan esta alerta.</li>
           <li><strong>Producto agregado / actualizado / deshabilitado / activado.</strong></li>
           <li><strong>Precios actualizados</strong> (ajuste en lote) y <strong>Stock actualizado</strong> (reposición por escáner).</li>
-          <li><strong>Venta actualizada</strong> cuando se edita una venta, y <strong>Error en venta</strong> si algo falla al registrarla.</li>
-          <li>Avisos de cambios sobre usuarios.</li>
+          <li><strong>Venta registrada</strong> y <strong>Venta actualizada</strong> cuando se edita una venta.</li>
+          <li><strong>"Tu cuenta ha sido actualizada"</strong> al usuario afectado cuando un administrador edita su cuenta.</li>
         </ul>
 
         <h4>Cómo gestionarlas</h4>
         <ol>
-          <li><strong>La campana:</strong> arriba a la derecha, con un número rojo con las no leídas. Al abrirla ves las más recientes.</li>
-          <li><strong>"Marcar como leídas":</strong> dentro de la campana, limpia el contador de una vez.</li>
-          <li><strong>"Ver todas":</strong> abre la página completa de Notificaciones, que se actualiza <em>en vivo</em> y avisa cuando llegan nuevas.</li>
-          <li><strong>Filtros:</strong> pestañas por tipo (Todas, Info, Éxito, Aviso, Error) y un selector por estado (Todos, Sin leer, Leídas).</li>
-          <li><strong>"Cargar más":</strong> trae notificaciones más antiguas. Algunas incluyen un enlace que te lleva directo al lugar donde actuar.</li>
+          <li><strong>La campana:</strong> arriba a la derecha, con un contador de no leídas (muestra 9+ si hay más de 9 y se oculta si no hay ninguna). Al abrirla ves hasta 10 notificaciones sin leer; al hacer clic en una se marca como leída y <kbd class="hs-kbd">Esc</kbd> cierra el panel.</li>
+          <li><strong>"Marcar como leídas":</strong> dentro de la campana, limpia el contador de una vez. También tenés <em>"Ver todas"</em> para abrir la página completa.</li>
+          <li><strong>Página de Notificaciones:</strong> muestra el subtítulo con la cantidad total y sin leer, el indicador <em>"En vivo"</em> o <em>"Sin conexión"</em>, y el botón <strong>"Marcar todas como leídas"</strong>. Se actualiza en vivo cuando llegan nuevas.</li>
+          <li><strong>Filtros:</strong> pestañas por tipo (Todas, Info, Éxito, Aviso, Error) y un selector por estado (Todos, Sin leer, Leídas). Si no hay resultados aparece <em>"Sin notificaciones"</em> con <strong>"Limpiar filtros"</strong>.</li>
+          <li><strong>Cada tarjeta:</strong> muestra el tipo, el mensaje, el tiempo relativo, un botón <em>"Marcar leída"</em> (o <em>"✓ Leída"</em>), un enlace <em>"Ver →"</em> cuando corresponde y un botón <strong>✕</strong> para eliminar.</li>
+          <li><strong>"Cargar más":</strong> trae 10 notificaciones más antiguas. Solo aparece cuando no hay filtros activos.</li>
         </ol>
+        <div class="callout callout--warning">
+          <strong>Ojo:</strong> el botón ✕ se ve en todas las tarjetas, pero hoy solo los usuarios <strong>Admin y Root</strong> pueden eliminar notificaciones.
+        </div>
       </div>
     </details>
 
@@ -650,20 +670,33 @@
       <div class="hs-body">
         <h3>Ajustes, permisos y funciones opcionales</h3>
         <p>
-          Se abre desde el <strong>menú de usuario</strong> (tu nombre al pie del menú lateral → <em>Configuración</em>) o desde el acceso rápido del Dashboard. La pantalla se llama <strong>Ajustes</strong> y hoy tiene la pestaña <strong>Sistema</strong>.
+          Se abre desde <strong>Configuración</strong> en el menú lateral o desde el <strong>menú de usuario</strong> (tu nombre al pie del menú lateral → <em>Configuración</em>). La pantalla se llama <strong>Ajustes</strong>.
+          Tiene la pestaña <strong>Sistema</strong> y, para Admin/Root, también <strong>Licencia y actualizaciones</strong> (el bloque de licencia aparece si la licencia está habilitada; las actualizaciones siempre están disponibles).
         </p>
 
         <h4>Qué vas a encontrar en "Sistema"</h4>
-        <ul>
-          <li><strong>Permisos por rol:</strong> una matriz de interruptores para decidir qué puede hacer cada rol (por ejemplo, dar a los vendedores acceso al historial o a las métricas).</li>
-          <li><strong>Funciones opcionales:</strong> como <em>recalcular el crédito al editar una venta fiada</em> (desactivado por defecto).</li>
-          <li><strong>Funciones experimentales:</strong> adelantos que pueden cambiar o fallar, por ejemplo el asistente <em>StocklyBot</em>. Vienen desactivadas.</li>
-          <li><strong>Otras opciones del sistema</strong> como las de respaldo (backup).</li>
-        </ul>
-        <p>Cada valor tiene su botón de guardado; los cambios se aplican al guardar.</p>
+        <div class="callout">
+          <ul>
+            <li><strong>Permisos por rol:</strong> una matriz de interruptores para decidir qué puede hacer cada rol (por ejemplo, dar a los vendedores acceso al historial o a las métricas). Los interruptores se guardan automáticamente al cambiarlos.</li>
+            <li><strong>Funciones:</strong> opciones como <em>recalcular el crédito al editar una venta fiada</em> (desactivada por defecto).</li>
+            <li><strong>Funciones experimentales:</strong> adelantos que pueden cambiar o fallar, por ejemplo el asistente <em>StocklyBot</em>. Vienen desactivadas.</li>
+            <li><strong>Backup (respaldo):</strong> activar o no el respaldo automático, cada cuántos días se hace, cuántos días se conservan las copias, la carpeta de destino y el máximo de copias guardadas. Si la app de escritorio lo permite, la ruta tiene un botón <strong>"Explorar…"</strong> para elegir la carpeta.</li>
+            <li><strong>Telemetría:</strong> activar o desactivar el envío de datos de uso y la dirección del servicio.</li>
+          </ul>
+        </div>
+        <p>
+          Los interruptores y la matriz de permisos se guardan solos (muestran un tilde ✓ cuando se guardó). Los campos de texto o número se guardan con su botón <strong>"Guardar"</strong> o presionando <kbd class="hs-kbd">Enter</kbd>.
+          Si algo falla, aparece el error con un botón <strong>"Reintentar"</strong>.
+        </p>
         <div class="callout callout--warning">
           <strong>Cuidado:</strong> cambiar permisos afecta a todos los usuarios de ese rol. Hacelo con calma y avisá al equipo.
         </div>
+
+        <h4>Pestaña "Licencia y actualizaciones"</h4>
+        <ul>
+          <li><strong>Licencia:</strong> muestra el estado de la licencia, el <strong>"Código de este equipo"</strong> con un botón <strong>"Copiar"</strong>, y los datos del cliente, plan, hasta cuándo incluye actualizaciones y qué incluye. Para activar una licencia pegá el código que empieza con <code>STK1.</code> en el campo correspondiente y presioná <strong>"Activar"</strong>. También podés usar <strong>"Quitar licencia de este equipo"</strong>.</li>
+          <li><strong>Actualizaciones:</strong> muestra la <strong>"Versión instalada"</strong> y un botón <strong>"Buscar actualizaciones"</strong>. Si hay una versión nueva, muestra el número, las notas y el botón <strong>"Actualizar ahora"</strong> (puede estar deshabilitado si tu licencia o configuración no permite aplicarla). Si actualizás, Stockly se cierra, se actualiza y se vuelve a abrir.</li>
+        </ul>
 
         <h4>Mi correo y mi contraseña</h4>
         <p>
@@ -686,22 +719,22 @@
 
         <h4>Solicitudes pendientes</h4>
         <p>
-          Cuando alguien se registra desde el login, aparece en la sección <strong>"Solicitudes Pendientes"</strong> con un contador. Para cada una podés <strong>aprobar</strong> (la cuenta se activa) o <strong>rechazar</strong>.
-          Con "Recargar" actualizás la lista.
+          Cuando alguien se registra desde el login, aparece en la sección <strong>"Solicitudes pendientes"</strong> con un contador. La sección solo se muestra si hay solicitudes pendientes.
+          Para cada una podés <strong>aprobar</strong> (la cuenta se activa) o <strong>rechazar</strong> (pide confirmación porque no se puede deshacer).
         </p>
 
         <h4>La lista de usuarios</h4>
         <ul>
-          <li>Tabla con usuario, correo, rol, estado (Activo / Inactivo) y fecha de creación, paginada.</li>
-          <li>Buscador por nombre o correo y filtro por estado (Todos, Activos, Inactivos).</li>
-          <li><strong>Actividad:</strong> cada usuario tiene una vista con el registro de sus acciones (fecha, acción, entidad y descripción). Es útil para auditar quién hizo qué.</li>
+          <li>Tabla con usuario (nombre, correo y avatar), rol, estado (Activo / Inactivo), fecha de creación y acciones. Se pagina de a 10 usuarios.</li>
+          <li>Buscador por nombre o correo y filtros con contador: <em>Todos</em>, <em>Activos</em> e <em>Inactivos</em>.</li>
+          <li><strong>Actividad:</strong> cada usuario tiene una ventana con el registro de sus acciones (fecha, acción, entidad y descripción), con un botón <em>"Ver más"</em> para cargar más registros. Es útil para auditar quién hizo qué.</li>
         </ul>
 
         <h4>Crear un usuario</h4>
         <ol>
-          <li>Presioná <strong>"Nuevo Usuario"</strong>.</li>
-          <li>Completá nombre de usuario (hasta 30 caracteres), correo y una contraseña inicial (mínimo 6 caracteres).</li>
-          <li>Elegí el <strong>rol</strong>: los administradores pueden crear <em>Vendedores</em>; solo <strong>Root</strong> puede crear <em>Administradores</em>.</li>
+          <li>Presioná <strong>"Nuevo usuario"</strong>.</li>
+          <li>Completá nombre de usuario (hasta 30 caracteres), correo y una contraseña inicial obligatoria (mínimo 6 caracteres).</li>
+          <li>Elegí el <strong>rol</strong>: los administradores pueden crear <em>Vendedores</em>; solo <strong>Root</strong> puede crear <em>Administradores</em> (el rol Root no se ofrece al crear).</li>
           <li>Guardá y entregale al empleado su usuario y contraseña temporal.</li>
         </ol>
         <div class="callout callout--warning">
@@ -710,9 +743,9 @@
 
         <h4>Editar, dar de baja y reactivar</h4>
         <ul>
-          <li><strong>Editar:</strong> podés cambiar correo, rol, contraseña y estado. Un usuario Root solo puede ser modificado por otro Root.</li>
-          <li><strong>Dar de baja:</strong> el usuario pasa a <em>Inactivo</em> y ya no puede ingresar. <strong>No se borra</strong>: sus ventas y su historial se conservan.</li>
-          <li><strong>Reactivar:</strong> editá al usuario y poné su estado en <em>Activo</em>.</li>
+          <li><strong>Editar:</strong> abre la ventana <em>"Editar usuario"</em>, donde podés cambiar nombre de usuario, correo, rol, contraseña y estado. Si dejás la contraseña en blanco, se conserva la actual. Si te estás editando a vos mismo, el rol y el estado quedan bloqueados. Un usuario Root solo puede ser modificado por otro Root.</li>
+          <li><strong>Dar de baja:</strong> pide confirmación; el usuario pasa a <em>Inactivo</em> y ya no puede ingresar. <strong>No se borra</strong>: sus ventas y su historial se conservan.</li>
+          <li><strong>Reactivar:</strong> usá el botón <em>"Reactivar"</em> de la fila (también podés cambiar su estado a <em>Activo</em> desde la ventana de edición).</li>
         </ul>
         <div class="callout callout--success">
           <strong>Buenas prácticas:</strong> mantené pocos administradores, dá de baja a quien deje de trabajar, y revisá la lista una vez al mes.
@@ -730,11 +763,11 @@
         <h3>Qué cambió en cada versión de Stockly</h3>
         <ol>
           <li>Abrí tu <strong>menú de usuario</strong> (al pie del menú lateral) y elegí <strong>"Novedades"</strong>.</li>
-          <li>Verás las versiones ordenadas de la más nueva a la más vieja, con sus cambios y mejoras.</li>
-          <li>Si hay muchas, usá <strong>"Ver más versiones"</strong> al final de la página.</li>
+          <li>Verás la página con el subtítulo <em>"Todo lo que fue cambiando en Stockly, versión por versión."</em> y las versiones ordenadas de la más nueva a la más vieja, cada una con su badge de versión y la más reciente marcada como <em>"Más reciente"</em>.</li>
+          <li>Se cargan de a 5 versiones por vez; si hay más, usá <strong>"Ver más versiones"</strong> al final de la página.</li>
         </ol>
         <p>
-          Las novedades se descargan de internet y se guardan por 24 horas. Si ves el mensaje de que no se pudieron traer, revisá tu conexión y probá más tarde.
+          Las novedades se descargan de internet y se guardan por 24 horas. Si no se pudieron traer, vas a ver el mensaje <em>"No pudimos traer las novedades ahora mismo. Probá de nuevo más tarde."</em>: revisá tu conexión y probá más tarde.
           Cuando se suma una función nueva, el menú la marca con un resplandor para que la encuentres fácil.
         </p>
       </div>
@@ -754,15 +787,17 @@
           <table class="hs-table">
             <thead><tr><th>Atajo</th><th>Acción</th></tr></thead>
             <tbody>
-              <tr><td><kbd class="hs-kbd">Enter</kbd></td><td>Agregar el producto escaneado o escrito en el buscador.</td></tr>
-              <tr><td><code>CÓDIGO*3</code> + <kbd class="hs-kbd">Enter</kbd></td><td>Agregar 3 unidades de ese producto.</td></tr>
+              <tr><td><kbd class="hs-kbd">Enter</kbd></td><td>Agregar el producto escaneado o escrito en el buscador (coincidencia exacta o única).</td></tr>
+              <tr><td><code>CÓDIGO*3</code> + <kbd class="hs-kbd">Enter</kbd></td><td>Agregar 3 unidades de ese producto. También se aceptan <code>x</code>, <code>X</code> o <code>-</code> como separador de cantidad (y decimales con coma o punto en productos por kilogramo).</td></tr>
               <tr><td><kbd class="hs-kbd">Alt</kbd>+<kbd class="hs-kbd">F</kbd></td><td>Volver al buscador.</td></tr>
-              <tr><td><kbd class="hs-kbd">Alt</kbd>+<kbd class="hs-kbd">V</kbd></td><td>Abrir la confirmación de la venta.</td></tr>
+              <tr><td>Escribir con el foco fuera de un campo</td><td>Lleva el foco automáticamente al buscador de productos.</td></tr>
+              <tr><td><kbd class="hs-kbd">Alt</kbd>+<kbd class="hs-kbd">V</kbd></td><td>Abrir la confirmación de la venta (si hay productos en el carrito).</td></tr>
               <tr><td><kbd class="hs-kbd">Alt</kbd>+<kbd class="hs-kbd">C</kbd></td><td>Mostrar u ocultar la calculadora de cambio.</td></tr>
-              <tr><td><kbd class="hs-kbd">Ctrl</kbd>+<kbd class="hs-kbd">Supr</kbd></td><td>Vaciar el carrito.</td></tr>
+              <tr><td><kbd class="hs-kbd">Ctrl</kbd>+<kbd class="hs-kbd">Supr</kbd></td><td>Vaciar el carrito (pide confirmación).</td></tr>
               <tr><td><kbd class="hs-kbd">Alt</kbd>+<kbd class="hs-kbd">E</kbd> / <kbd class="hs-kbd">T</kbd> / <kbd class="hs-kbd">R</kbd> / <kbd class="hs-kbd">O</kbd> / <kbd class="hs-kbd">M</kbd></td><td>En la confirmación: elegir Efectivo, Tarjeta, Transferencia, Fiado o Mixto.</td></tr>
-              <tr><td><kbd class="hs-kbd">Enter</kbd></td><td>En la confirmación: procesar la venta.</td></tr>
-              <tr><td><kbd class="hs-kbd">Esc</kbd></td><td>Cerrar la ventana de confirmación.</td></tr>
+              <tr><td><kbd class="hs-kbd">Tab</kbd> / <kbd class="hs-kbd">Shift</kbd>+<kbd class="hs-kbd">Tab</kbd></td><td>En la confirmación: recorrer los métodos de pago (salvo que el foco esté en un campo de texto).</td></tr>
+              <tr><td><kbd class="hs-kbd">Enter</kbd></td><td>En la confirmación: procesar la venta (salvo que el foco esté en Cancelar, el cliente o el monto abonado).</td></tr>
+              <tr><td><kbd class="hs-kbd">Esc</kbd></td><td>Cerrar la ventana de confirmación o las sugerencias.</td></tr>
             </tbody>
           </table>
         </div>
@@ -775,10 +810,10 @@
               <tr><td><kbd class="hs-kbd">F2</kbd></td><td>Ir al buscador de clientes.</td></tr>
               <tr><td><kbd class="hs-kbd">↑</kbd> <kbd class="hs-kbd">↓</kbd></td><td>Recorrer la lista de clientes.</td></tr>
               <tr><td><kbd class="hs-kbd">Enter</kbd></td><td>Abrir la cuenta del cliente seleccionado.</td></tr>
-              <tr><td><kbd class="hs-kbd">F4</kbd></td><td>Ir al campo de monto.</td></tr>
-              <tr><td><kbd class="hs-kbd">Ctrl</kbd>+<kbd class="hs-kbd">Enter</kbd></td><td>Confirmar el cobro o ajuste.</td></tr>
+              <tr><td><kbd class="hs-kbd">F4</kbd></td><td>Ir al campo de monto (si hay un cliente seleccionado).</td></tr>
+              <tr><td><kbd class="hs-kbd">Ctrl</kbd>+<kbd class="hs-kbd">Enter</kbd></td><td>Confirmar el cobro o ajuste (si hay un cliente seleccionado).</td></tr>
               <tr><td><kbd class="hs-kbd">F3</kbd></td><td>Registrar un cliente nuevo.</td></tr>
-              <tr><td><kbd class="hs-kbd">Esc</kbd></td><td>Limpiar.</td></tr>
+              <tr><td><kbd class="hs-kbd">Esc</kbd></td><td>Cerrar la ventana abierta o, si no hay ninguna, limpiar la búsqueda.</td></tr>
             </tbody>
           </table>
         </div>
@@ -799,7 +834,7 @@
         <h4>¿Cómo recupero mi contraseña si la olvidé?</h4>
         <div class="callout">
           <p>En el login tocá <strong>"¿Olvidaste tu contraseña?"</strong>, escribí tu correo y recibirás un <strong>código de 6 dígitos</strong> (válido 15 minutos). Ingresalo, elegí una contraseña nueva de al menos 6 caracteres y listo.
-          Si no te llega el correo, revisá spam y pedile a un administrador que verifique el correo de tu cuenta.</p>
+          Si no te llega el correo, revisá spam y pedile a un administrador que verifique el correo de tu cuenta. Si el sistema indica que el envío de correos no está configurado, un administrador puede cambiar tu contraseña desde Administración.</p>
         </div>
 
         <h4>No me aparece una opción del menú. ¿Por qué?</h4>
@@ -826,13 +861,13 @@
 
         <h4>Me equivoqué al cargar una venta. ¿Qué hago?</h4>
         <div class="callout callout--warning">
-          <p>Las ventas no se borran, pero un <strong>administrador</strong> puede <strong>editarla</strong> desde el Historial (lápiz de la fila): corrige productos, cantidades, vendedor o método de pago y el stock se recalcula solo.
-          Si sos Vendedor, avisale a un administrador indicando el número de la venta.</p>
+          <p>Las ventas no se borran, pero un <strong>administrador</strong> puede <strong>editarla</strong> desde el Historial (lápiz de la fila): corrige productos, cantidades, precios libres, vendedor o método de pago (Efectivo, Tarjeta o Transferencia) y el stock se recalcula solo.
+          Si la venta era fiada, la deuda no se recalcula salvo que esté activada la función correspondiente en Configuración. Si sos Vendedor, avisale a un administrador indicando el número de la venta.</p>
         </div>
 
         <h4>¿Cómo veo el desempeño de cada vendedor?</h4>
         <div class="callout">
-          <p>En el <strong>Historial de ventas</strong>, filtrá por <em>Vendedor</em> (y por fechas si querés) y vas a ver sus ventas y los totales. En <strong>Métricas</strong> aparece además el <em>Vendedor Top</em> del período.</p>
+          <p>En el <strong>Historial de ventas</strong>, filtrá por <em>Vendedor</em> (y por fechas si querés) y vas a ver sus ventas y los totales. En <strong>Métricas</strong> tenés el <em>Vendedor Top</em> del período y el <strong>Ranking de vendedores</strong> con ventas, cobrado, ticket promedio y cambio respecto del período anterior.</p>
         </div>
 
         <h4>¿Cómo funcionan las ventas fiadas?</h4>
@@ -848,10 +883,10 @@
         <h4>¿Cómo funciona el código de barras?</h4>
         <div class="callout">
           <ol>
-            <li><strong>Automático:</strong> si dejás el código vacío al crear el producto, se genera uno con formato <code>PRD######</code>. Para productos que ya existen sin código, usá la pantalla de Códigos de barras.</li>
-            <li><strong>Propio del proveedor (EAN/UPC):</strong> escribilo al crear el producto o editalo después desde Códigos de barras.</li>
+            <li><strong>Automático:</strong> si dejás el código vacío al crear el producto, se genera uno con formato <code>PRD######</code>. Para productos que ya existen sin código, usá la pantalla de Códigos de barras o el botón <em>"Generar automático"</em> al editar el producto.</li>
+            <li><strong>Propio del proveedor (EAN/UPC):</strong> escribilo al crear el producto o cambialo después desde <em>"Editar manual"</em> en la edición del producto o desde la pantalla de Códigos de barras.</li>
           </ol>
-          <p class="help-paragraph--tight">Cada código debe ser <strong>único</strong>: el sistema rechaza duplicados.</p>
+          <p class="help-paragraph--tight">Cada código debe ser <strong>único</strong>: el sistema no permite guardar un código repetido.</p>
         </div>
 
         <h4>¿Puedo exportar mis datos?</h4>
@@ -862,8 +897,8 @@
         <h4>¿Qué hago si algo no funciona o veo un error?</h4>
         <div class="callout callout--success">
           <ul>
-            <li>Recargá la página y probá de nuevo.</li>
-            <li>Mirá tus <strong>Notificaciones</strong>: los errores suelen quedar registrados con una explicación.</li>
+            <li>Leé el mensaje de error que aparece en pantalla y recargá la página para probar de nuevo.</li>
+            <li>Si estabas guardando algo con cambios sin guardar, verificá que tengas conexión y volvé a intentar.</li>
             <li>Si el problema persiste, avisale a un administrador con la hora, la pantalla y lo que estabas haciendo.</li>
           </ul>
         </div>
