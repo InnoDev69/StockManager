@@ -100,70 +100,8 @@
     els.list.insertBefore(fragment, els.error);
   }
 
-  function pageButton(label, page, options) {
-    var button = document.createElement('button');
-    button.type = 'button';
-    button.textContent = label;
-    button.setAttribute('data-pg', String(page));
-    if (options && options.ariaLabel) {
-      button.setAttribute('aria-label', options.ariaLabel);
-    }
-    if (options && options.current) {
-      button.setAttribute('aria-current', 'page');
-      button.classList.add('is-active');
-    }
-    if (options && options.disabled) {
-      button.disabled = true;
-    }
-    return button;
-  }
-
-  function pageNumbers(current, total) {
-    if (total <= 7) {
-      return Array.from({ length: total }, function (_, i) { return i + 1; });
-    }
-    var pages = [1];
-    if (current > 3) {
-      pages.push('...');
-    }
-    for (var i = Math.max(2, current - 1); i <= Math.min(total - 1, current + 1); i += 1) {
-      pages.push(i);
-    }
-    if (current < total - 2) {
-      pages.push('...');
-    }
-    pages.push(total);
-    return pages;
-  }
-
   function renderPager() {
-    els.pageButtons.replaceChildren();
-    var current = state.page;
-    var total = state.pages;
-
-    els.pageButtons.appendChild(pageButton('‹', current - 1, {
-      ariaLabel: 'Anterior',
-      disabled: current <= 1
-    }));
-
-    pageNumbers(current, total).forEach(function (entry) {
-      if (entry === '...') {
-        var gap = document.createElement('span');
-        gap.className = 'dash-pager__gap';
-        gap.textContent = '…';
-        els.pageButtons.appendChild(gap);
-        return;
-      }
-      els.pageButtons.appendChild(pageButton(String(entry), entry, {
-        ariaLabel: 'Página ' + entry,
-        current: entry === current
-      }));
-    });
-
-    els.pageButtons.appendChild(pageButton('›', current + 1, {
-      ariaLabel: 'Siguiente',
-      disabled: current >= total
-    }));
+    Stockly.ui.pagination(els.pageButtons, state.page, state.pages);
   }
 
   function renderPage(items) {

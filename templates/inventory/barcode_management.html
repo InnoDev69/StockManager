@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% import View.COMPONENTS.value as comp %}
 {% block title %}Gestión de Códigos de Barras{% endblock %}
 {% block content %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/pages/inventory.css') }}">
@@ -82,17 +83,7 @@
         Mostrando <strong>{{ start_item }}</strong>–<strong>{{ end_item }}</strong> de <strong>{{ total_products }}</strong> productos
       </div>
       <div class="barcode-pagination-controls">
-        {% if page > 1 %}
-        <a href="{{ url_for('products.barcode_management', page=page - 1, limit=limit) }}" class="btn btn-ghost barcode-pagination-link">
-          Anterior
-        </a>
-        {% endif %}
-        <span class="barcode-pagination-page">Página {{ page }} de {{ total_pages }}</span>
-        {% if page < total_pages %}
-        <a href="{{ url_for('products.barcode_management', page=page + 1, limit=limit) }}" class="btn btn-ghost barcode-pagination-link">
-          Siguiente
-        </a>
-        {% endif %}
+        {{ comp.table_pagination(page, total_pages, url_for('products.barcode_management', limit=limit)) }}
       </div>
     </div>
 
@@ -176,17 +167,7 @@
         Mostrando <strong>{{ start_item }}</strong>–<strong>{{ end_item }}</strong> de <strong>{{ total_products }}</strong> productos
       </div>
       <div class="barcode-pagination-controls">
-        {% if page > 1 %}
-        <a href="{{ url_for('products.barcode_management', page=page - 1, limit=limit) }}" class="btn btn-ghost barcode-pagination-link">
-          Anterior
-        </a>
-        {% endif %}
-        <span class="barcode-pagination-page">Página {{ page }} de {{ total_pages }}</span>
-        {% if page < total_pages %}
-        <a href="{{ url_for('products.barcode_management', page=page + 1, limit=limit) }}" class="btn btn-ghost barcode-pagination-link">
-          Siguiente
-        </a>
-        {% endif %}
+        {{ comp.table_pagination(page, total_pages, url_for('products.barcode_management', limit=limit)) }}
       </div>
     </div>
   </div>

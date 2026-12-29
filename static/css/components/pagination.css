@@ -1,0 +1,8 @@
+/* Paginación: componente único (botones numerados). */
+.ui-pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--spacing-xs); }
+.ui-pager .ui-pager__btn { display: inline-flex; align-items: center; justify-content: center; min-width: 36px; height: 36px; min-height: 0; margin: 0; padding: 0 var(--spacing-sm); border: 1px solid var(--border); border-radius: var(--radius-sm); background: transparent; box-shadow: none; transform: none; color: var(--text); font: inherit; font-size: .875rem; text-decoration: none; cursor: pointer; }
+.ui-pager .ui-pager__btn:hover:not(:disabled) { border-color: var(--brand); background: var(--brand-soft); }
+.ui-pager .ui-pager__btn[aria-current="page"] { border-color: var(--brand); background: var(--brand); color: #fff; font-weight: 700; }
+.ui-pager .ui-pager__btn:disabled, .ui-pager .ui-pager__btn[aria-disabled="true"] { opacity: .4; cursor: not-allowed; }
+.ui-pager .ui-pager__btn:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.ui-pager__gap { padding: 0 var(--spacing-xs); color: var(--text-muted); }

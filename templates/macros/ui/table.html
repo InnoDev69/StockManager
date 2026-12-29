@@ -7,11 +7,20 @@
   {%- set ui_size = ui_helpers.ui_size(size)|trim -%}
   {%- set classes = 'table-pagination ui-table-pagination ui-table-pagination--' ~ ui_variant ~ ' ui-table-pagination--' ~ ui_size -%}
   {%- if class_name -%}{% set classes = classes ~ ' ' ~ class_name %}{%- endif -%}
-  <div class="{{ classes }}"{{ ui_helpers.style_attr(style_vars) }}>
-    {% if current_page > 1 %}{{ ui_buttons.btn('Anterior', href=base_url ~ '?page=' ~ (current_page - 1), variant='ghost', size=ui_size, class_name='ui-table-pagination__prev') }}{% endif %}
-    <span class="ui-table-pagination__status">Página {{ current_page }} de {{ total_pages }}</span>
-    {% if current_page < total_pages %}{{ ui_buttons.btn('Siguiente', href=base_url ~ '?page=' ~ (current_page + 1), variant='ghost', size=ui_size, class_name='ui-table-pagination__next') }}{% endif %}
-  </div>
+  {%- set glue = '&' if '?' in base_url else '?' -%}
+  <nav class="{{ classes }} ui-pager" aria-label="Paginación"{{ ui_helpers.style_attr(style_vars) }}>
+    {% if total_pages > 1 %}
+    <a class="ui-pager__btn" aria-label="Página anterior" {% if current_page > 1 %}href="{{ base_url }}{{ glue }}page={{ current_page - 1 }}"{% else %}aria-disabled="true"{% endif %}>‹</a>
+    {% set shown = 0 %}
+    {% set ns = namespace(last=0) %}
+    {% for n in [1, current_page - 1, current_page, current_page + 1, total_pages] | unique | sort if n >= 1 and n <= total_pages %}
+      {% if n > ns.last + 1 %}<span class="ui-pager__gap">…</span>{% endif %}
+      <a class="ui-pager__btn" href="{{ base_url }}{{ glue }}page={{ n }}" {% if n == current_page %}aria-current="page"{% endif %}>{{ n }}</a>
+      {% set ns.last = n %}
+    {% endfor %}
+    <a class="ui-pager__btn" aria-label="Página siguiente" {% if current_page < total_pages %}href="{{ base_url }}{{ glue }}page={{ current_page + 1 }}"{% else %}aria-disabled="true"{% endif %}>›</a>
+    {% endif %}
+  </nav>
 {% endmacro %}
 
 {% macro table_shell(title='', subtitle='', size='md', variant='primary', class_name='', style_vars={}) %}

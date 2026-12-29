@@ -391,41 +391,7 @@
   }
 
   function renderPaginationButtons(totalPages) {
-    const container = $('page-buttons');
-    if (totalPages <= 1) { container.innerHTML = ''; return; }
-
-    let pages = [];
-    if (totalPages <= 7) {
-      for (let i = 1; i <= totalPages; i++) pages.push(i);
-    } else {
-      pages.push(1);
-      if (currentPage > 3) pages.push('...');
-      for (let i = Math.max(2, currentPage - 1); i <= Math.min(totalPages - 1, currentPage + 1); i++) {
-        pages.push(i);
-      }
-      if (currentPage < totalPages - 2) pages.push('...');
-      pages.push(totalPages);
-    }
-
-    let html = '';
-    html += '<button class="pm-page-btn" ' + (currentPage === 1 ? 'disabled' : 'data-page="' + (currentPage - 1) + '"') + ' title="Anterior">' +
-      '<svg class="pm-icon-14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>' +
-    '</button>';
-
-    for (let i = 0; i < pages.length; i++) {
-      const p = pages[i];
-      if (p === '...') {
-        html += '<span class="pm-page-ellipsis">…</span>';
-      } else {
-        html += '<button class="pm-page-btn' + (p === currentPage ? ' is-active' : '') + '" data-page="' + p + '">' + p + '</button>';
-      }
-    }
-
-    html += '<button class="pm-page-btn" ' + (currentPage === totalPages ? 'disabled' : 'data-page="' + (currentPage + 1) + '"') + ' title="Siguiente">' +
-      '<svg class="pm-icon-14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>' +
-    '</button>';
-
-    container.innerHTML = html;
+    Stockly.ui.pagination($('page-buttons'), currentPage, totalPages);
   }
 
   function handlePageButtonsClick(e) {

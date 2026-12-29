@@ -310,39 +310,6 @@ main.shell-main.shell-main--dashboard {
   gap: var(--spacing-xs);
 }
 
-.dash-page .dash-pager button {
-  min-width: 2.25rem;
-  min-height: 2.25rem;
-  padding: 0 var(--spacing-sm);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--text);
-  font: inherit;
-  cursor: pointer;
-}
-
-.dash-page .dash-pager button:hover:not(:disabled) {
-  border-color: var(--brand);
-  color: var(--brand);
-}
-
-.dash-page .dash-pager button[aria-current="page"] {
-  border-color: var(--brand);
-  background: var(--brand);
-  color: var(--ui-intent-primary-fg);
-}
-
-.dash-page .dash-pager button:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-
-.dash-page .dash-pager__gap {
-  padding: 0 var(--spacing-xs);
-  color: var(--text-muted);
-}
-
 /* ── Restock panel ──────────────────────────────────────────── */
 .dash-page .dash-restock__list {
   display: grid;

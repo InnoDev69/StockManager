@@ -48,6 +48,11 @@ def get_users():
         where.append("(username LIKE ? OR email LIKE ?)")
         params.extend([f"%{search}%", f"%{search}%"])
 
+    status = request.args.get("status", "").strip()
+    if status in ("0", "1"):
+        where.append("status = ?")
+        params.append(int(status))
+
     where_clause = " AND ".join(where)
 
     total = db.execute_query(

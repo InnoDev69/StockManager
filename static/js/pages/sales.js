@@ -15,42 +15,7 @@
 
   /* ── Pagination renderer ─────────────────────────────── */
   function renderPagination(container, current, total, onPage) {
-    if (total <= 1) { container.innerHTML = ''; return; }
-
-    let pages = [];
-    if (total <= 7) {
-      for (let i = 1; i <= total; i++) pages.push(i);
-    } else {
-      pages.push(1);
-      if (current > 3) pages.push('...');
-      for (let i = Math.max(2, current - 1); i <= Math.min(total - 1, current + 1); i++) pages.push(i);
-      if (current < total - 2) pages.push('...');
-      pages.push(total);
-    }
-
-    let html = '<button class="pg-btn" ' + (current === 1 ? 'disabled' : 'data-pg="' + (current - 1) + '"') + ' title="Anterior">' +
-      '<svg class="pg-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15 19l-7-7 7-7"/></svg>' +
-      '</button>';
-
-    pages.forEach(p => {
-      if (p === '...') {
-        html += '<span class="pg-ellipsis">…</span>';
-      } else {
-        html += '<button class="pg-btn' + (p === current ? ' active' : '') + '" data-pg="' + p + '">' + p + '</button>';
-      }
-    });
-
-    html += '<button class="pg-btn" ' + (current === total ? 'disabled' : 'data-pg="' + (current + 1) + '"') + ' title="Siguiente">' +
-      '<svg class="pg-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/></svg>' +
-      '</button>';
-
-    container.innerHTML = html;
-    container.onclick = function (e) {
-      const btn = e.target.closest('.pg-btn[data-pg]');
-      if (!btn || btn.disabled) return;
-      const pg = parseInt(btn.dataset.pg);
-      if (pg >= 1 && pg <= total) onPage(pg);
-    };
+    Stockly.ui.pagination(container, current, total, onPage);
   }
 
   /* ── Detail modal ────────────────────────────────────── */
